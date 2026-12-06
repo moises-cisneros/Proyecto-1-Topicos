@@ -28,8 +28,21 @@ flowchart TD
         METRICS["MetricsDashboard (Matriz de confusión)"]
     end
 
+    subgraph P4["Servicio 4: apps/agent/ (Agente Conversacional & Guardas)"]
+        AGENT["FastAPI Agent Service (Puerto 8091)"]
+        ROUTER["IntentRouter + Especialistas (Router / Prompt Chaining)"]
+        TOOLS["ClassifyToolRunner (classify_message -> /predict)"]
+        RUNS["DbRunRecorder (agent_runs) + Logs JSON"]
+    end
+
     REACT -->|"Importación de Datos"| RESOURCES
     REACT <-->|"HTTP JSON / REST"| FASTAPI
+    REACT <-->|"HTTP JSON (/agent/chat)"| AGENT
+    AGENT --> ROUTER
+    ROUTER --> TOOLS
+    TOOLS -->|"POST /predict"| FASTAPI
+    AGENT --> RUNS
+    RUNS <--> DB
     FASTAPI --> PYDANTIC
     FASTAPI -->|"joblib.load() / predict()"| SERIAL
     FASTAPI <-->|"Audit Logging"| SQLA
@@ -49,8 +62,8 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 | `POST /nlp/debug` | `debug_nlp_pipeline` | `NLPDebugResponse` | `debugNLP` | implemented |
 | `GET /history` | `get_history` | `HistoryResponse` | `getHistory` | implemented |
 | `GET /metrics` | `get_metrics` | `MetricsResponse` | `getMetrics` | implemented |
-| `POST /agent/chat` (agente) | `agent_chat` | `AgentChatResponse` | `sendAgentMessage` | declared |
-| `GET /health` (agente) | `agent_health` | `AgentHealthResponse` | (no se consume en la web) | declared |
+| `POST /agent/chat` (agente) | `agent_chat` | `AgentChatResponse` | `sendAgentMessage` | implemented |
+| `GET /health` (agente) | `agent_health` | `AgentHealthResponse` | (no se consume en la web) | implemented |
 
 * **Esquemas del agente:** `apps/agent/schemas.py` y `apps/web/src/services/agentTypes.ts` (`AgentRoute`: `analyze`, `question`, `missing_info`, `out_of_scope`, `tool_error`, `fallback`).
 * **Límites:** `MAX_MESSAGE_CHARS = 1000`, `MAX_HISTORY_TURNS = 6`, `MAX_TOOL_CALLS = 2`, `TOOL_TIMEOUT_S = 5`, `LLM_TIMEOUT_S = 20` (`apps/agent/limits.py`; la web usa `AGENT_MAX_CHARS` y `AGENT_MAX_HISTORY`).

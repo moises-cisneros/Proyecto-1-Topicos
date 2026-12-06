@@ -68,10 +68,10 @@ ENDPOINTS = [
     Endpoint("api", "GET", "/history", "get_history", "HistoryResponse", "getHistory", "HistoryResponse", "implemented"),
     Endpoint("api", "GET", "/metrics", "get_metrics", "MetricsResponse", "getMetrics", "MetricsResponse", "implemented"),
     Endpoint(
-        "agent", "POST", "/agent/chat", "agent_chat", "AgentChatResponse", "sendAgentMessage", "AgentChatResponse", "declared",
+        "agent", "POST", "/agent/chat", "agent_chat", "AgentChatResponse", "sendAgentMessage", "AgentChatResponse", "implemented",
         request_model="AgentChatRequest", web_request_type="AgentChatRequest",
     ),
-    Endpoint("agent", "GET", "/health", "agent_health", "AgentHealthResponse", None, None, "declared"),
+    Endpoint("agent", "GET", "/health", "agent_health", "AgentHealthResponse", None, None, "implemented"),
 ]
 
 # Agent types shared with the web that are not the direct model of an endpoint.

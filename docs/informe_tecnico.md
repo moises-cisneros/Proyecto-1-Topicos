@@ -148,6 +148,7 @@ El software se diseñó bajo una arquitectura desacoplada hexagonal orquestada m
   * `GET /history`: Auditoría paginada inmutable.
   * `GET /health`: Diagnóstico de disponibilidad de memoria y base de datos.
 * **Capa de Persistencia (Base de Datos):** PostgreSQL en puerto `5439` (para evitar colisiones con el puerto predeterminado 5432). Implementa degradación elegante: si la base de datos se interrumpe, la API continúa prediciendo en memoria sin interrumpir el servicio.
+* **Capa de Agente Conversacional (`apps/agent/`):** Microservicio FastAPI independiente en el puerto `8091` que implementa los patrones *Router + Especialistas*, *Tool Use* (`classify_message` -> `POST /predict`) y *Prompt Chaining* con auditoría en `agent_runs` y logs JSON. Su especificación completa, diagrama de flujo y declaración de IA se detallan en `docs/informe_agente.md`.
 
 ---
 
