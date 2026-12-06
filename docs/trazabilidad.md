@@ -32,7 +32,7 @@ Cada historia de usuario posterior debe agregar sus filas en su propio Pull Requ
 | HU-16 | CA-1 | `train.py` ejecuta validación cruzada real sin métricas fijas y reporta media y desviación | `tests/test_metrics_schema.py::test_metrics_json_schema_has_real_cv_mean_and_std` |
 | HU-16 | CA-2 | `train.py` soporta `--class-weight` y `--threshold` registrando `training_config` | `tests/test_train_options.py::test_train_and_evaluate_records_class_weight_and_threshold_in_metrics_json` |
 | HU-16 | CA-3 | Reentrenamiento con `random_state=42` es determinista y reproducible | `tests/test_pipeline_reproducibility.py::test_training_reproducibility_with_fixed_seed` |
-| HU-17 | CA-1 | Documentación e ejemplos de referencia consistentes y sin rutas rotas | `tests/test_frontend_assets.py::test_example_resources_and_no_hardcoded_samples` |
+| HU-17 | CA-3 | Documentación e ejemplos de referencia consistentes y sin rutas rotas | `tests/test_frontend_assets.py::test_example_resources_and_no_hardcoded_samples` |
 | HU-18 | CA-1 | Servicio `apps/agent` expone `GET /health` reportando modelo y estado de `/predict` | `tests/agent/test_agent_health.py::test_agent_health_reports_model_and_predict_up` |
 | HU-18 | CA-2 | `POST /agent/chat` valida límites (`MAX_MESSAGE_CHARS`, `MAX_HISTORY_TURNS`) con HTTP 422 | `tests/agent/test_agent_chat_validation.py::test_agent_chat_returns_422_on_message_over_limit` |
 | HU-18 | CA-3 | `OpenAILLMClient` reintenta una vez ante JSON inválido y no filtra claves en errores | `tests/agent/test_agent_llm_client.py::test_llm_client_retries_once_on_invalid_json_in_json_mode` |
@@ -62,3 +62,5 @@ Cada historia de usuario posterior debe agregar sus filas en su propio Pull Requ
 | HU-28 | CA-2 | Ausencia de degradados y `@keyframes` decorativos en componentes web | `tests/test_design_tokens.py::test_no_gradients_in_web_src` |
 | HU-29 | CA-1 | Vistas migradas sin componentes heredados `Button.tsx`, `Card.tsx` ni `Badge.tsx` | `tests/test_frontend_assets.py::test_no_legacy_base_ui_components_or_imports` |
 | HU-30 | CA-1 | Opciones de entrenamiento (`class_weight`, `threshold`) y evaluación de desafío operativas | `tests/test_evaluate_challenge.py::test_evaluate_challenge_cli_json_and_split_filter` |
+| HU-17 | CA-1 | Las cifras del informe técnico y de la presentación coinciden con `ml/models/metrics.json` | `tests/test_docs_consistency.py::test_informe_metrics_match_metrics_json` |
+| HU-17 | CA-2 | El informe técnico describe deduplicación y no afirma ausencia de duplicados en crudo | `tests/test_docs_consistency.py::test_informe_does_not_claim_no_duplicates` |

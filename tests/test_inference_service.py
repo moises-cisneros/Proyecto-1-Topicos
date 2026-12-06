@@ -35,17 +35,17 @@ class _StubPipeline:
     "probability,expected",
     [
         (0.0, "BAJO"),
-        (0.3499, "BAJO"),
-        (0.35, "MEDIO"),
+        (0.3999, "BAJO"),
+        (0.40, "MEDIO"),
         (0.50, "MEDIO"),
-        (0.6999, "MEDIO"),
-        (0.70, "CRÍTICO"),
+        (0.7499, "MEDIO"),
+        (0.75, "CRÍTICO"),
         (0.99, "CRÍTICO"),
         (1.0, "CRÍTICO"),
     ],
 )
 def test_compute_risk_level_boundaries(probability: float, expected: str):
-    """Verifica los umbrales exactos 0.35 (MEDIO) y 0.70 (CRÍTICO)."""
+    """Verifica los umbrales exactos 0.40 (MEDIO) y 0.75 (CRÍTICO)."""
     assert compute_risk_level(probability) == expected
 
 
