@@ -237,3 +237,24 @@ def test_matrix_case_5_predict_service_down_records_tool_error(test_db):
             assert row.error == "tool_error"
     finally:
         stopped_api_client.close()
+
+
+@pytest.mark.real_llm
+def test_matrix_live_real_llm(monkeypatch):
+    """Manual verification against live agent + real LLM + real API services."""
+    import os
+
+    from scripts.run_agent_matrix import run_live_matrix
+
+    del monkeypatch
+    agent_url = os.getenv("AGENT_BASE_URL", "http://localhost:8091")
+    stop_cmd = os.getenv("AGENT_MATRIX_STOP_PREDICT_CMD") or None
+    start_cmd = os.getenv("AGENT_MATRIX_START_PREDICT_CMD") or None
+    evidence = run_live_matrix(
+        agent_url=agent_url,
+        stop_predict_cmd=stop_cmd,
+        start_predict_cmd=start_cmd,
+    )
+    assert len(evidence["cases"]) == 5
+    assert evidence["all_passed"] is True
+
