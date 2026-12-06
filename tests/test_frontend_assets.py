@@ -159,3 +159,36 @@ def test_example_resources_and_no_hardcoded_samples():
     nlp_code = nlp_viewer_file.read_text(encoding="utf-8")
     assert "const DEFAULT_SAMPLE =\n  'ALERTA BANCO" not in nlp_code
     assert "@resources/example/samples.json" in nlp_code
+
+
+def test_agent_chat_components_and_resources_exist():
+    """Verifica los componentes del asistente conversacional, su cliente HTTP y sus ejemplos."""
+    agent_dir = WEB_DIR / "src" / "components" / "agent"
+    assert agent_dir.exists(), "apps/web/src/components/agent debe existir"
+
+    required_agent_components = [
+        "AgentChat.tsx",
+        "ChatThread.tsx",
+        "ChatMessage.tsx",
+        "ChatComposer.tsx",
+        "PromptExamples.tsx",
+        "VerdictCard.tsx",
+        "RunTrace.tsx",
+        "ToolCallItem.tsx",
+        "RouteBadge.tsx",
+        "AgentNotice.tsx",
+    ]
+    for comp in required_agent_components:
+        assert (agent_dir / comp).exists(), f"Falta el componente {comp} en components/agent/"
+
+    agent_api_file = WEB_DIR / "src" / "services" / "agentApi.ts"
+    assert agent_api_file.exists(), "apps/web/src/services/agentApi.ts debe existir"
+    agent_api_code = agent_api_file.read_text(encoding="utf-8")
+    assert "sendAgentMessage" in agent_api_code
+    assert "/agent/chat" in agent_api_code
+
+    project_root = Path(__file__).resolve().parent.parent
+    prompts_file = project_root / "resources" / "example" / "agent_prompts.json"
+    assert prompts_file.exists(), "resources/example/agent_prompts.json debe existir"
+    prompts_data = json.loads(prompts_file.read_text(encoding="utf-8"))
+    assert len(prompts_data.get("examples", [])) >= 4

@@ -48,7 +48,7 @@ jobs:
       - name: Validar ausencia de atribuciones indebidas en commits
         run: |
           echo "Comprobando mensajes de commit recientes..."
-          if git log -n 10 --pretty=%B | grep -i "Co-authored-by:.*[a-zA-Z0-9._%+-]*bot\|ai\|assistant"; then
+          if git log -n 10 --pretty=%B | grep -iE "^[[:space:]]*co-authored-by:|generated with .*(claude|antigravity|cursor|gemini|copilot)"; then
             echo "::error::Se detectó atribución indebida en los mensajes de commit."
             exit 1
           fi

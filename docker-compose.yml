@@ -60,6 +60,31 @@ services:
     networks:
       - sms_network
 
+  # Microservicio Agente Conversacional con FastAPI y Cliente LLM
+  agent:
+    build:
+      context: .
+      dockerfile: apps/agent/Dockerfile
+    container_name: sms_sentinel_agent
+    restart: unless-stopped
+    environment:
+      <<: *agent-environment
+      PORT: 8000
+    ports:
+      # Puerto no estándar 8091 para el microservicio Agente
+      - "${AGENT_PORT:-8091}:8000"
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - sms_network
+
   # Aplicación Web React con Visor de NLP y Métricas de Clasificación
   web:
     build:
