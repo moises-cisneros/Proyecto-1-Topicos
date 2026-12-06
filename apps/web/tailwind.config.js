@@ -1,3 +1,5 @@
+import animate from 'tailwindcss-animate';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
@@ -29,13 +31,48 @@ export default {
           subtle: 'var(--surface-subtle)',
         },
         border: {
+          DEFAULT: 'var(--border)',
           subtle: 'var(--border-subtle)',
+          control: 'var(--border-control)',
           prominent: 'var(--border-prominent)',
         },
         text: {
           primary: 'var(--text-primary)',
           secondary: 'var(--text-secondary)',
           muted: 'var(--text-muted)',
+        },
+        // Variables de shadcn/ui mapeadas a los tokens de DESIGN.md (3.7)
+        background: 'var(--background)',
+        foreground: 'var(--foreground)',
+        input: 'var(--input)',
+        ring: 'var(--ring)',
+        card: { DEFAULT: 'var(--card)', foreground: 'var(--card-foreground)' },
+        popover: { DEFAULT: 'var(--popover)', foreground: 'var(--popover-foreground)' },
+        primary: {
+          DEFAULT: 'var(--primary)',
+          hover: 'var(--primary-hover)',
+          foreground: 'var(--primary-foreground)',
+        },
+        secondary: { DEFAULT: 'var(--secondary)', foreground: 'var(--secondary-foreground)' },
+        muted: { DEFAULT: 'var(--muted)', foreground: 'var(--muted-foreground)' },
+        accent: { DEFAULT: 'var(--accent)', foreground: 'var(--accent-foreground)' },
+        destructive: {
+          DEFAULT: 'var(--destructive)',
+          hover: 'var(--danger-hover)',
+          foreground: 'var(--destructive-foreground)',
+        },
+        canvas: 'var(--canvas)',
+        subtle: 'var(--subtle)',
+        link: 'var(--link)',
+        threat: {
+          fill: 'var(--threat-fill)',
+          border: 'var(--threat-border)',
+          text: 'var(--threat-text)',
+        },
+        safe: {
+          fill: 'var(--safe-fill)',
+          border: 'var(--safe-border)',
+          text: 'var(--safe-text)',
         },
         brand: {
           primary: 'var(--brand-primary)',
@@ -46,11 +83,19 @@ export default {
           light: 'var(--brand-light)',
         },
       },
+      borderRadius: {
+        sm: '4px',
+        md: 'var(--radius)',
+        lg: 'var(--radius-card)',
+      },
+      maxWidth: {
+        content: '1152px',
+      },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
     },
   },
-  plugins: [],
+  plugins: [animate],
 };
