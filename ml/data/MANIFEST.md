@@ -6,23 +6,30 @@ Este directorio centraliza los conjuntos de datos de **SMS Sentinel**, sus parti
 
 | Archivo | Split (`data_schema.py`) | Propósito | Regla de Uso |
 | :--- | :--- | :--- | :--- |
-| `ml/data/raw/sms_spanish.csv` | — | Corpus crudo original en español (5.572 registros). | Solo lectura; fuente base para partición estratificada. |
-| `ml/data/processed/train.csv` | `train` | Partición de entrenamiento (80%, `random_state=42`). | Entrenamiento y validación cruzada (5-Fold Stratified CV). |
-| `ml/data/processed/test.csv` | `test` | Partición holdout de prueba (20%, `random_state=42`). | Congelada para evaluación final; prohibido ajustar hiperparámetros sobre ella. |
-| `ml/data/challenge/challenge_dev.csv` | `challenge_dev` | 24 mensajes escritos a mano (12 `ham`, 12 `spam`), incluyendo los 9 ejemplos de la interfaz web. | Medir mejoras de smishing actual y falsos positivos difíciles durante decisiones de ajuste (HU-16). |
-| `ml/data/challenge/challenge_final.csv` | `challenge_final` | 20 mensajes escritos a mano (10 `ham`, 10 `spam`) de smishing moderno y `ham` difícil. | Evaluación única al cierre de HU-16; no usar durante sintonización de umbrales ni mezcla. |
+| `ml/data/raw/sms_spanish.csv` | — | Corpus crudo original en español (5572 registros crudos). | Solo lectura; fuente base para limpieza, deduplicación y partición. |
+| `ml/data/processed/train.csv` | `train` | Partición de entrenamiento (4080 filas: 3573 `ham`, 507 `spam`). | Entrenamiento y validación cruzada (5-Fold Stratified CV). |
+| `ml/data/processed/test.csv` | `test` | Partición holdout de prueba (1021 filas: 894 `ham`, 127 `spam`). | Congelada para evaluación final; prohibido ajustar hiperparámetros sobre ella. |
+| `ml/data/challenge/challenge_dev.csv` | `challenge_dev` | 24 mensajes escritos a mano, incluyendo los 9 ejemplos de la interfaz web. | Medir mejoras de smishing actual y falsos positivos difíciles durante decisiones de ajuste (HU-16). |
+| `ml/data/challenge/challenge_final.csv` | `challenge_final` | 20 mensajes escritos a mano de smishing moderno y `ham` difícil. | Evaluación única al cierre de HU-16; no usar durante sintonización de umbrales ni mezcla. |
 
-## 2. Contrato de Esquema (`ml/scripts/data_schema.py`)
+## 2. Fuentes Registradas y Conteos (5101 registros procesados)
 
-Los conjuntos de desafío cumplen estrictamente el contrato estándar:
+| Fuente | Licencia | Tope | Filas Crudas | Filas Procesadas |
+| :--- | :--- | :---: | :---: | :---: |
+| `sms_spanish` | CC BY 4.0 / UCI ML Repository | Sin tope | 5572 | 5101 |
+
+## 3. Contrato de Esquema (`ml/scripts/data_schema.py`)
+
+Los conjuntos procesados y de desafío cumplen estrictamente el contrato estándar:
 
 * **Columnas:** `id`, `text`, `label`, `category`, `source`, `origin`, `country`, `group_key`, `split`.
 * **Etiquetas (`LABELS`):** `ham`, `spam`.
 * **Origen (`ORIGINS`):** `real`, `synthetic`.
 * **Splits (`SPLITS`):** `train`, `test`, `challenge_dev`, `challenge_final`.
 
-## 3. Reglas de Aislamiento y Cero Fuga
+## 4. Reglas de Aislamiento y Cero Fuga
 
-1. Ningún texto de `challenge_dev.csv` ni `challenge_final.csv` puede aparecer en `train.csv` o `test.csv`.
-2. `challenge_dev.csv` y `challenge_final.csv` son disjuntos tanto en texto normalizado como en `group_key` e `id`.
-3. La integridad y separación se verifican automáticamente mediante `pytest tests/test_challenge_set.py` y `pytest tests/test_data_integrity.py`.
+1. No existen textos duplicados exactos ni cuasi-duplicados tras `data_dedup.py`, y ningún `group_key` se divide entre `train.csv` y `test.csv`.
+2. Ningún texto de `challenge_dev.csv` ni `challenge_final.csv` puede aparecer en `train.csv` o `test.csv`.
+3. `challenge_dev.csv` y `challenge_final.csv` son disjuntos tanto en texto normalizado como en `group_key` e `id`.
+4. La integridad y separación se verifican automáticamente mediante `pytest tests/test_challenge_set.py` y `pytest tests/test_data_integrity.py`.
