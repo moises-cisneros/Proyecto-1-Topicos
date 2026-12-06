@@ -241,6 +241,7 @@ cp .env.example .env
 | :--- | :---: | :---: | :--- |
 | **Frontend Web (React/Vite)** | `3090` | `80` | Interfaz gráfica con visor de NLP y telemetría de riesgo. |
 | **Backend REST API (FastAPI)** | `8090` | `8000` | Inferencia de SMS, endpoints `/predict`, `/nlp/debug`, Swagger UI. |
+| **Servicio Agente (FastAPI)** | `8091` | `8000` | Agente conversacional (`/agent/chat`, `/health`) con cliente LLM intercambiable. |
 | **PostgreSQL** | `5439` | `5432` | Base de datos relacional para auditoría forense inmutable. |
 
 ---
@@ -283,6 +284,9 @@ pnpm dev
 
 # 3. Iniciar el backend FastAPI en desarrollo (puerto 8090)
 pnpm api:dev
+
+# 3b. Iniciar el servicio Agente en desarrollo (puerto 8091)
+uvicorn agent.main:app --app-dir apps --host 0.0.0.0 --port 8091
 
 # 4. Preparar particiones estratificadas desde el dataset crudo
 pnpm data:prepare
