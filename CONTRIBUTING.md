@@ -63,4 +63,4 @@ python scripts/verify_contributions.py
 docker compose config -q
 ```
 
-* Cada historia de usuario debe agregar sus criterios de aceptación y pruebas en `docs/trazabilidad.md` (`HU-NN | CA-n | criterio | tests/ruta.py::prueba`).
+* Cada historia de usuario debe agregar sus criterios de aceptación y pruebas en `docs/trazabilidad.md` (`HU-NN | CA-n | criterio | tests/ruta.py::prueba`). Actualmente cubre de `HU-09` a `HU-30` y todos los endpoints de `scripts/contract_map.py` figuran en estado `implemented`.

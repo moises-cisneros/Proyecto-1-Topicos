@@ -18,6 +18,7 @@ Este registro documenta la autoría y el dominio técnico en cada una de las cap
 | **Capa 4: Backend REST API** | `apps/api/` (FastAPI, esquemas Pydantic, PostgreSQL) | Implementado | `282bfcf`, `e15ee52`, `9f7ef4e`, `7533400`, `52a82ba`, `58a8000`, `1ff9285`, `5ceb9a5`, `17af394` |
 | **Capa 5: Frontend UI & Explicabilidad** | `apps/web/` (React, visor NLP, métricas) | Implementado | `c26c2b7`, `ae8766b`, `03d1acc`, `605e4c5`, `185a2f4`, `17af394` |
 | **Capa 6: DevOps, Testing & CI/CD** | `.github/`, `docker-compose.yml`, `package.json`, `resources/` | Implementado | `b207cc6`, `bab8996`, `d27ca3a`, `a5b8b73` |
+| **Capa 7: Agente Conversacional & Entrega** | `apps/agent/`, `docs/informe_agente.md`, `docs/trazabilidad.md` | Implementado | `6a1d302`, `b13f02f`, `8c85dbd`, `49ef5b0`, `4fb42b8` |
 
 ---
 
@@ -131,6 +132,8 @@ Registro de funcionalidades desarrolladas mediante ramas de trabajo (`feat/*`) e
 | `b8e20e0` | `refactor/hu10-installable-pipeline` | #15 | `refactor(pipeline)` | Eliminar los bloques `sys.path` de `packages/pipeline/models/train.py` y `scripts/generate_presentation.py`. | **Decisión:** Resolver las importaciones con el paquete instalado y `pytest.ini`. **Alternativa descartada:** Dejar `sys.path.insert` ad hoc por compatibilidad con ejecución directa de scripts. |
 | `32b2303` | `refactor/hu10-installable-pipeline` | #15 | `chore(deps)` | Unificar `requirements.txt` con `-e .` y un solo conjunto de versiones. | **Decisión:** Una única fuente de versiones para el pipeline, referenciada desde la raíz. **Alternativa descartada:** Fijar `-e .` también en `apps/api/requirements.txt`, porque su Dockerfile no copia `pyproject.toml` antes de instalar. |
 | `1457bad` | `refactor/hu10-installable-pipeline` | #15 | `test(pipeline)` | Agregar `tests/test_packaging.py` para validar empaquetado e importación del paquete. | **Decisión:** Probar la importación fuera del directorio del repositorio. **Alternativa descartada:** Verificar solo la presencia de `pyproject.toml`. |
+| `49ef5b0` | `docs/hu26-delivery-docs` | #33 | `docs(agente)` | Redactar `docs/informe_agente.md` identificando la versión base (`08f510b`), diagrama Mermaid, justificación de patrones (Router, Tool Use, Prompt Chaining), matriz de pruebas, declaración de IA y limitaciones. | **Decisión:** Enlazar la matriz de cinco casos y la comparativa de modelos a las rutas de evidencia planificadas en HU-23 y HU-24 junto con las pruebas sin red existentes. **Alternativa descartada:** Duplicar resultados manuales sin trazabilidad a las evidencias de integración. |
+| `4fb42b8` | `docs/hu26-delivery-docs` | #33 | `docs(agente)` | Redactar `docs/guion_defensa.md` con el guion cronometrado de 2 minutos para la defensa oral. | **Decisión:** Estructurar cuatro bloques de 25–35 s cubriendo base `08f510b`, patrones, guardas/contratos y evidencia de pruebas. **Alternativa descartada:** Guion extenso sin acotamiento temporal ni cifras de arquitectura. |
 
 ---
 

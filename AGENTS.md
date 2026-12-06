@@ -32,3 +32,9 @@ Este repositorio contiene el sistema **SMS Sentinel (Detección de Spam y Phishi
 * `packages/pipeline`: paquete de NLP y entrenamiento (Pipeline único).
 * `ml/`: recursos de ML (`data/`, `models/`, `notebooks/`, `scripts/`).
 * `PYTHONPATH` central: raíz, `packages` y `apps` (definido en `pytest.ini`, `scripts/*.cjs` y Dockerfiles); no usar `sys.path` ad hoc.
+
+## 5. Pruebas y Verificaciones Locales
+
+* **Suite Python (sin llamadas a LLM reales):** `pytest -m "not real_llm"` (incluye `tests/agent/`, `tests/test_contracts.py` y `tests/test_check_scripts.py`).
+* **Frontend Web:** `pnpm --filter sms-sentinel-web test` y `pnpm build`.
+* **Consistencia, Trazabilidad y Contribuciones:** `python scripts/check_docs.py`, `python scripts/check_traceability.py` y `python scripts/verify_contributions.py`.
