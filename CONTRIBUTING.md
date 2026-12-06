@@ -41,3 +41,24 @@ La fuente única de nombres es `scripts/contract_map.py` (una fila por endpoint)
 * **Pasar una fila de `declared` a `implemented`:** construir el endpoint y el handler, crear la función web, cambiar `status` en `scripts/contract_map.py`, regenerar los snapshots y ejecutar `pytest tests/test_contracts.py`.
 * **Renombrar algo del contrato:** cambiar el nombre en `ARCHITECTURE.md`, en el código y en `scripts/contract_map.py` dentro del mismo PR.
 * **Nueva variable de entorno:** agregarla a `scripts/contract_map.py` (`ENV_VARS`), `.env.example`, `docker-compose.yml` y la tabla del `README.md`.
+
+## 5. Verificaciones Locales y Trazabilidad
+
+Antes de abrir un Pull Request, ejecuta las mismas verificaciones que corre el pipeline de CI (no requieren claves de LLM):
+
+```bash
+# Pruebas Python con cobertura (excluyendo llamadas a LLM reales)
+pytest -m "not real_llm" --cov=packages/pipeline --cov=apps/api --cov=apps/agent
+
+# Pruebas y compilación del frontend web
+pnpm --filter sms-sentinel-web test
+pnpm --filter sms-sentinel-web build
+
+# Consistencia de documentación, trazabilidad de CA y registro de contribuciones
+python scripts/check_docs.py
+python scripts/verify_contributions.py
+
+# Sintaxis de Docker Compose
+docker compose config -q
+```
+

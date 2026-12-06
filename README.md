@@ -72,7 +72,7 @@ El sistema se entrena y valida sobre un corpus real y representativo de mensajer
 
 ### Pasos de Preparación y Aislamiento de Datos
 
-1. **Extracción Lingüística:** Del corpus multilingüe se filtró la columna `text_es` como texto del mensaje (`text`) y la clasificación binaria (`label`: `ham` / `spam`), generando el archivo crudo `data/raw/sms_spanish.csv`.
+1. **Extracción Lingüística:** Del corpus multilingüe se filtró la columna `text_es` como texto del mensaje (`text`) y la clasificación binaria (`label`: `ham` / `spam`), generando el archivo crudo `ml/data/raw/sms_spanish.csv`.
 2. **Partición Estratificada y Determinista (80/20):** Mediante el script automatizado `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada fijando la semilla aleatoria (`random_state=42`) para preservar la proporción de desbalance en ambas divisiones:
    * **Entrenamiento (`ml/data/processed/train.csv`):** 4.457 muestras (3.861 `ham` [86.63%], 596 `spam` [13.37%]).
    * **Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 muestras (966 `ham` [86.64%], 149 `spam` [13.36%]).
@@ -303,14 +303,19 @@ pnpm ml:train:lemmatize # Ensayo con lematización canónica en español
 # 6. Generar diapositivas corporativas de presentación (.pptx y .md)
 pnpm slides:generate
 
-# 7. Ejecutar la suite completa de pruebas automatizadas (Python)
-pnpm test
+# 7. Ejecutar la suite completa de pruebas automatizadas (Python, sin claves LLM)
+pytest -m "not real_llm" --cov=packages/pipeline --cov=apps/api --cov=apps/agent
 
 # 8. Pruebas de componentes de la web (Vitest + Testing Library)
 pnpm --filter sms-sentinel-web test
 
 # 9. Compilar la web (tsc + vite build)
 pnpm build
+
+# 10. Verificar consistencia de docs, trazabilidad de criterios y contribuciones
+python scripts/check_docs.py
+python scripts/verify_contributions.py
+docker compose config -q
 ```
 
 Los tokens de diseño viven en `apps/web/src/styles/tokens.css` y se validan con `tests/test_design_tokens.py` (contraste WCAG 2.1 AA, sin degradados y movimiento de hasta 150 ms). Los componentes de `apps/web/src/components/ui/` provienen de shadcn/ui y de la sección 5 de `apps/web/DESIGN.md`.
