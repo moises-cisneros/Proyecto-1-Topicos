@@ -192,3 +192,21 @@ def test_agent_chat_components_and_resources_exist():
     assert prompts_file.exists(), "resources/example/agent_prompts.json debe existir"
     prompts_data = json.loads(prompts_file.read_text(encoding="utf-8"))
     assert len(prompts_data.get("examples", [])) >= 4
+
+
+def test_no_legacy_base_ui_components_or_imports():
+    """Verifica que no queden Button.tsx, Card.tsx o Badge.tsx antiguos ni importaciones a ellos (HU-29)."""
+    ui_dir = WEB_DIR / "src" / "components" / "ui"
+    actual_names = {p.name for p in ui_dir.iterdir() if p.is_file()}
+    for legacy_name in ("Button.tsx", "Card.tsx", "Badge.tsx"):
+        assert legacy_name not in actual_names, f"No debe existir el componente antiguo {legacy_name}"
+
+    for lowercase_name in ("button.tsx", "card.tsx", "badge.tsx"):
+        assert lowercase_name in actual_names, f"Debe existir el componente shadcn {lowercase_name}"
+
+    src_dir = WEB_DIR / "src"
+    legacy_import_tokens = ("ui/Button", "ui/Card", "ui/Badge")
+    for ts_file in src_dir.rglob("*.ts*"):
+        content = ts_file.read_text(encoding="utf-8")
+        for token in legacy_import_tokens:
+            assert token not in content, f"{ts_file} aun importa el componente antiguo {token}"
