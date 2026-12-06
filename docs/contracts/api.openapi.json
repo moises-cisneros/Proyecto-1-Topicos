@@ -1,0 +1,808 @@
+{
+  "components": {
+    "schemas": {
+      "BatchInput": {
+        "description": "Esquema de entrada para clasificación masiva por lotes vía JSON.",
+        "properties": {
+          "messages": {
+            "description": "Lista de mensajes SMS a procesar (entre 1 y 500 mensajes)",
+            "items": {
+              "$ref": "#/components/schemas/MessageInput"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "messages"
+        ],
+        "title": "BatchInput",
+        "type": "object"
+      },
+      "BatchResponse": {
+        "description": "Esquema de respuesta para el procesamiento por lotes.",
+        "properties": {
+          "predictions": {
+            "description": "Resultados detallados por cada mensaje",
+            "items": {
+              "$ref": "#/components/schemas/PredictionResponse"
+            },
+            "title": "Predictions",
+            "type": "array"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/BatchSummary"
+          },
+          "total_latency_ms": {
+            "description": "Tiempo total de inferencia del lote en milisegundos",
+            "title": "Total Latency Ms",
+            "type": "number"
+          }
+        },
+        "required": [
+          "summary",
+          "total_latency_ms",
+          "predictions"
+        ],
+        "title": "BatchResponse",
+        "type": "object"
+      },
+      "BatchSummary": {
+        "description": "Estadísticas resumidas del lote procesado.",
+        "properties": {
+          "avg_latency_ms": {
+            "description": "Latencia promedio por mensaje en milisegundos",
+            "title": "Avg Latency Ms",
+            "type": "number"
+          },
+          "ham_count": {
+            "description": "Cantidad de mensajes clasificados como ham",
+            "title": "Ham Count",
+            "type": "integer"
+          },
+          "spam_count": {
+            "description": "Cantidad de mensajes clasificados como spam",
+            "title": "Spam Count",
+            "type": "integer"
+          },
+          "spam_percentage": {
+            "description": "Porcentaje de spam en el lote (0.0 a 100.0)",
+            "title": "Spam Percentage",
+            "type": "number"
+          },
+          "total": {
+            "description": "Total de mensajes evaluados en el lote",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "spam_count",
+          "ham_count",
+          "spam_percentage",
+          "avg_latency_ms"
+        ],
+        "title": "BatchSummary",
+        "type": "object"
+      },
+      "Body_predict_batch_csv_predict_batch_csv_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_predict_batch_csv_predict_batch_csv_post",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "description": "Esquema de respuesta del estado de salud y operatividad de la API.",
+        "properties": {
+          "database_connected": {
+            "default": false,
+            "description": "Indica si la base de datos de auditoría está conectada",
+            "title": "Database Connected",
+            "type": "boolean"
+          },
+          "model_loaded": {
+            "description": "Indica si el pipeline .joblib está cargado en memoria",
+            "title": "Model Loaded",
+            "type": "boolean"
+          },
+          "model_name": {
+            "description": "Nombre del modelo clasificador en producción",
+            "title": "Model Name",
+            "type": "string"
+          },
+          "status": {
+            "default": "UP",
+            "description": "Estado operativo del servicio ('UP', 'DEGRADED', 'DOWN')",
+            "title": "Status",
+            "type": "string"
+          },
+          "timestamp": {
+            "description": "Marca de tiempo ISO-8601 del servidor",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "version": {
+            "default": "1.0.0",
+            "description": "Versión de la API",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_loaded",
+          "model_name",
+          "timestamp"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "HistoryResponse": {
+        "description": "Esquema de respuesta paginada para el historial de auditoría de mensajes.",
+        "properties": {
+          "limit": {
+            "description": "Límite de registros solicitados por página",
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "description": "Desplazamiento aplicado a la consulta",
+            "title": "Offset",
+            "type": "integer"
+          },
+          "records": {
+            "description": "Lista de registros de auditoría ordenados por fecha descendente",
+            "items": {
+              "$ref": "#/components/schemas/MessageAuditRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "total": {
+            "description": "Total de registros de auditoría persistidos en el sistema",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "records"
+        ],
+        "title": "HistoryResponse",
+        "type": "object"
+      },
+      "MessageAuditRecord": {
+        "description": "Esquema de un registro individual en la auditoría de mensajes persistidos.",
+        "properties": {
+          "created_at": {
+            "description": "Marca de tiempo UTC en la que se evaluó el mensaje",
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "detected_tokens": {
+            "description": "Tokens sintéticos detectados",
+            "items": {
+              "type": "string"
+            },
+            "title": "Detected Tokens",
+            "type": "array"
+          },
+          "id": {
+            "description": "Identificador único autoincremental de la auditoría",
+            "title": "Id",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "description": "Latencia de procesamiento en milisegundos",
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "message_text": {
+            "description": "Texto original del mensaje evaluado",
+            "title": "Message Text",
+            "type": "string"
+          },
+          "prediction": {
+            "description": "Etiqueta predicha ('ham' o 'spam')",
+            "title": "Prediction",
+            "type": "string"
+          },
+          "probability_ham": {
+            "description": "Probabilidad calibrada de ham",
+            "title": "Probability Ham",
+            "type": "number"
+          },
+          "probability_spam": {
+            "description": "Probabilidad calibrada de spam",
+            "title": "Probability Spam",
+            "type": "number"
+          },
+          "risk_level": {
+            "description": "Nivel semántico de riesgo ('BAJO', 'MEDIO', 'CRÍTICO')",
+            "title": "Risk Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "message_text",
+          "prediction",
+          "probability_spam",
+          "probability_ham",
+          "risk_level",
+          "latency_ms"
+        ],
+        "title": "MessageAuditRecord",
+        "type": "object"
+      },
+      "MessageInput": {
+        "description": "Esquema de entrada para clasificación de un mensaje SMS individual.",
+        "example": {
+          "text": "AVISO BANCO: Su tarjeta ha sido bloqueada. Acceda a http://banco-seguro.es para reactivarla."
+        },
+        "properties": {
+          "text": {
+            "description": "Texto del mensaje SMS a clasificar (longitud entre 1 y 1000 caracteres)",
+            "examples": [
+              "URGENTE: Su cuenta ha sido bloqueada. Ingrese a http://banco-alerta.com"
+            ],
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "MessageInput",
+        "type": "object"
+      },
+      "NLPDebugResponse": {
+        "description": "Esquema de respuesta para la depuración y explicabilidad paso a paso de NLP.",
+        "properties": {
+          "no_stopwords": {
+            "description": "Tokens depurados tras filtrado de stop words preservando la whitelist contextual",
+            "examples": [
+              [
+                "urgente",
+                "cuenta",
+                "bloqueada",
+                "ingrese",
+                "TOKEN_URL"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "No Stopwords",
+            "type": "array"
+          },
+          "normalized": {
+            "description": "Texto resultante tras normalización de tildes y enmascaramiento regex de entidades",
+            "examples": [
+              "urgente su cuenta ha sido bloqueada ingrese a TOKEN_URL"
+            ],
+            "title": "Normalized",
+            "type": "string"
+          },
+          "original": {
+            "description": "Texto original recibido sin procesar",
+            "examples": [
+              "URGENTE: Su cuenta ha sido bloqueada. Ingrese a http://banco-alerta.com"
+            ],
+            "title": "Original",
+            "type": "string"
+          },
+          "stemmed_or_lemmatized": {
+            "description": "Tokens tras reducción morfológica (Snowball stemming) sin recortar tokens sintéticos",
+            "examples": [
+              [
+                "urgent",
+                "cuent",
+                "bloque",
+                "ingres",
+                "TOKEN_URL"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Stemmed Or Lemmatized",
+            "type": "array"
+          },
+          "tfidf_top_features": {
+            "description": "Lista de las palabras o n-gramas con mayor peso TF-IDF en el mensaje",
+            "items": {
+              "$ref": "#/components/schemas/TFIDFFeatureWeight"
+            },
+            "title": "Tfidf Top Features",
+            "type": "array"
+          },
+          "tokens": {
+            "description": "Unidades léxicas tokenizadas respetando fronteras y tokens sintéticos intactos",
+            "examples": [
+              [
+                "urgente",
+                "su",
+                "cuenta",
+                "ha",
+                "sido",
+                "bloqueada",
+                "ingrese",
+                "a",
+                "TOKEN_URL"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tokens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "original",
+          "normalized",
+          "tokens",
+          "no_stopwords",
+          "stemmed_or_lemmatized"
+        ],
+        "title": "NLPDebugResponse",
+        "type": "object"
+      },
+      "PredictionResponse": {
+        "description": "Esquema de respuesta para la clasificación de un mensaje SMS.",
+        "properties": {
+          "detected_tokens": {
+            "description": "Tokens sintéticos o palabras clave detectadas durante la normalización",
+            "examples": [
+              [
+                "TOKEN_URL",
+                "TOKEN_TEL"
+              ]
+            ],
+            "items": {
+              "type": "string"
+            },
+            "title": "Detected Tokens",
+            "type": "array"
+          },
+          "ham_probability": {
+            "description": "Probabilidad calibrada de que el mensaje sea legítimo (0.0 a 1.0)",
+            "examples": [
+              0.0218
+            ],
+            "title": "Ham Probability",
+            "type": "number"
+          },
+          "label": {
+            "description": "Etiqueta predicha por el modelo supervisado ('ham' o 'spam')",
+            "examples": [
+              "spam"
+            ],
+            "title": "Label",
+            "type": "string"
+          },
+          "latency_ms": {
+            "description": "Tiempo de inferencia del procesamiento en milisegundos",
+            "examples": [
+              3.42
+            ],
+            "title": "Latency Ms",
+            "type": "number"
+          },
+          "risk_level": {
+            "description": "Nivel semántico de riesgo ('BAJO', 'MEDIO', 'CRÍTICO')",
+            "examples": [
+              "CRÍTICO"
+            ],
+            "title": "Risk Level",
+            "type": "string"
+          },
+          "spam_probability": {
+            "description": "Probabilidad calibrada de que el mensaje sea spam (0.0 a 1.0)",
+            "examples": [
+              0.9782
+            ],
+            "title": "Spam Probability",
+            "type": "number"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Texto original del mensaje evaluado (incluido en lote)",
+            "examples": [
+              "URGENTE: Ingrese a http://banco.com"
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "label",
+          "spam_probability",
+          "ham_probability",
+          "risk_level",
+          "latency_ms"
+        ],
+        "title": "PredictionResponse",
+        "type": "object"
+      },
+      "TFIDFFeatureWeight": {
+        "description": "Ponderación numérica de un término o n-grama extraído en el vector TF-IDF.",
+        "properties": {
+          "feature": {
+            "description": "Palabra, token sintético o n-grama extraído por TF-IDF",
+            "examples": [
+              "TOKEN_URL"
+            ],
+            "title": "Feature",
+            "type": "string"
+          },
+          "weight": {
+            "description": "Peso numérico calculado por TfidfVectorizer con sublinear_tf",
+            "examples": [
+              0.5842
+            ],
+            "title": "Weight",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "weight"
+        ],
+        "title": "TFIDFFeatureWeight",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Microservicio REST de alta velocidad para detección de Spam y Phishing en SMS en español utilizando NLP, Machine Learning y persistencia de auditoría en PostgreSQL.",
+    "title": "SMS Sentinel API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/": {
+      "get": {
+        "description": "Ruta raíz que confirma la ejecución del servicio y enlaza a la documentación.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ruta raíz de bienvenida"
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Retorna el estado de operatividad de la API, modelo cargado, estado de BD y marca de tiempo.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Verificar estado de salud y disponibilidad del modelo y base de datos"
+      }
+    },
+    "/history": {
+      "get": {
+        "description": "Retorna el historial paginado de mensajes evaluados ordenados por fecha descendente.",
+        "operationId": "get_history_history_get",
+        "parameters": [
+          {
+            "description": "Cantidad máxima de registros a retornar",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Cantidad máxima de registros a retornar",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Número de registros a omitir (desplazamiento)",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Número de registros a omitir (desplazamiento)",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Consultar historial paginado de mensajes evaluados"
+      }
+    },
+    "/metrics": {
+      "get": {
+        "description": "Retorna las métricas cuantitativas y cualitativas de evaluación del modelo.",
+        "operationId": "get_metrics_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Consultar métricas de evaluación del modelo en producción"
+      }
+    },
+    "/nlp/debug": {
+      "post": {
+        "description": "Retorna la traza secuencial de las 5 fases de transformación y top características TF-IDF.\n\nPermite auditar paso a paso cómo el mensaje crudo fue transformado por cada capa:\n1. original: Texto crudo sin alteraciones.\n2. normalized: Sustitución de URLs, teléfonos y números por tokens sintéticos.\n3. tokens: Extracción boundary-safe de palabras.\n4. no_stopwords: Depuración de stop words respetando la whitelist contextual.\n5. stemmed_or_lemmatized: Reducción morfológica con Snowball stemming.\n6. tfidf_top_features: Las 5 características con mayor peso TF-IDF en el vector.",
+        "operationId": "debug_nlp_pipeline_nlp_debug_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NLPDebugResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Depurar y explicar el desglose paso a paso de transformaciones de NLP"
+      }
+    },
+    "/predict": {
+      "post": {
+        "description": "Clasifica un mensaje SMS individual devolviendo etiqueta, probabilidades y riesgo.",
+        "operationId": "predict_single_predict_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PredictionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clasificar un mensaje SMS individual y auditar"
+      }
+    },
+    "/predict/batch": {
+      "post": {
+        "description": "Clasifica una colección de mensajes SMS enviados en formato JSON.",
+        "operationId": "predict_batch_json_predict_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clasificar un lote de mensajes SMS vía JSON"
+      }
+    },
+    "/predict/batch/csv": {
+      "post": {
+        "description": "Procesa y clasifica un archivo CSV que contiene mensajes SMS.",
+        "operationId": "predict_batch_csv_predict_batch_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_predict_batch_csv_predict_batch_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clasificar un lote de mensajes SMS vía archivo CSV"
+      }
+    }
+  }
+}
