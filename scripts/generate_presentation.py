@@ -6,7 +6,6 @@ large legible typography, native vector shapes for diagrams, and speaker notes o
 """
 
 import os
-import sys
 import shutil
 from pptx import Presentation
 from pptx.util import Inches, Pt
@@ -1018,7 +1017,6 @@ def generate_deck_theme(is_dark: bool, output_filename: str):
 def main():
     print("[*] Asegurando activos visuales limpios en docs/presentation_assets/...")
     try:
-        sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from scripts.generate_presentation_visuals import main as generate_visuals
         generate_visuals()
     except Exception as e:
