@@ -297,8 +297,9 @@ pnpm data:prepare
 
 # 5. Reentrenar el modelo de Machine Learning
 pnpm ml:train        # Entrenamiento completo con 5-Fold Stratified CV
-pnpm ml:train:fast   # Reentrenamiento rápido (< 50 segundos) para ensayos de sensibilidad
+pnpm ml:train:fast   # Reentrenamiento rápido con CV real sobre hiperparámetros base (sin grid search)
 pnpm ml:train:lemmatize # Ensayo con lematización canónica en español
+python packages/pipeline/models/train.py --class-weight balanced --threshold 0.35 # Opciones de desbalance y umbral
 
 # 6. Generar diapositivas corporativas de presentación (.pptx y .md)
 pnpm slides:generate
