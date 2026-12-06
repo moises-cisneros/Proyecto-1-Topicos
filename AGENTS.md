@@ -16,6 +16,7 @@ Este repositorio contiene el sistema **SMS Sentinel (Detección de Spam y Phishi
 * **Aislamiento de Puertos de Red:** Respetar los puertos asignados para evitar colisiones:
   * Frontend Web: `3090`
   * Backend API: `8090`
+  * Servicio Agente: `8091`
   * Base de Datos PostgreSQL: `5439`
 
 ## 3. Skills Especializadas Disponibles en `.agents/skills/`
@@ -27,7 +28,7 @@ Este repositorio contiene el sistema **SMS Sentinel (Detección de Spam y Phishi
 
 ## 4. Estructura del Monorepo
 
-* `apps/web` (frontend) y `apps/api` (backend FastAPI): aplicaciones desplegables.
+* `apps/web` (frontend), `apps/api` (backend FastAPI) y `apps/agent` (servicio agente FastAPI): aplicaciones desplegables.
 * `packages/pipeline`: paquete de NLP y entrenamiento (Pipeline único).
 * `ml/`: recursos de ML (`data/`, `models/`, `notebooks/`, `scripts/`).
 * `PYTHONPATH` central: raíz, `packages` y `apps` (definido en `pytest.ini`, `scripts/*.cjs` y Dockerfiles); no usar `sys.path` ad hoc.

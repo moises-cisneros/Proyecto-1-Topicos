@@ -80,6 +80,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 | :--- | :---: | :---: | :--- | :--- |
 | **frontend** | `80` | **`3090`** | `VITE_API_URL=http://localhost:8090` | Servidor Nginx con compilado estático de React |
 | **api** | `8000` | **`8090`** | `DATABASE_URL=postgresql://user:pass@db:5432/spamdb` | API REST asíncrona FastAPI |
+| **agent** | `8000` | **`8091`** | `LLM_BASE_URL`, `LLM_MODEL`, `PREDICT_BASE_URL` | Servicio independiente de agente conversacional FastAPI |
 | **db** | `5432` | **`5439`** | `POSTGRES_DB=spamdb` | Motor PostgreSQL con volumen `postgres_data` |
 
 ## 3. Modelo de Datos Relacional (PostgreSQL)
