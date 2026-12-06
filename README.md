@@ -295,9 +295,17 @@ pnpm ml:train:lemmatize # Ensayo con lematización canónica en español
 # 6. Generar diapositivas corporativas de presentación (.pptx y .md)
 pnpm slides:generate
 
-# 7. Ejecutar la suite completa de pruebas automatizadas
+# 7. Ejecutar la suite completa de pruebas automatizadas (Python)
 pnpm test
+
+# 8. Pruebas de componentes de la web (Vitest + Testing Library)
+pnpm --filter sms-sentinel-web test
+
+# 9. Compilar la web (tsc + vite build)
+pnpm build
 ```
+
+Los tokens de diseño viven en `apps/web/src/styles/tokens.css` y se validan con `tests/test_design_tokens.py` (contraste WCAG 2.1 AA, sin degradados y movimiento de hasta 150 ms). Los componentes de `apps/web/src/components/ui/` provienen de shadcn/ui y de la sección 5 de `apps/web/DESIGN.md`.
 
 ### Variables de Entorno
 
