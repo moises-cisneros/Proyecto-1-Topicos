@@ -66,6 +66,10 @@ El sistema se entrena y valida sobre un corpus real y representativo de mensajer
 * **Repositorio y Enlace Oficial:** [`dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset`](https://huggingface.co/datasets/dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset) en la plataforma Hugging Face.
 * **Origen Académico:** Derivado y traducido al español a partir del referente internacional *SMS Spam Collection Dataset*, compilado por Tiago A. Almeida y José María Gómez Hidalgo en el [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection).
 * **Licencia:** Abierta para fines académicos y de investigación (Creative Commons Attribution 4.0 / Public Domain).
+* **Fuentes Adicionales en Español y Contexto Boliviano (`ml/data/sources.json`):**
+  * `imc25` (`origin=real`, `CC BY 4.0`): corpus de smishing real en español (`python -m ml.scripts.download_sources --source imc25`, tope `1500`).
+  * `tanaos` (`origin=synthetic`, `MIT`): muestra sintética de SMS en español (`python -m ml.scripts.download_sources --source tanaos`, tope `1000`).
+  * `synthetic_bo` (`origin=synthetic`, `MIT`): generador determinista boliviano/LATAM con `random_state=42` (`python -m ml.scripts.generate_synthetic --random-state 42`, tope `800`).
 * **Volumen Total:** 5.572 mensajes etiquetados en español sin valores nulos ni duplicados residuales.
   * **Comunicaciones Legítimas (`ham`):** 4.827 registros (86.63%)
   * **Comunicaciones Maliciosas (`spam`):** 745 registros (13.37%)

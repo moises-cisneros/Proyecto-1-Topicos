@@ -8,6 +8,45 @@
       "origin": "real",
       "country": "ES",
       "enabled": true
+    },
+    "imc25": {
+      "name": "imc25",
+      "origin": "real",
+      "license": "CC BY 4.0",
+      "url": "https://raw.githubusercontent.com/imc25-corpus/spanish-smishing/main/imc25_es.csv",
+      "raw_path": "ml/data/raw/imc25/imc25_es.csv",
+      "max_rows": 1500,
+      "min_rows": 10,
+      "sha256": null,
+      "description": "Corpus de fraude SMS real en español (IMC25, licencia CC BY 4.0).",
+      "enabled": true,
+      "country": "ES"
+    },
+    "tanaos": {
+      "name": "tanaos",
+      "origin": "synthetic",
+      "license": "MIT",
+      "url": "https://huggingface.co/datasets/tanaos/synthetic-spanish-spam-sms/resolve/main/tanaos_es.csv",
+      "raw_path": "ml/data/raw/tanaos/tanaos_es.csv",
+      "max_rows": 1000,
+      "min_rows": 10,
+      "sha256": null,
+      "description": "Muestra sintética de SMS spam/ham en español (Tanaos, licencia MIT).",
+      "enabled": true,
+      "country": "LATAM"
+    },
+    "synthetic_bo": {
+      "name": "synthetic_bo",
+      "origin": "synthetic",
+      "license": "MIT",
+      "url": null,
+      "raw_path": "ml/data/raw/synthetic_bo/synthetic_bo.csv",
+      "max_rows": 800,
+      "min_rows": 50,
+      "sha256": null,
+      "description": "Generador determinista propio de smishing y ham boliviano/LATAM (random_state=42).",
+      "enabled": true,
+      "country": "BO"
     }
   }
 }

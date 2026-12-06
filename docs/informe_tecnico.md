@@ -24,6 +24,10 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
 * **Repositorio Fuente:** [`dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset`](https://huggingface.co/datasets/dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset) alojado en Hugging Face.
 * **Origen Académico:** Derivado y traducido al español a partir del corpus canónico de referencia internacional *SMS Spam Collection Dataset*, compilado originalmente por Tiago A. Almeida y José María Gómez Hidalgo en el [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (2012).
 * **Licencia:** Abierta para investigación académica y desarrollo tecnológico (CC BY 4.0 / Public Domain).
+* **Fuentes Complementarias en Español y Contexto Boliviano (`ml/data/sources.json`):**
+  * **IMC25 (`ml/scripts/sources/imc25.py`, `origin=real`, licencia `CC BY 4.0`):** Fraude SMS real en español, descargable y verificable de forma reproducible mediante `python -m ml.scripts.download_sources --source imc25` (tope `1500` filas).
+  * **Tanaos (`ml/scripts/sources/tanaos.py`, `origin=synthetic`, licencia `MIT`):** Muestra sintética de SMS en español, descargable mediante `python -m ml.scripts.download_sources --source tanaos` (tope `1000` filas).
+  * **Sintéticos Bolivianos/LATAM (`ml/scripts/sources/synthetic_bo.py`, `origin=synthetic`, licencia `MIT`):** Generador determinista propio (`ml/scripts/generate_synthetic.py`, `random_state=42`) con plantillas de bancos, billeteras móviles, envíos, premios, soporte y mensajes `ham` legítimos de contrapeso (tope `800` filas).
 * **Volumen Total:** 5.572 registros etiquetados en español sin valores nulos ni duplicados residuales.
 * **Distribución de Clases:**
   * **Comunicaciones Legítimas (`ham`):** 4.827 registros (86.63%)
