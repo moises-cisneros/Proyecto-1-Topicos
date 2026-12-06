@@ -3,9 +3,11 @@ import { MessageAnalyzer } from './components/MessageAnalyzer';
 import { NLPStepViewer } from './components/NLPStepViewer';
 import { MetricsDashboard } from './components/MetricsDashboard';
 import { HistoryAuditTable } from './components/HistoryAuditTable';
+import { AgentChat } from './components/agent/AgentChat';
 import {
   Activity,
   BarChart2,
+  Bot,
   Clock,
   Moon,
   Shield,
@@ -15,9 +17,9 @@ import { PredictionResponse } from './services/api';
 import { Button } from '@/components/ui/button';
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'analyzer' | 'metrics' | 'history'>(() => {
+  const [activeTab, setActiveTab] = useState<'analyzer' | 'metrics' | 'history' | 'agent'>(() => {
     const saved = localStorage.getItem('sms_sentinel_active_tab');
-    if (saved === 'analyzer' || saved === 'metrics' || saved === 'history') {
+    if (saved === 'analyzer' || saved === 'metrics' || saved === 'history' || saved === 'agent') {
       return saved;
     }
     return 'analyzer';
@@ -74,6 +76,12 @@ export const App: React.FC = () => {
   const handleInspectBatchMessage = (text: string) => {
     setSelectedHistoryText(text);
     setAnalyzedText(text);
+  };
+
+  const handleInspectFromAgent = (text: string) => {
+    setSelectedHistoryText(text);
+    setAnalyzedText(text);
+    setActiveTab('analyzer');
   };
 
   return (
@@ -134,6 +142,15 @@ export const App: React.FC = () => {
           >
             Registro de Incidentes
           </Button>
+
+          <Button
+            variant={activeTab === 'agent' ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setActiveTab('agent')}
+            icon={<Bot className="w-4 h-4" />}
+          >
+            Asistente
+          </Button>
         </nav>
 
         {/* Contenido de la Vista - Mantenido montado para preservar estado entre pestañas */}
@@ -166,6 +183,10 @@ export const App: React.FC = () => {
 
           <div className={activeTab === 'history' ? 'block' : 'hidden'}>
             <HistoryAuditTable onSelectMessage={handleSelectFromHistory} />
+          </div>
+
+          <div className={activeTab === 'agent' ? 'block' : 'hidden'}>
+            <AgentChat onInspectPreprocessing={handleInspectFromAgent} />
           </div>
         </main>
       </div>
