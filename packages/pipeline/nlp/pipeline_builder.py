@@ -5,6 +5,17 @@ Garantiza el Principio de Pipeline Único: el preprocesamiento de texto
 se integra de manera atómica con TfidfVectorizer y el estimador supervisado,
 permitiendo que el pipeline serializado en .joblib reciba directamente cadenas
 de texto crudo tanto en entrenamiento como en inferencia de producción.
+
+Política de preprocesamiento y emojis:
+- URLs: se enmascaran exclusivamente esquemas http(s), prefijo www., acortadores
+  conocidos (p. ej. bit.ly) y dominios con TLD válido a TOKEN_URL, evitando falsos
+  positivos sobre palabras unidas por punto (p. ej. "hoy.mañana").
+- Números y teléfonos: los teléfonos se enmascaran a TOKEN_TEL y las cifras o
+  montos (incluyendo separadores múltiples) se colapsan a un único TOKEN_NUM.
+- Emojis y símbolos Unicode: se eliminan durante la normalización léxica
+  (normalize_text) antes de la tokenización. Esto evita explosión de vocabulario
+  fuera de distribución (OOV) y previene ataques de evasión por inserción de
+  emojis entre palabras, manteniendo determinista el espacio TF-IDF.
 """
 
 from pathlib import Path
