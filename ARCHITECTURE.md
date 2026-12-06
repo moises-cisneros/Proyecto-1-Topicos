@@ -36,6 +36,27 @@ flowchart TD
     SQLA <--> DB
 ```
 
+## 1.1 Contrato Compartido
+
+La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la verifica contra el código. `status` es `declared` (nombres y tipos definidos, endpoint pendiente) o `implemented`.
+
+| Endpoint | Handler | Modelo de respuesta | Función web | Estado |
+| --- | --- | --- | --- | --- |
+| `GET /health` | `health_check` | `HealthResponse` | `checkHealth` | implemented |
+| `POST /predict` | `predict_single` | `PredictionResponse` | `predictMessage` | implemented |
+| `POST /predict/batch` | `predict_batch_json` | `BatchResponse` | `predictBatchJson` | implemented |
+| `POST /predict/batch/csv` | `predict_batch_csv` | `BatchResponse` | `predictBatchCsv` | implemented |
+| `POST /nlp/debug` | `debug_nlp_pipeline` | `NLPDebugResponse` | `debugNLP` | implemented |
+| `GET /history` | `get_history` | `HistoryResponse` | `getHistory` | implemented |
+| `GET /metrics` | `get_metrics` | `MetricsResponse` | `getMetrics` | implemented |
+| `POST /agent/chat` (agente) | `agent_chat` | `AgentChatResponse` | `sendAgentMessage` | declared |
+| `GET /health` (agente) | `agent_health` | `AgentHealthResponse` | (no se consume en la web) | declared |
+
+* **Esquemas del agente:** `apps/agent/schemas.py` y `apps/web/src/services/agentTypes.ts` (`AgentRoute`: `analyze`, `question`, `missing_info`, `out_of_scope`, `tool_error`, `fallback`).
+* **Límites:** `MAX_MESSAGE_CHARS = 1000`, `MAX_HISTORY_TURNS = 6`, `MAX_TOOL_CALLS = 2`, `TOOL_TIMEOUT_S = 5`, `LLM_TIMEOUT_S = 20` (`apps/agent/limits.py`; la web usa `AGENT_MAX_CHARS` y `AGENT_MAX_HISTORY`).
+* **Puertos** (`apps/agent/ports.py`): `LLMClient.complete`, `ToolRunner.run`, `RunRecorder.record` y `AgentService.handle`, con dobles de prueba en `tests/agent/fakes.py`.
+* **Contrato de datos:** `ml/scripts/data_schema.py` (columnas, etiquetas, orígenes y particiones).
+
 ### Especificación de los 3 Paquetes
 
 1. **`apps/web/` (Paquete Frontend):**
