@@ -58,6 +58,17 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 * **Herramientas del agente** (`apps/agent/tools/`): `classify_message` (`classify.py`) invoca `POST /predict` con timeout de `TOOL_TIMEOUT_S` (5 s) y construye `Verdict` directamente desde la respuesta del clasificador; `ClassifyToolRunner` (`registry.py`) implementa `ToolRunner` con lista blanca (`ALLOWED_TOOLS = {"classify_message"}`), validación de subcadena literal de `message_to_analyze` y límite de `MAX_TOOL_CALLS` (2) por solicitud.
 * **Contrato de datos:** `ml/scripts/data_schema.py` (columnas, etiquetas, orígenes y particiones).
 
+### Flujo y Patrones del Agente (`apps/agent/`)
+
+`RouterAgentService` (`apps/agent/service.py`) implementa `AgentService` combinando **Router + Especialistas**, **Tool Use** y **Prompt Chaining** (`apps/agent/router.py`, `apps/agent/chain.py`, `apps/agent/prompts/`):
+
+1. **Clasificación de intención (`IntentRouter`):** invoca al LLM en modo JSON (`json_mode=True`) con hasta un reintento ante JSON inválido; si persiste el error, enruta a `fallback`.
+2. **Despacho por ruta:**
+   - `analyze`: extrae el texto del SMS (si está vacío, degrada a `missing_info`), invoca `ToolRunner.run("classify_message", ...)` y, si tiene éxito, encadena al especialista de análisis delimitando el SMS en `<sms_data>...</sms_data>` como dato no confiable (el veredicto del clasificador nunca se sobreescribe). Si la herramienta falla o expira, devuelve `tool_error` con respuesta fija y sin segunda llamada al LLM.
+   - `question`: responde mediante el especialista de preguntas sin invocar herramientas.
+   - `missing_info` / `out_of_scope` / `fallback`: devuelven respuestas acotadas sin invocar herramientas.
+3. **Historial y trazabilidad:** acota el historial a `MAX_HISTORY_TURNS = 6` turnos (mapeando `agent` -> `assistant`) y registra cada ejecución en `RunRecorder`.
+
 ### Especificación de los 3 Paquetes
 
 1. **`apps/web/` (Paquete Frontend):**
@@ -81,6 +92,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 | :--- | :---: | :---: | :--- | :--- |
 | **frontend** | `80` | **`3090`** | `VITE_API_URL=http://localhost:8090` | Servidor Nginx con compilado estático de React |
 | **api** | `8000` | **`8090`** | `DATABASE_URL=postgresql://user:pass@db:5432/spamdb` | API REST asíncrona FastAPI |
+| **agent** | `8000` | **`8091`** | `LLM_BASE_URL`, `LLM_MODEL`, `PREDICT_BASE_URL` | Servicio independiente de agente conversacional FastAPI |
 | **db** | `5432` | **`5439`** | `POSTGRES_DB=spamdb` | Motor PostgreSQL con volumen `postgres_data` |
 
 ## 3. Modelo de Datos Relacional (PostgreSQL)

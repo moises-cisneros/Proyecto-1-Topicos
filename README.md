@@ -241,6 +241,7 @@ cp .env.example .env
 | :--- | :---: | :---: | :--- |
 | **Frontend Web (React/Vite)** | `3090` | `80` | Interfaz gráfica con visor de NLP y telemetría de riesgo. |
 | **Backend REST API (FastAPI)** | `8090` | `8000` | Inferencia de SMS, endpoints `/predict`, `/nlp/debug`, Swagger UI. |
+| **Servicio Agente (FastAPI)** | `8091` | `8000` | Agente conversacional (`/agent/chat`, `/health`) con cliente LLM intercambiable. |
 | **PostgreSQL** | `5439` | `5432` | Base de datos relacional para auditoría forense inmutable. |
 
 ---
@@ -284,6 +285,9 @@ pnpm dev
 # 3. Iniciar el backend FastAPI en desarrollo (puerto 8090)
 pnpm api:dev
 
+# 3b. Iniciar el servicio Agente en desarrollo (puerto 8091)
+uvicorn agent.main:app --app-dir apps --host 0.0.0.0 --port 8091
+
 # 4. Preparar particiones estratificadas desde el dataset crudo
 pnpm data:prepare
 
@@ -317,7 +321,15 @@ Se definen en `.env` (plantilla: `.env.example`) y se pasan a los contenedores c
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Cliente del modelo de lenguaje del agente |
 | `PREDICT_BASE_URL` | URL de `POST /predict` que consume el agente |
 | `AGENT_DATABASE_URL` | Base de datos de auditoría de ejecuciones del agente |
-| `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web |
+| `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web (por defecto `http://localhost:8091`) |
+
+### Ejemplo de uso del agente (`POST /agent/chat`)
+
+```bash
+curl -X POST http://localhost:8091/agent/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x", "history": []}'
+```
 
 ---
 
