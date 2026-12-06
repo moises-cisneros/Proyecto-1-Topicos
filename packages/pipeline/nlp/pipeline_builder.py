@@ -186,7 +186,7 @@ def explain_text(
             vectorizer = pipeline
     else:
         # Intentar cargar pipeline entrenado por defecto si existe en disco
-        default_model_path = Path("models/spam_detector_pipeline.joblib")
+        default_model_path = Path("ml/models/spam_detector_pipeline.joblib")
         if default_model_path.exists():
             try:
                 import joblib

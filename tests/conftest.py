@@ -5,8 +5,9 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
 _PACKAGES = _ROOT / "packages"
+_APPS = _ROOT / "apps"
 
-for p in [str(_ROOT), str(_PACKAGES)]:
+for p in [str(_ROOT), str(_PACKAGES), str(_APPS)]:
     if p not in sys.path:
         sys.path.insert(0, p)
 

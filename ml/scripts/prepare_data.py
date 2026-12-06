@@ -8,8 +8,8 @@ import os
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-RAW_DATA_PATH = "data/raw/sms_spanish.csv"
-PROCESSED_DIR = "data/processed"
+RAW_DATA_PATH = "ml/data/raw/sms_spanish.csv"
+PROCESSED_DIR = "ml/data/processed"
 TRAIN_PATH = os.path.join(PROCESSED_DIR, "train.csv")
 TEST_PATH = os.path.join(PROCESSED_DIR, "test.csv")
 

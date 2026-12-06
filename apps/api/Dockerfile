@@ -8,7 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Copiar requirements e instalar dependencias
-COPY packages/api/requirements.txt /app/requirements.txt
+COPY apps/api/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir --default-timeout=1000 --retries 5 -r requirements.txt
 
@@ -17,10 +17,11 @@ RUN python -m nltk.downloader stopwords
 
 # Copiar módulos de la aplicación, pipeline de NLP y artefactos del modelo
 COPY packages/ /app/packages/
-COPY models/ /app/models/
+COPY apps/api/ /app/apps/api/
+COPY ml/models/ /app/ml/models/
 
 # Variables de entorno
-ENV PYTHONPATH=/app/packages:/app
+ENV PYTHONPATH=/app/packages:/app/apps:/app
 ENV PORT=8000
 
 EXPOSE 8000
