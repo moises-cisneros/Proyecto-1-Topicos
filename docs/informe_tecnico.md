@@ -87,7 +87,7 @@ Texto Crudo (SMS)
    * El pipeline implementa soporte modular nativo para ambas técnicas (`morphology="stemming" | "lemmatization"`):
      * **Snowball Stemming:** Reducción algorítmica de sufijos para español. Extremadamente veloz (< 0.1 ms/mensaje) y base del pipeline en producción.
      * **Lematización Canónica en Español:** Reducción flexiva de formas verbales y plurales al lema léxico de diccionario (`bloqueada` -> `bloquear`, `cuentas` -> `cuenta`), preservando intactos los tokens sintéticos.
-   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas (Stemming vs. Lematización), alcanzando puntuaciones prácticamente idénticas; en el artefacto serializado actual (`ml/models/metrics.json`), Snowball Stemming obtiene `F1-Macro: 0.9705` y `F1-Spam: 0.9488`. Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
+   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas (Stemming vs. Lematización), alcanzando puntuaciones prácticamente idénticas; en el artefacto serializado actual (`ml/models/metrics.json`), Snowball Stemming obtiene `F1-Macro: 0.9747` y `F1-Spam: 0.9565`. Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
 5. **Vectorización TF-IDF Sublineal:**
    * `sublinear_tf=True`: Escala la frecuencia de términos mediante $1 + \log(\text{tf})$, evitando que la repetición artificial de una palabra distorsione el vector.
    * `ngram_range=(1, 2)`: Captura combinaciones bi-gramáticas críticas como *"cuenta bloqueada"*, *"premio exclusivo"* o *"transferencia autorizada"*.
@@ -97,27 +97,27 @@ Texto Crudo (SMS)
 
 ## 4. Modelado Predictivo y Benchmarking
 
-Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout de prueba registrado en `ml/models/metrics.json` (1.115 registros independientes: 966 `ham` y 149 `spam`; partición 80/20 con 4.457 registros de entrenamiento y `random_state=42`) tras sintonización de hiperparámetros mediante **5-Fold Stratified Cross-Validation**:
+Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout de prueba registrado en `ml/models/metrics.json` (1.067 registros independientes: 917 `ham` y 150 `spam`; partición 80/20 con 4.266 registros de entrenamiento, `random_state=42` y umbral `0.4`) tras sintonización de hiperparámetros mediante **5-Fold Stratified Cross-Validation**:
 
 ### 4.1 Resultados Comparativos en el Conjunto de Prueba
 
 | Modelo | Hiperparámetros Óptimos | Accuracy | F1-Macro | Precision (Spam) | Recall (Spam) | F1-Score (Spam) | Latencia Media |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (Dummy Most Frequent)** | Estrategia fija `most_frequent` | 86.64% | 0.4642 | 0.00% | 0.00% | 0.0000 | 0.8 ms |
-| **Multinomial Naive Bayes** | Suavizado Laplace $\alpha = 0.1$ | 98.21% | 0.9594 | **98.50%** | 87.92% | 0.9291 | 1.2 ms |
-| **Logistic Regression (Ganador)** | Regularización $C = 50.0$, Solver `lbfgs` | **98.65%** | **0.9705** | 96.53% | **93.29%** | **0.9488** | 1.9 ms |
+| **Baseline (Dummy Most Frequent)** | Estrategia fija `most_frequent` | 85.94% | 0.4622 | 0.00% | 0.00% | 0.0000 | 0.8 ms |
+| **Multinomial Naive Bayes** | Suavizado Laplace $\alpha = 0.1$ | 98.03% | 0.9589 | 93.88% | 92.00% | 0.9293 | 1.2 ms |
+| **Logistic Regression (Ganador)** | Regularización $C = 50.0$, Solver `lbfgs` | **98.78%** | **0.9747** | **95.97%** | **95.33%** | **0.9565** | 1.9 ms |
 
 ### 4.2 Matriz de Confusión del Modelo en Producción (Logistic Regression)
 
-* **Verdaderos Negativos (TN):** 961 (mensajes benignos correctamente entregados; 99.48% de recall en `ham`).
-* **Falsos Positivos (FP):** 5 (tasa de falso positivo `FPR = 0.52%`, `0.00518` en `ml/models/metrics.json`).
-* **Falsos Negativos (FN):** 10 (amenazas no detectadas, `FNR = 6.71%`, `0.06711` en `ml/models/metrics.json`).
-* **Verdaderos Positivos (TP):** 139 (ataques de smishing neutralizados).
+* **Verdaderos Negativos (TN):** 911 (mensajes benignos correctamente entregados; 99.35% de recall en `ham`).
+* **Falsos Positivos (FP):** 6 (tasa de falso positivo `FPR = 0.65%`, `0.00654` en `ml/models/metrics.json`).
+* **Falsos Negativos (FN):** 7 (amenazas no detectadas, `FNR = 4.67%`, `0.04667` en `ml/models/metrics.json`).
+* **Verdaderos Positivos (TP):** 143 (ataques de smishing neutralizados).
 
 ### 4.3 Análisis Cualitativo de Errores y Limitaciones
 
-1. **Falsos Positivos (5 FP):** Comunicaciones legítimas con léxico atípico, uso intensivo de mayúsculas o patrones numéricos similares a llamadas/promociones que colisionan con la distribución frecuencial de términos de `spam` (ej. mensajes informales con números telefónicos o abreviaturas).
-2. **Falsos Negativos (10 FN):** Mensajes de `spam` excesivamente concisos con baja densidad léxica (ej. *"Cortesía 84484"*), cargas útiles numéricas sin vocabulario explícito de urgencia, o modismos/ofuscaciones no capturados en el vocabulario TF-IDF entrenado.
+1. **Falsos Positivos (6 FP):** Comunicaciones legítimas con léxico atípico, uso intensivo de mayúsculas o URLs/números aislados sin suficiente contexto que colisionan con la distribución frecuencial de términos de `spam` (ej. mensajes informales con números telefónicos o rutas cortas).
+2. **Falsos Negativos (7 FN):** Mensajes de `spam` excesivamente concisos o con baja densidad léxica, cargas útiles numéricas/códigos cortos sin vocabulario explícito de urgencia, o modismos/ofuscaciones no capturados en el vocabulario TF-IDF entrenado.
 3. **Limitaciones del Corpus y Preprocesamiento:** El corpus base traducido conserva ruido residual en inglés o *spanglish*, presenta desbalance natural de clases (86.63% `ham` frente a 13.37% `spam` en crudo; 87.57% vs 12.43% tras deduplicación) y descarta emojis durante `normalize_text` para evitar dispersión OOV, lo que limita la detección basada únicamente en iconografía.
 
 ---
