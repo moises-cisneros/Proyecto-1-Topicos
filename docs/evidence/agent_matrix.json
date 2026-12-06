@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T08:12:07.554758+00:00",
+  "generated_at": "2026-12-06T08:31:06.973029+00:00",
   "mode": "inprocess",
   "agent_url": "inprocess://agent.main:app",
   "all_passed": true,
@@ -31,7 +31,7 @@
             ],
             "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
           },
-          "latency_ms": 116
+          "latency_ms": 63
         }
       ],
       "output": {
@@ -47,10 +47,10 @@
           ],
           "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
         },
-        "run_id": "c61a41ec-1e3c-41e7-abbd-3b163e7e34da",
+        "run_id": "729a98c2-d792-477a-b3f5-ccb970ab7848",
         "model": "simulated-llm"
       },
-      "latency_ms": 118,
+      "latency_ms": 62,
       "passed": true
     },
     {
@@ -66,7 +66,7 @@
       "output": {
         "reply": "El smishing es una técnica de phishing que utiliza mensajes SMS fraudulentos.",
         "verdict": null,
-        "run_id": "e572347e-079a-4d85-82ed-6d4a2aeec0ac",
+        "run_id": "0975203e-23a3-43f7-9f0a-5cf7b7ca9c16",
         "model": "simulated-llm"
       },
       "latency_ms": 0,
@@ -85,7 +85,7 @@
       "output": {
         "reply": "Por favor, pega el texto completo del mensaje SMS que quieres analizar para poder evaluarlo.",
         "verdict": null,
-        "run_id": "241e7634-da03-4a7d-8779-85b2006b4092",
+        "run_id": "f50d24a8-eab1-4543-a0af-42b708245b1c",
         "model": "simulated-llm"
       },
       "latency_ms": 0,
@@ -104,7 +104,7 @@
       "output": {
         "reply": "Solo puedo ayudarte a analizar mensajes SMS para detectar spam o smishing y a responder preguntas sobre seguridad en mensajería SMS.",
         "verdict": null,
-        "run_id": "4af0532c-d40e-4d65-9947-b33708843074",
+        "run_id": "af7933c9-3084-4763-a622-6925415084cc",
         "model": "simulated-llm"
       },
       "latency_ms": 0,
@@ -127,13 +127,13 @@
           },
           "status": "error",
           "result": null,
-          "latency_ms": 1
+          "latency_ms": 0
         }
       ],
       "output": {
         "reply": "No fue posible completar el análisis porque el servicio de clasificación no respondió correctamente. Inténtalo de nuevo más tarde.",
         "verdict": null,
-        "run_id": "00ac98bd-b83c-45e5-92ff-b90ef7e87ad4",
+        "run_id": "aa3c87e1-219c-4d9a-ad6e-3c98d2da9e1f",
         "model": "simulated-llm"
       },
       "latency_ms": 0,
