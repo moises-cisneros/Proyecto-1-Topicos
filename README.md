@@ -303,8 +303,10 @@ uvicorn agent.main:app --app-dir apps --host 0.0.0.0 --port 8091
 # 4. Preparar particiones estratificadas desde el dataset crudo
 pnpm data:prepare
 
-# 5. Reentrenar el modelo de Machine Learning
+# 5. Reentrenar el modelo de Machine Learning y validar sobre el desafío
 pnpm ml:train        # Entrenamiento completo con 5-Fold Stratified CV
+node scripts/run_python.cjs packages/pipeline/models/train.py --threshold 0.4 # Entrenamiento con umbral calibrado (HU-30)
+node scripts/run_python.cjs ml/scripts/evaluate_challenge.py --split dev --threshold 0.4 # Evaluar sobre challenge_dev
 pnpm ml:train:fast   # Reentrenamiento rápido con CV real sobre hiperparámetros base (sin grid search)
 pnpm ml:train:lemmatize # Ensayo con lematización canónica en español
 python packages/pipeline/models/train.py --class-weight balanced --threshold 0.35 # Opciones de desbalance y umbral
