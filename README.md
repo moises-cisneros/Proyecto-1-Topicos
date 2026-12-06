@@ -349,6 +349,17 @@ curl -X POST http://localhost:8091/agent/chat \
   -d '{"message": "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x", "history": []}'
 ```
 
+### Comparación de modelos LLM del agente
+
+La comparación reproducible entre Workers AI y Ollama sobre 20 solicitudes fijas se ejecuta con:
+
+```bash
+node scripts/run_python.cjs -m agent.bench.compare_models
+pytest -m real_llm tests/agent/test_agent_bench.py -v
+```
+
+Los resultados y la justificación del valor por defecto de `LLM_MODEL` se registran en [docs/evidence/llm_comparison.md](docs/evidence/llm_comparison.md).
+
 ---
 
 ## 9. Presentación Ejecutiva y Diapositivas
