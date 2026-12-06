@@ -71,6 +71,8 @@ def create_app(
     return application
 
 
-app = create_app()
+from agent.composition import build_default_app
+
+app = build_default_app()
 agent_health = app.state.agent_health
 agent_chat = app.state.agent_chat
