@@ -285,6 +285,9 @@ Los registros de auditoría del agente se almacenan en dos canales correlacionad
 Gracias a la centralización de scripts en el `package.json` raíz y el espacio de trabajo pnpm:
 
 ```bash
+# 0. Instalar el pipeline como paquete (sin sys.path ni PYTHONPATH manual)
+pip install -e .
+
 # 1. Instalar dependencias web desde la raíz
 pnpm install
 
