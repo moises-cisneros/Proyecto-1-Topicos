@@ -14,9 +14,9 @@ import {
   ThumbsUp,
   Trash2,
 } from 'lucide-react';
-import { Card } from './ui/Card';
-import { Button } from './ui/Button';
-import { Badge } from './ui/Badge';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import sampleData from '@resources/example/samples.json';
 
 interface SampleItem {
@@ -377,7 +377,7 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                 <span className="text-xs font-mono app-text-secondary font-bold">
                   VEREDICTO DE SEGURIDAD
                 </span>
-                <Badge variant={result ? (simulatedIsSpam ? 'danger' : 'safe') : 'neutral'}>
+                <Badge variant={result ? (simulatedIsSpam ? 'threat' : 'safe') : 'neutral'}>
                   {result
                     ? simulatedIsSpam
                       ? feedbackStatus === 'corrected'
@@ -431,7 +431,7 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                         return (
                           <Badge
                             key={idx}
-                            variant={isUrl ? 'danger' : 'neutral'}
+                            variant={isUrl ? 'threat' : 'neutral'}
                           >
                             {token}
                           </Badge>

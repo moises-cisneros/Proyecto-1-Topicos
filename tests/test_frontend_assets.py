@@ -1,7 +1,7 @@
 """Pruebas automatizadas de estructura, tokens de diseno y build del Frontend React (HU-07).
 
 Valida la presencia de componentes requeridos, configuracion de Tailwind con la paleta
-canonica (#2b2d42, #8d99ae, #edf2f4, #ef233c, #4361ee), regla estricta de cero animaciones,
+canonica (#2b2d42, #8d99ae, #edf2f4, #ef233c, #4361ee), regla de movimiento funcional (DESIGN.md 4.1),
 contratos de endpoints en servicios y artefactos compilados en dist/.
 """
 
@@ -48,14 +48,24 @@ def test_tailwind_canonical_palette():
         assert color in content, f"El color canonico {color} debe estar configurado en Tailwind"
 
 
-def test_strict_zero_animation_rule():
-    """Verifica que el CSS global aplique la prohibicion estricta de animaciones y transiciones."""
+def test_motion_rule_follows_design_section_4_1():
+    """Verifica que el CSS global aplique la regla de movimiento de DESIGN.md 4.1.
+
+    Ya no se anulan todas las transiciones: solo se eliminan bajo prefers-reduced-motion.
+    """
     css_file = WEB_DIR / "src" / "index.css"
     assert css_file.exists(), "web/src/index.css debe existir"
 
     content = css_file.read_text(encoding="utf-8")
-    assert "transition: none !important" in content
-    assert "animation: none !important" in content
+    assert "@media (prefers-reduced-motion: reduce)" in content
+    reduced_block = content.split("@media (prefers-reduced-motion: reduce)", 1)[1]
+    assert "transition: none !important" in reduced_block
+    assert "animation: none !important" in reduced_block
+
+    # La regla ya no puede ser global e incondicional (todo bloque que la contenga esta dentro del media query).
+    before_media = content.split("@media (prefers-reduced-motion: reduce)", 1)[0]
+    assert "transition: none !important" not in before_media
+    assert "animation: none !important" not in before_media
 
 
 def test_required_components_exist():

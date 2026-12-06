@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { NLPDebugResponse, debugNLP } from '../services/api';
 import { Shield, Hash, Search, Zap, BarChart2, AlertCircle } from 'lucide-react';
-import { Card } from './ui/Card';
-import { Badge } from './ui/Badge';
-import { Button } from './ui/Button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import sampleData from '@resources/example/samples.json';
 
 interface NLPStepViewerProps {

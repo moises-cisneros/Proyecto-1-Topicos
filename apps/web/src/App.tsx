@@ -12,7 +12,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { PredictionResponse } from './services/api';
-import { Button } from './components/ui/Button';
+import { Button } from '@/components/ui/button';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'analyzer' | 'metrics' | 'history'>(() => {
