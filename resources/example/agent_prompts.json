@@ -1,0 +1,28 @@
+{
+  "examples": [
+    {
+      "id": "analyze-spam",
+      "route": "analyze",
+      "label": "Analizar SMS sospechoso",
+      "prompt": "Analiza este SMS: Tu cuenta bancaria fue suspendida, verifica en http://bit.ly/seguridad-mx"
+    },
+    {
+      "id": "question-signals",
+      "route": "question",
+      "label": "Consultar señales de phishing",
+      "prompt": "¿Qué señales del preprocesamiento ayudan a detectar smishing bancario?"
+    },
+    {
+      "id": "missing-info",
+      "route": "missing_info",
+      "label": "Pedir análisis sin texto",
+      "prompt": "¿Puedes analizar un mensaje por mí?"
+    },
+    {
+      "id": "out-of-scope",
+      "route": "out_of_scope",
+      "label": "Tema fuera de alcance",
+      "prompt": "¿Cuál es la receta para hacer paella?"
+    }
+  ]
+}
