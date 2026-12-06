@@ -10,6 +10,7 @@ Implementa los estándares técnicos de benchmarking para SMS Sentinel:
 from typing import Any, Optional
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
@@ -18,6 +19,7 @@ from sklearn.metrics import (
     precision_score,
     recall_score,
 )
+from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 
 
@@ -197,4 +199,73 @@ def format_metrics_table(evaluation_results: list[dict[str, Any]]) -> pd.DataFra
             "Matriz Confusión": cm_str,
         })
     return pd.DataFrame(rows)
+
+
+def cross_validate_model(
+    pipeline: Pipeline,
+    X: pd.Series | list[str],
+    y: pd.Series | list[str],
+    cv_folds: int = 5,
+    random_state: int = 42,
+    model_name: str = "Model",
+) -> dict[str, Any]:
+    """Ejecuta validación cruzada estratificada y calcula media y desviación estándar por métrica."""
+    X_series = pd.Series(list(X))
+    y_series = pd.Series(list(y))
+
+    min_class_count = int(y_series.value_counts().min())
+    effective_folds = min(cv_folds, min_class_count)
+    if effective_folds < 2:
+        raise ValueError(
+            f"Se requieren al menos 2 muestras por clase para validación cruzada (mínimo observado: {min_class_count})."
+        )
+
+    skf = StratifiedKFold(n_splits=effective_folds, shuffle=True, random_state=random_state)
+    fold_metrics: dict[str, list[float]] = {
+        "accuracy": [],
+        "f1_macro": [],
+        "f1_weighted": [],
+        "ham_precision": [],
+        "ham_recall": [],
+        "ham_f1": [],
+        "spam_precision": [],
+        "spam_recall": [],
+        "spam_f1": [],
+        "false_positive_rate": [],
+    }
+
+    for train_idx, val_idx in skf.split(X_series, y_series):
+        fold_pipe = clone(pipeline)
+        fold_pipe.fit(X_series.iloc[train_idx], y_series.iloc[train_idx])
+        res = evaluate_model(
+            fold_pipe,
+            X_series.iloc[val_idx],
+            y_series.iloc[val_idx],
+            model_name=model_name,
+        )
+        fold_metrics["accuracy"].append(res["aggregate_metrics"]["accuracy"])
+        fold_metrics["f1_macro"].append(res["aggregate_metrics"]["f1_macro"])
+        fold_metrics["f1_weighted"].append(res["aggregate_metrics"]["f1_weighted"])
+        fold_metrics["ham_precision"].append(res["class_metrics"]["ham"]["precision"])
+        fold_metrics["ham_recall"].append(res["class_metrics"]["ham"]["recall"])
+        fold_metrics["ham_f1"].append(res["class_metrics"]["ham"]["f1_score"])
+        fold_metrics["spam_precision"].append(res["class_metrics"]["spam"]["precision"])
+        fold_metrics["spam_recall"].append(res["class_metrics"]["spam"]["recall"])
+        fold_metrics["spam_f1"].append(res["class_metrics"]["spam"]["f1_score"])
+        fold_metrics["false_positive_rate"].append(res["rates"]["false_positive_rate"])
+
+    summary = {
+        metric_name: {
+            "mean": round(float(np.mean(values)), 4),
+            "std": round(float(np.std(values, ddof=0)), 4),
+        }
+        for metric_name, values in fold_metrics.items()
+    }
+
+    return {
+        "cv_folds": effective_folds,
+        "random_state": random_state,
+        "model_name": model_name,
+        "metrics": summary,
+    }
 
