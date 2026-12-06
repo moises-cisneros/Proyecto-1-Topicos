@@ -179,8 +179,8 @@ def test_evaluate_model_and_error_analysis(sample_sms_data):
 
 def test_serialized_production_pipeline_on_disk():
     """Valida la existencia y operabilidad del modelo final serializado en models/."""
-    model_path = Path("models/spam_detector_pipeline.joblib")
-    assert model_path.exists(), "El archivo 'models/spam_detector_pipeline.joblib' debe existir."
+    model_path = Path("ml/models/spam_detector_pipeline.joblib")
+    assert model_path.exists(), "El archivo 'ml/models/spam_detector_pipeline.joblib' debe existir."
     assert model_path.stat().st_size > 1024, "El modelo serializado no debe ser un archivo vacío."
 
     pipeline = joblib.load(model_path)
@@ -199,8 +199,8 @@ def test_serialized_production_pipeline_on_disk():
 
 def test_production_metrics_json_on_disk():
     """Valida el esquema y criterios mínimos de calidad en models/metrics.json."""
-    metrics_path = Path("models/metrics.json")
-    assert metrics_path.exists(), "El archivo 'models/metrics.json' debe existir."
+    metrics_path = Path("ml/models/metrics.json")
+    assert metrics_path.exists(), "El archivo 'ml/models/metrics.json' debe existir."
 
     with open(metrics_path, "r", encoding="utf-8") as f:
         data = json.load(f)

@@ -73,9 +73,9 @@ El sistema se entrena y valida sobre un corpus real y representativo de mensajer
 ### Pasos de Preparación y Aislamiento de Datos
 
 1. **Extracción Lingüística:** Del corpus multilingüe se filtró la columna `text_es` como texto del mensaje (`text`) y la clasificación binaria (`label`: `ham` / `spam`), generando el archivo crudo `data/raw/sms_spanish.csv`.
-2. **Partición Estratificada y Determinista (80/20):** Mediante el script automatizado `scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada fijando la semilla aleatoria (`random_state=42`) para preservar la proporción de desbalance en ambas divisiones:
-   * **Entrenamiento (`data/processed/train.csv`):** 4.457 muestras (3.861 `ham` [86.63%], 596 `spam` [13.37%]).
-   * **Evaluación Holdout (`data/processed/test.csv`):** 1.115 muestras (966 `ham` [86.64%], 149 `spam` [13.36%]).
+2. **Partición Estratificada y Determinista (80/20):** Mediante el script automatizado `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada fijando la semilla aleatoria (`random_state=42`) para preservar la proporción de desbalance en ambas divisiones:
+   * **Entrenamiento (`ml/data/processed/train.csv`):** 4.457 muestras (3.861 `ham` [86.63%], 596 `spam` [13.37%]).
+   * **Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 muestras (966 `ham` [86.64%], 149 `spam` [13.36%]).
 3. **Prevención de Fuga de Datos (*No Data Leakage*):** El conjunto de prueba `test.csv` permanece estrictamente congelado y aislado: ningún paso de normalización, extracción de vocabulario TF-IDF o sintonía de hiperparámetros tiene visibilidad sobre él, utilizándose únicamente para la evaluación final en frío.
 
 ---
@@ -157,11 +157,11 @@ La API REST expone los siguientes puntos de entrada documentados y tipados con P
 
 ## 7. Estructura del Repositorio
 
-El proyecto sigue una arquitectura modular en monorepo bajo `packages/` con desacoplamiento estricto:
+El proyecto sigue una arquitectura modular en monorepo (`apps/`, `packages/` y `ml/`) con desacoplamiento estricto:
 
 ```
 SMS-Sentinel/
-├── packages/
+├── apps/
 │   ├── api/                       # Paquete Microservicio REST API (FastAPI)
 │   │   ├── database.py            # Conexión SQLAlchemy, connection pooling y degradación elegante
 │   │   ├── models_db.py           # Modelo ORM MessageAudit para PostgreSQL
@@ -169,15 +169,6 @@ SMS-Sentinel/
 │   │   ├── Dockerfile             # Imagen Docker para el backend
 │   │   ├── requirements.txt       # Dependencias de producción de la API
 │   │   └── main.py                # Aplicación FastAPI, ciclo de vida lifespan y rutas
-│   ├── pipeline/                  # Paquete Motor de NLP y Machine Learning
-│   │   ├── nlp/                   # Preprocesamiento de texto en español
-│   │   │   ├── normalizer.py      # Normalización y enmascaramiento regex (TOKEN_URL, TOKEN_TEL, TOKEN_NUM)
-│   │   │   ├── stopwords_es.py    # Stop words con whitelist contextual de urgencia y negaciones
-│   │   │   ├── tokenizer.py       # Tokenizador boundary-safe con fronteras de palabra (\b)
-│   │   │   └── pipeline_builder.py# Ensamblador del Pipeline único de scikit-learn
-│   │   └── models/                # Modelado predictivo y evaluación
-│   │       ├── train.py           # Script unificado con 5-Fold Stratified CV, grid search y modo --fast
-│   │       └── evaluate.py        # Generación de matriz de confusión, métricas y análisis de errores
 │   └── web/                       # Paquete Frontend Web (React 18 + TypeScript + Vite)
 │       ├── src/components/        # Componentes UI (MessageAnalyzer, NLPStepViewer, MetricsDashboard, BatchAnalyzer)
 │       ├── src/services/          # Clientes API HTTP (Axios / Fetch)
@@ -185,21 +176,35 @@ SMS-Sentinel/
 │       ├── nginx.conf             # Servidor Nginx para contenedor web
 │       ├── Dockerfile             # Imagen Docker multi-stage para frontend
 │       └── package.json           # Dependencias y scripts de Vite
+├── packages/
+│   └── pipeline/                  # Paquete Motor de NLP y Machine Learning
+│       ├── nlp/                   # Preprocesamiento de texto en español
+│       │   ├── normalizer.py      # Normalización y enmascaramiento regex (TOKEN_URL, TOKEN_TEL, TOKEN_NUM)
+│       │   ├── stopwords_es.py    # Stop words con whitelist contextual de urgencia y negaciones
+│       │   ├── tokenizer.py       # Tokenizador boundary-safe con fronteras de palabra (\b)
+│       │   └── pipeline_builder.py# Ensamblador del Pipeline único de scikit-learn
+│       └── models/                # Modelado predictivo y evaluación
+│           ├── train.py           # Script unificado con 5-Fold Stratified CV, grid search y modo --fast
+│           └── evaluate.py        # Generación de matriz de confusión, métricas y análisis de errores
 ├── resources/                     # Recursos desacoplados de la aplicación
 │   ├── example/                   # Muestras CSV y JSON de prueba (cero datos hardcodeados en código)
 │   │   ├── samples.json           # Ejemplos predeterminados de SMS legítimos y fraudulentos
 │   │   └── batch_samples.csv      # Dataset de prueba para ingesta masiva CSV
 │   └── mockups/                   # Mockups estáticos de diseño
-├── notebooks/                     # Experimentación reproducible y análisis
-│   ├── 01_eda.ipynb               # Análisis exploratorio de datos, distribuciones y vocabulario
-│   ├── 02_nlp_experiments.ipynb   # Benchmarking: Stemming vs Lematización y N-gramas
-│   └── 03_model_training.ipynb    # Ajuste de hiperparámetros, curvas y análisis de matrices
-├── data/                          # Almacenamiento local de datos
-│   ├── raw/sms_spanish.csv        # Dataset fuente etiquetado en español (5.572 registros)
-│   └── processed/                 # Particiones estratificadas fijas (train.csv y test.csv 80/20)
-├── models/                        # Artefactos serializados generados
-│   ├── spam_detector_pipeline.joblib # Pipeline reproducible empaquetado para producción
-│   └── metrics.json               # Telemetría del benchmark de evaluación holdout
+├── ml/                            # Recursos de Machine Learning
+│   ├── notebooks/                 # Experimentación reproducible y análisis
+│   │   ├── 01_eda.ipynb           # Análisis exploratorio de datos, distribuciones y vocabulario
+│   │   ├── 02_nlp_experiments.ipynb # Benchmarking: Stemming vs Lematización y N-gramas
+│   │   └── 03_model_training.ipynb  # Ajuste de hiperparámetros, curvas y análisis de matrices
+│   ├── data/                      # Almacenamiento local de datos
+│   │   ├── raw/sms_spanish.csv    # Dataset fuente etiquetado en español (5.572 registros)
+│   │   └── processed/             # Particiones estratificadas fijas (train.csv y test.csv 80/20)
+│   ├── models/                    # Artefactos serializados generados
+│   │   ├── spam_detector_pipeline.joblib # Pipeline reproducible empaquetado para producción
+│   │   └── metrics.json           # Telemetría del benchmark de evaluación holdout
+│   └── scripts/                   # Preparación de datos y generación del notebook EDA
+│       ├── prepare_data.py        # Partición estratificada 80/20 (pnpm data:prepare)
+│       └── generate_eda_notebook.py # Generador del notebook de EDA
 ├── docs/                          # Documentación formal e informes
 │   ├── informe_tecnico.md         # Informe técnico completo del proyecto
 │   ├── presentacion.md            # Diapositivas en formato Marp Markdown
@@ -320,7 +325,7 @@ La arquitectura modular permite modificar parámetros del pipeline y verificar e
 2. **Modificación de N-Gramas:**
    - Alternar entre unigramas `(1, 1)` y bigramas `(1, 2)` en `packages/pipeline/nlp/pipeline_builder.py` para analizar la variación de dimensionalidad del vocabulario TF-IDF.
 3. **Calibración de Umbrales de Riesgo:**
-   - Ajustar los umbrales de decisión (`0.35` y `0.50`) en `packages/api/main.py` para adaptar la sensibilidad del semáforo de riesgo ante escenarios de alta sospecha.
+   - Ajustar los umbrales de decisión (`0.35` y `0.50`) en `apps/api/main.py` para adaptar la sensibilidad del semáforo de riesgo ante escenarios de alta sospecha.
 4. **Verificación Automatizada de Sensibilidad:**
    - Ejecutar la suite dedicada:
 

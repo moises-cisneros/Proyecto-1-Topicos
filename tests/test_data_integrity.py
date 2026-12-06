@@ -8,9 +8,9 @@ import os
 import pandas as pd
 import pytest
 
-RAW_DATA_PATH = "data/raw/sms_spanish.csv"
-TRAIN_DATA_PATH = "data/processed/train.csv"
-TEST_DATA_PATH = "data/processed/test.csv"
+RAW_DATA_PATH = "ml/data/raw/sms_spanish.csv"
+TRAIN_DATA_PATH = "ml/data/processed/train.csv"
+TEST_DATA_PATH = "ml/data/processed/test.csv"
 
 def test_raw_dataset_exists_and_populated():
     """Verifica que el dataset crudo exista y contenga el volumen minimo esperado."""

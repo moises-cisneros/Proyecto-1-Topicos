@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import pytest
 
-WEB_DIR = Path(__file__).resolve().parent.parent / "packages" / "web"
+WEB_DIR = Path(__file__).resolve().parent.parent / "apps" / "web"
 
 
 def test_web_package_structure():

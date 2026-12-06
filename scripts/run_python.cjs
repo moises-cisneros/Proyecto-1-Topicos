@@ -44,7 +44,7 @@ const fileEnv = loadDotenv(path.join(rootDir, '.env'));
 const env = {
   ...fileEnv,
   ...process.env,
-  PYTHONPATH: [rootDir, path.join(rootDir, 'packages')].join(path.delimiter),
+  PYTHONPATH: [rootDir, path.join(rootDir, 'packages'), path.join(rootDir, 'apps')].join(path.delimiter),
 };
 
 const child = spawn(pythonBin, args, {
