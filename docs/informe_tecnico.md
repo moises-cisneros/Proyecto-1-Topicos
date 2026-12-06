@@ -28,13 +28,11 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
   * **IMC25 (`ml/scripts/sources/imc25.py`, `origin=real`, licencia `CC BY 4.0`):** Fraude SMS real en español, descargable y verificable de forma reproducible mediante `python -m ml.scripts.download_sources --source imc25` (tope `1500` filas).
   * **Tanaos (`ml/scripts/sources/tanaos.py`, `origin=synthetic`, licencia `MIT`):** Muestra sintética de SMS en español, descargable mediante `python -m ml.scripts.download_sources --source tanaos` (tope `1000` filas).
   * **Sintéticos Bolivianos/LATAM (`ml/scripts/sources/synthetic_bo.py`, `origin=synthetic`, licencia `MIT`):** Generador determinista propio (`ml/scripts/generate_synthetic.py`, `random_state=42`) con plantillas de bancos, billeteras móviles, envíos, premios, soporte y mensajes `ham` legítimos de contrapeso (tope `800` filas).
-* **Volumen Total:** 5.572 registros etiquetados en español sin valores nulos ni duplicados residuales.
-* **Distribución de Clases:**
-  * **Comunicaciones Legítimas (`ham`):** 4.827 registros (86.63%)
-  * **Comunicaciones Maliciosas (`spam`):** 745 registros (13.37%)
+* **Volumen Crudo Base (`ml/data/raw/sms_spanish.csv`):** 5.572 registros etiquetados en español (4.827 `ham` [86.63%] y 745 `spam` [13.37%]) provenientes del corpus traducido UCI, los cuales presentan duplicados exactos y cuasi-duplicados resueltos en el pipeline de preparación.
+* **Volumen Deduplicado (`ml/data/processed/`):** 5.101 registros únicos tras deduplicación exacta y por `group_key` (4.467 `ham` [87.57%] y 634 `spam` [12.43%]), complementables con las fuentes reales y sintéticas de `ml/data/sources.json`.
 * **Protocolo de Preparación y Limpieza:**
   1. **Extracción Lingüística:** Se filtró el corpus multilingüe extrayendo exclusivamente la columna `text_es` como campo de texto objetivo (`text`) y la etiqueta binaria normalizada (`label`: `ham` / `spam`).
-  2. **Auditoría de Integridad:** Se verificó la ausencia total de celdas nulas o registros vacíos, normalizando espacios en blanco periféricos y almacenando el archivo crudo en `data/raw/sms_spanish.csv`.
+  2. **Auditoría de Integridad:** Se verificó la ausencia total de celdas nulas o registros vacíos, normalizando espacios en blanco periféricos y almacenando el archivo crudo en `ml/data/raw/sms_spanish.csv`.
   3. **Limpieza, Deduplicación y Esquema Estándar (HU-12):** El pipeline `ml/scripts/prepare_data.py` (`pnpm data:prepare`) descubre adaptadores en `ml/scripts/sources/`, normaliza al esquema de 9 columnas de `ml/scripts/data_schema.py`, decodifica entidades HTML, mapea marcadores IMC25 (`TOKEN_URL`, `TOKEN_TEL`, `TOKEN_NUM`), descarta `<NAMED_ENTITY>`/`<LOCATION>`/`<NRP>`, y elimina duplicados exactos (5.572 -> 5.138) y cuasi-duplicados (5.101 únicos) con `group_key`.
   4. **Partición Estratificada por Grupo (80/20):** Mediante `StratifiedGroupKFold` (`n_splits=5`, `random_state=42`) se garantiza cero fuga de grupos y se genera el inventario en `ml/data/MANIFEST.md`:
      * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.080 registros (3.573 ham [87.57%], 507 spam [12.43%]).
@@ -89,7 +87,7 @@ Texto Crudo (SMS)
    * El pipeline implementa soporte modular nativo para ambas técnicas (`morphology="stemming" | "lemmatization"`):
      * **Snowball Stemming:** Reducción algorítmica de sufijos para español. Extremadamente veloz (< 0.1 ms/mensaje) y base del pipeline en producción.
      * **Lematización Canónica en Español:** Reducción flexiva de formas verbales y plurales al lema léxico de diccionario (`bloqueada` -> `bloquear`, `cuentas` -> `cuenta`), preservando intactos los tokens sintéticos.
-   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas. Ambas alcanzan puntuaciones prácticamente idénticas (F1-Macro: 0.9709 con Stemming vs 0.9724 con Lematización; F1-Spam: 0.9495 vs 0.9521). Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
+   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas (Stemming vs. Lematización), alcanzando puntuaciones prácticamente idénticas; en el artefacto serializado actual (`ml/models/metrics.json`), Snowball Stemming obtiene `F1-Macro: 0.9705` y `F1-Spam: 0.9488`. Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
 5. **Vectorización TF-IDF Sublineal:**
    * `sublinear_tf=True`: Escala la frecuencia de términos mediante $1 + \log(\text{tf})$, evitando que la repetición artificial de una palabra distorsione el vector.
    * `ngram_range=(1, 2)`: Captura combinaciones bi-gramáticas críticas como *"cuenta bloqueada"*, *"premio exclusivo"* o *"transferencia autorizada"*.
@@ -99,27 +97,28 @@ Texto Crudo (SMS)
 
 ## 4. Modelado Predictivo y Benchmarking
 
-Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout de prueba (1.115 registros independientes) tras sintonización de hiperparámetros mediante **5-Fold Stratified Cross-Validation** sobre el conjunto de entrenamiento:
+Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout de prueba registrado en `ml/models/metrics.json` (1.115 registros independientes: 966 `ham` y 149 `spam`; partición 80/20 con 4.457 registros de entrenamiento y `random_state=42`) tras sintonización de hiperparámetros mediante **5-Fold Stratified Cross-Validation**:
 
 ### 4.1 Resultados Comparativos en el Conjunto de Prueba
 
 | Modelo | Hiperparámetros Óptimos | Accuracy | F1-Macro | Precision (Spam) | Recall (Spam) | F1-Score (Spam) | Latencia Media |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Baseline (Dummy Most Frequent)** | Estrategia fija `most_frequent` | 86.64% | 0.4642 | 0.00% | 0.00% | 0.00% | 0.8 ms |
+| **Baseline (Dummy Most Frequent)** | Estrategia fija `most_frequent` | 86.64% | 0.4642 | 0.00% | 0.00% | 0.0000 | 0.8 ms |
 | **Multinomial Naive Bayes** | Suavizado Laplace $\alpha = 0.1$ | 98.21% | 0.9594 | **98.50%** | 87.92% | 0.9291 | 1.2 ms |
-| **Logistic Regression (Ganador)** | Regularización $C = 50.0$, Solver `lbfgs` | **98.65%** | **0.9709** | 95.27% | **94.63%** | **0.9495** | 1.9 ms |
+| **Logistic Regression (Ganador)** | Regularización $C = 50.0$, Solver `lbfgs` | **98.65%** | **0.9705** | 96.53% | **93.29%** | **0.9488** | 1.9 ms |
 
 ### 4.2 Matriz de Confusión del Modelo en Producción (Logistic Regression)
 
-* **Verdaderos Negativos (TN):** 959 (mensajes benignos correctamente entregados).
-* **Falsos Positivos (FP):** 7 (tasa de falso positivo $FPR = 0.72\%$).
-* **Falsos Negativos (FN):** 8 (amenazas no detectadas, $FNR = 5.37\%$).
-* **Verdaderos Positivos (TP):** 141 (ataques de smishing neutralizados).
+* **Verdaderos Negativos (TN):** 961 (mensajes benignos correctamente entregados; 99.48% de recall en `ham`).
+* **Falsos Positivos (FP):** 5 (tasa de falso positivo $FPR = 0.52\%$, `0.00518` en `ml/models/metrics.json`).
+* **Falsos Negativos (FN):** 10 (amenazas no detectadas, $FNR = 6.71\%$, `0.06711` en `ml/models/metrics.json`).
+* **Verdaderos Positivos (TP):** 139 (ataques de smishing neutralizados).
 
-### 4.3 Análisis Cualitativo de Errores (Diagnóstico de Causa Raíz)
+### 4.3 Análisis Cualitativo de Errores y Limitaciones
 
-1. **Falsos Positivos (FP):** Comunicaciones legítimas que utilizaron léxico típico de promociones comerciales agresivas (ej. *"Liquidación especial solo por hoy en sucursal central"*). Causa: coexistencia de bigramas de urgencia sin vector de URL maliciosa.
-2. **Falsos Negativos (FN):** Mensajes de smishing sumamente cortos o con ofuscación intencional de enlaces mediante espacios en blanco o formatos no estándar que eludieron las regex de enmascaramiento.
+1. **Falsos Positivos (5 FP):** Comunicaciones legítimas con léxico atípico, uso intensivo de mayúsculas o patrones numéricos similares a llamadas/promociones que colisionan con la distribución frecuencial de términos de `spam` (ej. mensajes informales con números telefónicos o abreviaturas).
+2. **Falsos Negativos (10 FN):** Mensajes de `spam` excesivamente concisos con baja densidad léxica (ej. *"Cortesía 84484"*), cargas útiles numéricas sin vocabulario explícito de urgencia, o modismos/ofuscaciones no capturados en el vocabulario TF-IDF entrenado.
+3. **Limitaciones del Corpus y Preprocesamiento:** El corpus base traducido conserva ruido residual en inglés o *spanglish*, presenta desbalance natural de clases (86.63% `ham` frente a 13.37% `spam` en crudo; 87.57% vs 12.43% tras deduplicación) y descarta emojis durante `normalize_text` para evitar dispersión OOV, lo que limita la detección basada únicamente en iconografía.
 
 ---
 
@@ -142,7 +141,7 @@ El software se diseñó bajo una arquitectura desacoplada hexagonal orquestada m
 * **Capa Web (Frontend):** React 18, TypeScript, Tailwind CSS (paleta canónica `#2b2d42`, `#8d99ae`, `#edf2f4`, `#ef233c`, `#4361ee`) y cero animaciones. Dispone de escáner individual, ingesta masiva por lotes CSV con exportación de reportes, simulador de sensibilidad de umbrales y visor forense de explicabilidad (XAI).
 * **Capa API (Backend):** FastAPI con esquemas Pydantic v2. Endpoints:
   * `POST /predict`: Inferencia individual con persistencia de auditoría transaccional.
-  * `POST /predict/batch/csv`: Ingesta masiva multipart/form-data con procesamiento paralelo de hasta 1.000 mensajes.
+  * `POST /predict/batch/csv`: Ingesta masiva multipart/form-data con procesamiento paralelo de hasta 1.000 mensajes (el archivo de ejemplo `resources/example/batch_samples.csv` incluye únicamente la columna `text` para inferencia sin etiquetas, mientras que `resources/example/samples.json` agrupa los 9 ejemplos etiquetados de referencia en la interfaz).
   * `POST /nlp/debug`: Trazabilidad forense de las 5 fases intermedias y pesos TF-IDF.
   * `GET /metrics`: Telemetría del benchmark y sintonización de hiperparámetros.
   * `GET /history`: Auditoría paginada inmutable.
@@ -222,4 +221,4 @@ Conforme a las pautas de evaluación y honestidad académica estipuladas en la S
 
 * **Autoría del Proyecto:** La formulación del problema, la estrategia de partición estratificada 80/20, el diseño del pipeline único determinista, la selección empírica de modelos frente a los 8 modelos de la materia y el desarrollo e integración de los tres paquetes (`apps/api`, `packages/pipeline`, `apps/web`) fueron concebidos, implementados y defendidos por el autor humano (**Moises Cisneros**).
 * **Asistencia de Asistentes de IA:** Se utilizaron modelos de lenguaje (LLMs) como asistentes de programación por pares (*pair-programming*) y aceleración para tareas de generación de plantillas de pruebas automatizadas (`pytest`), scaffolding de esquemas Pydantic v2 y formateo de documentación técnica.
-* **Dominio y Explicabilidad:** Todo el código fuente, la lógica matemática de la función de coste logística, los algoritmos de tokenización y los contratos de la API han sido auditados, verificados con 75 pruebas unitarias automatizadas y son completamente explicables y modificables en vivo por el autor durante la defensa individual y la modificación en vivo asignada por el docente.
+* **Dominio y Explicabilidad:** Todo el código fuente, la lógica matemática de la función de coste logística, los algoritmos de tokenización y los contratos de la API han sido auditados, verificados mediante la suite automatizada de pruebas en `pytest` y son completamente explicables y modificables en vivo por el autor durante la defensa individual y la modificación en vivo asignada por el docente.
