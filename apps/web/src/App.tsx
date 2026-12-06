@@ -9,12 +9,11 @@ import {
   BarChart2,
   Bot,
   Clock,
-  Moon,
   Shield,
-  Sun,
 } from 'lucide-react';
 import { PredictionResponse } from './services/api';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'analyzer' | 'metrics' | 'history' | 'agent'>(() => {
@@ -23,10 +22,6 @@ export const App: React.FC = () => {
       return saved;
     }
     return 'analyzer';
-  });
-
-  const [isLightMode, setIsLightMode] = useState<boolean>(() => {
-    return localStorage.getItem('sms_sentinel_theme') === 'light';
   });
 
   const [analyzedText, setAnalyzedText] = useState<string>(() => {
@@ -40,28 +35,12 @@ export const App: React.FC = () => {
   }, [activeTab]);
 
   useEffect(() => {
-    if (isLightMode) {
-      document.documentElement.classList.add('light');
-      document.body.classList.add('theme-light');
-      localStorage.setItem('sms_sentinel_theme', 'light');
-    } else {
-      document.documentElement.classList.remove('light');
-      document.body.classList.remove('theme-light');
-      localStorage.setItem('sms_sentinel_theme', 'dark');
-    }
-  }, [isLightMode]);
-
-  useEffect(() => {
     if (analyzedText) {
       localStorage.setItem('sms_sentinel_analyzed_text', analyzedText);
     } else {
       localStorage.removeItem('sms_sentinel_analyzed_text');
     }
   }, [analyzedText]);
-
-  const toggleTheme = () => {
-    setIsLightMode((prev) => !prev);
-  };
 
   const handleMessageAnalyzed = (text: string, _res: PredictionResponse) => {
     setAnalyzedText(text);
@@ -104,18 +83,12 @@ export const App: React.FC = () => {
 
           {/* Controles de Estado y Tema */}
           <div className="flex items-center">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={toggleTheme}
-              icon={isLightMode ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-              aria-label="Alternar tema visual"
-            />
+            <ThemeToggle />
           </div>
         </header>
 
         {/* Barra de Navegación */}
-        <nav className="flex flex-wrap gap-2 border-b app-border pb-3">
+        <nav className="flex flex-nowrap md:flex-wrap overflow-x-auto gap-2 border-b border-border pb-3">
           <Button
             variant={activeTab === 'analyzer' ? 'primary' : 'secondary'}
             size="sm"

@@ -1,6 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { HistoryResponse, MessageAuditRecord, getHistory } from '../services/api';
-import { ChevronLeft, ChevronRight, Clock, Eye, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Clock, Eye, RefreshCw } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { TokenChip } from '@/components/ui/TokenChip';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface HistoryAuditTableProps {
   onSelectMessage?: (text: string) => void;
@@ -10,22 +31,22 @@ export const HistoryAuditTable: React.FC<HistoryAuditTableProps> = ({ onSelectMe
   const [historyData, setHistoryData] = useState<HistoryResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState<number>(10);
   const [page, setPage] = useState<number>(() => {
     const saved = localStorage.getItem('sms_sentinel_history_page');
     const parsed = saved ? parseInt(saved, 10) : 0;
     return isNaN(parsed) || parsed < 0 ? 0 : parsed;
   });
-  const limit = 10;
 
   useEffect(() => {
     localStorage.setItem('sms_sentinel_history_page', page.toString());
   }, [page]);
 
-  const loadHistory = async (pageIndex: number) => {
+  const loadHistory = async (pageIndex: number, pageLimit: number = limit) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getHistory(limit, pageIndex * limit);
+      const data = await getHistory(pageLimit, pageIndex * pageLimit);
       setHistoryData(data);
     } catch {
       setError(
@@ -37,8 +58,8 @@ export const HistoryAuditTable: React.FC<HistoryAuditTableProps> = ({ onSelectMe
   };
 
   useEffect(() => {
-    loadHistory(page);
-  }, [page]);
+    loadHistory(page, limit);
+  }, [page, limit]);
 
   const totalRecords = historyData?.total || 0;
   const totalPages = Math.ceil(totalRecords / limit) || 1;
@@ -57,170 +78,201 @@ export const HistoryAuditTable: React.FC<HistoryAuditTableProps> = ({ onSelectMe
 
   return (
     <div className="space-y-4">
-      <div className="border-b app-border pb-2 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-border pb-2 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold app-text-primary">
+            <h2 className="text-xl font-semibold text-foreground">
               Registro de Actividad y Amenazas
             </h2>
-            <span className="bg-[#232537] border border-[#8d99ae] text-xs font-mono px-2 py-0.5 rounded text-[#a8dadc] flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-[#4361ee]" />
+            <Badge variant="info">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
               Tiempo Real
-            </span>
+            </Badge>
           </div>
-          <p className="text-xs app-text-secondary mt-1">
+          <p className="text-xs text-text-secondary mt-1">
             Trazabilidad inmutable de clasificaciones realizadas, niveles de riesgo y tiempos de respuesta.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => loadHistory(page)}
-          className="text-xs font-mono bg-[#2b2d42] text-[#edf2f4] border border-[#8d99ae] px-3 py-1.5 rounded hover:bg-[#393c59] flex items-center gap-1.5"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Refrescar Historial
-        </button>
+        <div className="flex items-center gap-2">
+          <label htmlFor="historyLimit" className="text-xs font-mono text-text-secondary">
+            Registros:
+          </label>
+          <select
+            id="historyLimit"
+            value={limit}
+            onChange={(e) => {
+              setLimit(Number(e.target.value));
+              setPage(0);
+            }}
+            className="h-8 rounded-md border border-input bg-subtle px-2 text-xs font-mono text-foreground"
+          >
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+          </select>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => loadHistory(page, limit)}
+            icon={<RefreshCw className="w-3.5 h-3.5" />}
+          >
+            Refrescar Historial
+          </Button>
+        </div>
       </div>
 
-      <div className="app-card border rounded-xl overflow-hidden">
+      <Card className="overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-xs font-mono app-text-muted flex items-center justify-center gap-2">
-            <RefreshCw className="w-4 h-4" />
-            Cargando historial de eventos...
+          <div className="p-6 space-y-3" aria-busy="true" aria-label="Cargando historial de eventos">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
           </div>
         ) : error ? (
-          <div className="p-6 text-xs font-mono text-[#ef233c] bg-[#3a1017] border-b border-[#ef233c] flex items-center justify-between">
-            <span>{error}</span>
-            <button
+          <Alert variant="threat" className="rounded-none border-0 border-b border-threat-border items-center justify-between font-mono text-xs">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <AlertDescription>{error}</AlertDescription>
+            </div>
+            <Button
               type="button"
-              onClick={() => loadHistory(page)}
-              className="bg-[#2b2d42] text-[#edf2f4] border border-[#8d99ae] px-3 py-1 rounded"
+              variant="secondary"
+              size="sm"
+              onClick={() => loadHistory(page, limit)}
             >
               Reintentar
-            </button>
-          </div>
+            </Button>
+          </Alert>
         ) : historyData && historyData.records.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="bg-[#232537] border-b app-border text-[#edf2f4]">
-                <tr>
-                  <th className="p-3 w-12">ID</th>
-                  <th className="p-3 w-36">Fecha / Hora</th>
-                  <th className="p-3">Texto del Mensaje</th>
-                  <th className="p-3 w-32">Predicción</th>
-                  <th className="p-3 w-28">Prob. Spam</th>
-                  <th className="p-3 w-36">Vectores</th>
-                  <th className="p-3 w-24">Latencia</th>
-                  <th className="p-3 w-20 text-center">Acción</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y app-border">
+          <TooltipProvider>
+            <Table className="font-mono text-xs">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">ID</TableHead>
+                  <TableHead className="w-36">Fecha / Hora</TableHead>
+                  <TableHead>Texto del Mensaje</TableHead>
+                  <TableHead className="w-32">Predicción</TableHead>
+                  <TableHead className="w-28">Prob. Spam</TableHead>
+                  <TableHead className="w-36">Vectores</TableHead>
+                  <TableHead className="w-24">Latencia</TableHead>
+                  <TableHead className="w-20 text-center">Acción</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {historyData.records.map((rec: MessageAuditRecord) => {
                   const isSpam = rec.prediction.toLowerCase() === 'spam';
                   return (
-                    <tr key={rec.id} className="hover:bg-[#232537] app-text-secondary">
-                      <td className="p-3 font-bold text-[#edf2f4]">#{rec.id}</td>
-                      <td className="p-3 text-[11px] app-text-muted flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {formatDate(rec.created_at)}
-                      </td>
-                      <td className="p-3 max-w-md truncate" title={rec.message_text}>
-                        {rec.message_text}
-                      </td>
-                      <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                            isSpam ? 'badge-phishing' : 'badge-legit'
-                          }`}
-                        >
-                          {isSpam ? 'SPAM / FRAUDE' : 'LEGÍTIMO'}
+                    <TableRow key={rec.id} className="text-text-secondary">
+                      <TableCell className="font-bold text-foreground">#{rec.id}</TableCell>
+                      <TableCell className="text-[11px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="w-3 h-3" aria-hidden="true" />
+                          {formatDate(rec.created_at)}
                         </span>
-                      </td>
-                      <td
-                        className={`p-3 font-bold ${
-                          isSpam ? 'text-[#ef233c]' : 'text-[#8d99ae]'
+                      </TableCell>
+                      <TableCell className="max-w-md font-sans">
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="block truncate cursor-default">
+                              {rec.message_text}
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-sm break-words">
+                            {rec.message_text}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={isSpam ? 'threat' : 'safe'}>
+                          {isSpam ? 'SPAM / FRAUDE' : 'LEGÍTIMO'}
+                        </Badge>
+                      </TableCell>
+                      <TableCell
+                        className={`font-bold ${
+                          isSpam ? 'text-threat-text' : 'text-text-secondary'
                         }`}
                       >
                         {(rec.probability_spam * 100).toFixed(1)}%
-                      </td>
-                      <td className="p-3">
+                      </TableCell>
+                      <TableCell>
                         <div className="flex flex-wrap gap-1">
                           {rec.detected_tokens && rec.detected_tokens.length > 0 ? (
                             rec.detected_tokens.map((tok, i) => (
-                              <span
-                                key={i}
-                                className="bg-[#2b2d42] border border-[#8d99ae] text-[#edf2f4] px-1.5 py-0.5 rounded text-[10px]"
-                              >
-                                {tok}
-                              </span>
+                              <TokenChip key={`${tok}-${i}`} token={tok} />
                             ))
                           ) : (
-                            <span className="text-[10px] app-text-muted">-</span>
+                            <span className="text-[10px] text-muted-foreground">-</span>
                           )}
                         </div>
-                      </td>
-                      <td className="p-3 text-[11px] text-[#4361ee] font-bold">
+                      </TableCell>
+                      <TableCell className="text-[11px] text-primary font-bold">
                         {rec.latency_ms} ms
-                      </td>
-                      <td className="p-3 text-center">
+                      </TableCell>
+                      <TableCell className="text-center">
                         {onSelectMessage && (
-                          <button
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => onSelectMessage(rec.message_text)}
-                            title="Inspeccionar en analizador"
-                            className="bg-[#2b2d42] text-[#edf2f4] hover:bg-[#4361ee] border border-[#8d99ae] p-1.5 rounded inline-flex items-center"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
+                            title="Inspeccionar en el analizador"
+                            aria-label="Inspeccionar en el analizador"
+                            icon={<Eye className="w-3.5 h-3.5" />}
+                          />
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TooltipProvider>
         ) : (
-          <div className="p-8 text-center text-xs font-mono app-text-muted">
-            No se han registrado auditorías de inferencia aún. Clasifique mensajes en el analizador
-            para comenzar el registro.
+          <div className="p-6">
+            <EmptyState
+              icon={<Clock />}
+              message="No se han registrado auditorías de inferencia aún. Clasifique mensajes en el analizador para comenzar el registro."
+            />
           </div>
         )}
 
         {/* Paginación */}
         {totalRecords > limit && (
-          <div className="p-3 border-t app-border bg-[#232537] flex items-center justify-between text-xs font-mono">
-            <span className="app-text-secondary">
+          <div className="p-3 border-t border-border bg-subtle flex items-center justify-between text-xs font-mono">
+            <span className="text-text-secondary">
               Mostrando {page * limit + 1} - {Math.min((page + 1) * limit, totalRecords)} de{' '}
               {totalRecords} auditorías
             </span>
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
-                className="bg-[#2b2d42] text-[#edf2f4] border border-[#8d99ae] px-2.5 py-1 rounded disabled:opacity-40 flex items-center gap-1"
+                icon={<ChevronLeft className="w-3.5 h-3.5" />}
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
                 Anterior
-              </button>
-              <span className="app-text-primary font-bold">
+              </Button>
+              <span className="text-foreground font-bold">
                 Pág. {page + 1} de {totalPages}
               </span>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={page + 1 >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="bg-[#2b2d42] text-[#edf2f4] border border-[#8d99ae] px-2.5 py-1 rounded disabled:opacity-40 flex items-center gap-1"
               >
                 Siguiente
                 <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </div>
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 };
