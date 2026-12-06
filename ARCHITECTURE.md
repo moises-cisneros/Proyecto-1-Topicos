@@ -28,8 +28,21 @@ flowchart TD
         METRICS["MetricsDashboard (Matriz de confusión)"]
     end
 
+    subgraph P4["Servicio 4: apps/agent/ (Agente Conversacional & Guardas)"]
+        AGENT["FastAPI Agent Service (Puerto 8091)"]
+        ROUTER["IntentRouter + Especialistas (Router / Prompt Chaining)"]
+        TOOLS["ClassifyToolRunner (classify_message -> /predict)"]
+        RUNS["DbRunRecorder (agent_runs) + Logs JSON"]
+    end
+
     REACT -->|"Importación de Datos"| RESOURCES
     REACT <-->|"HTTP JSON / REST"| FASTAPI
+    REACT <-->|"HTTP JSON (/agent/chat)"| AGENT
+    AGENT --> ROUTER
+    ROUTER --> TOOLS
+    TOOLS -->|"POST /predict"| FASTAPI
+    AGENT --> RUNS
+    RUNS <--> DB
     FASTAPI --> PYDANTIC
     FASTAPI -->|"joblib.load() / predict()"| SERIAL
     FASTAPI <-->|"Audit Logging"| SQLA

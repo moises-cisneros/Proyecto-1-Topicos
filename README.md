@@ -56,6 +56,7 @@ El proyecto sigue una arquitectura desacoplada basada en microservicios contener
 2. **Backend de Inferencia (FastAPI):** Servicio REST en puerto `8090` con esquemas Pydantic, documentación interactiva OpenAPI/Swagger, y manejo estructurado de errores.
 3. **Pipeline de NLP & Inferencia:** Serializado de forma atómica en un único `sklearn.pipeline.Pipeline` (`.joblib`), garantizando que la inferencia utilice exactamente la misma lógica de transformación que el entrenamiento.
 4. **Base de Datos (PostgreSQL):** Instancia relacional en puerto `5439` para persistencia del historial de auditoría y predicciones.
+5. **Agente Conversacional (FastAPI):** Microservicio independiente en `apps/agent/` (puerto `8091`) que implementa *Router + Especialistas*, *Tool Use* (`classify_message` contra `POST /predict`) y *Prompt Chaining* con auditoría en `agent_runs` y logs JSON. Véase `docs/informe_agente.md`.
 
 ---
 
@@ -212,6 +213,8 @@ SMS-Sentinel/
 │       └── generate_eda_notebook.py # Generador del notebook de EDA
 ├── docs/                          # Documentación formal e informes
 │   ├── informe_tecnico.md         # Informe técnico completo del proyecto
+│   ├── informe_agente.md          # Informe del agente, diagrama Mermaid, matriz e IA
+│   ├── trazabilidad.md            # Matriz de trazabilidad de CA (HU-09 a HU-30)
 │   ├── presentacion.md            # Diapositivas en formato Marp Markdown
 │   ├── presentacion_sms_sentinel.pptx # Presentación corporativa PowerPoint (10 slides)
 │   ├── presentacion_sms_sentinel_light.pptx # Deck tema claro con notas del orador
