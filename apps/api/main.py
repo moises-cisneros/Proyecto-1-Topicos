@@ -69,8 +69,8 @@ from pipeline.nlp.pipeline_builder import explain_text, preprocess_for_pipeline 
 logger = logging.getLogger("sms_sentinel.api")
 
 # Rutas de artefactos por defecto o configuradas vía variables de entorno
-DEFAULT_MODEL_PATH = Path(os.getenv("MODEL_PATH", "models/spam_detector_pipeline.joblib"))
-DEFAULT_METRICS_PATH = Path(os.getenv("METRICS_PATH", "models/metrics.json"))
+DEFAULT_MODEL_PATH = Path(os.getenv("MODEL_PATH", "ml/models/spam_detector_pipeline.joblib"))
+DEFAULT_METRICS_PATH = Path(os.getenv("METRICS_PATH", "ml/models/metrics.json"))
 
 
 def resolve_path(target_path: Path) -> Path:

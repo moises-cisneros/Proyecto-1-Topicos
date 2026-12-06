@@ -8,7 +8,7 @@ Cumple con:
 3. Holdout Immutability: evaluación rigurosa contra partición de prueba aislada.
 4. Comparativa de 3 tiers: Baseline Dummy, MultinomialNB y LogisticRegression.
 5. Validación cruzada estratificada 5-Fold sobre el conjunto de entrenamiento.
-6. Serialización a 'models/spam_detector_pipeline.joblib' y métricas a 'models/metrics.json'.
+6. Serialización a 'ml/models/spam_detector_pipeline.joblib' y métricas a 'ml/models/metrics.json'.
 """
 
 import argparse
@@ -41,8 +41,8 @@ from pipeline.nlp.pipeline_builder import build_sms_pipeline
 
 
 def load_datasets(
-    train_path: str = "data/processed/train.csv",
-    test_path: str = "data/processed/test.csv",
+    train_path: str = "ml/data/processed/train.csv",
+    test_path: str = "ml/data/processed/test.csv",
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Carga los conjuntos de datos estratificados de entrenamiento y prueba."""
     train_file = _PROJECT_ROOT / train_path
@@ -121,10 +121,10 @@ def tune_hyperparameters(
 
 
 def train_and_evaluate(
-    output_model_path: str = "models/spam_detector_pipeline.joblib",
-    output_metrics_path: str = "models/metrics.json",
-    train_path: str = "data/processed/train.csv",
-    test_path: str = "data/processed/test.csv",
+    output_model_path: str = "ml/models/spam_detector_pipeline.joblib",
+    output_metrics_path: str = "ml/models/metrics.json",
+    train_path: str = "ml/data/processed/train.csv",
+    test_path: str = "ml/data/processed/test.csv",
     cv_folds: int = 5,
     random_state: int = 42,
     skip_tuning: bool = False,

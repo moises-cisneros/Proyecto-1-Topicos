@@ -18,7 +18,7 @@ const uvicornBaseArgs = [
   'api.main:app',
   '--reload',
   '--reload-dir',
-  path.join(rootDir, 'packages', 'api'),
+  path.join(rootDir, 'apps', 'api'),
   '--reload-dir',
   path.join(rootDir, 'packages', 'pipeline'),
   '--port',
@@ -70,7 +70,7 @@ const fileEnv = loadDotenv(path.join(rootDir, '.env'));
 const env = {
   ...fileEnv,
   ...process.env,
-  PYTHONPATH: [rootDir, path.join(rootDir, 'packages')].join(path.delimiter),
+  PYTHONPATH: [rootDir, path.join(rootDir, 'packages'), path.join(rootDir, 'apps')].join(path.delimiter),
 };
 
 const child = spawn(cmd, args, {
