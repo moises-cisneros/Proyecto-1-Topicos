@@ -299,6 +299,18 @@ pnpm slides:generate
 pnpm test
 ```
 
+### Variables de Entorno
+
+Se definen en `.env` (plantilla: `.env.example`) y se pasan a los contenedores con `docker-compose.yml`. La lista oficial vive en `scripts/contract_map.py` y `tests/test_contracts.py` verifica que no falte ninguna.
+
+| Variable | Uso |
+| --- | --- |
+| `DATABASE_URL`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión a PostgreSQL de la API de clasificación |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Cliente del modelo de lenguaje del agente |
+| `PREDICT_BASE_URL` | URL de `POST /predict` que consume el agente |
+| `AGENT_DATABASE_URL` | Base de datos de auditoría de ejecuciones del agente |
+| `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web |
+
 ---
 
 ## 9. Presentación Ejecutiva y Diapositivas
