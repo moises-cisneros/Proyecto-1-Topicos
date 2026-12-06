@@ -22,6 +22,7 @@ from typing import Any, Optional
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 # Asegurar path para imports locales y localización de la raíz del proyecto
@@ -66,6 +67,42 @@ def load_datasets(
     return df_train, df_test
 
 
+def _normalize_class_weight(class_weight: Optional[str]) -> Optional[str]:
+    """Valida y normaliza el parámetro class_weight para LogisticRegression."""
+    if class_weight is None or class_weight == "none":
+        return None
+    if class_weight == "balanced":
+        return "balanced"
+    raise ValueError(f"Valor inválido para class_weight: '{class_weight}'. Valores permitidos: 'balanced', 'none' o None.")
+
+
+def _validate_threshold(threshold: float) -> float:
+    """Valida que el umbral de decisión esté en [0.0, 1.0]."""
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError(f"El umbral de decisión debe estar entre 0.0 y 1.0, recibido: {threshold}")
+    return float(threshold)
+
+
+def _build_lr_pipeline(
+    C: float,
+    random_state: int,
+    morphology: str,
+    class_weight: Optional[str] = None,
+):
+    """Construye el pipeline de LogisticRegression aplicando class_weight opcional."""
+    lr_estimator = LogisticRegression(
+        C=C,
+        max_iter=1000,
+        random_state=random_state,
+        class_weight=class_weight,
+    )
+    return build_sms_pipeline(
+        classifier_type="logistic_regression",
+        morphology=morphology,
+        custom_classifier=lr_estimator,
+    )
+
+
 def tune_hyperparameters(
     X_train: pd.Series,
     y_train: pd.Series,
@@ -74,8 +111,10 @@ def tune_hyperparameters(
     morphology: str = "stemming",
     nb_alphas: Optional[list[float]] = None,
     lr_c_values: Optional[list[float]] = None,
+    class_weight: Optional[str] = None,
 ) -> dict[str, Any]:
     """Ejecuta Stratified Cross Validation para optimizar Naive Bayes y Logistic Regression."""
+    normalized_class_weight = _normalize_class_weight(class_weight)
     min_class_count = int(y_train.value_counts().min())
     effective_folds = min(cv_folds, min_class_count)
     if effective_folds < 2:
@@ -117,7 +156,12 @@ def tune_hyperparameters(
     lr_std_results: dict[str, float] = {}
 
     for c_val in lr_grid_values:
-        pipe = build_sms_pipeline(classifier_type="logistic_regression", C=c_val, random_state=random_state, morphology=morphology)
+        pipe = _build_lr_pipeline(
+            C=c_val,
+            random_state=random_state,
+            morphology=morphology,
+            class_weight=normalized_class_weight,
+        )
         scores = cross_val_score(pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1)
         mean_score = float(np.mean(scores))
         std_score = float(np.std(scores, ddof=0))
@@ -153,11 +197,18 @@ def train_and_evaluate(
     random_state: int = 42,
     skip_tuning: bool = False,
     morphology: str = "stemming",
+    class_weight: Optional[str] = None,
+    threshold: float = 0.5,
 ) -> dict[str, Any]:
     """Pipeline completo de entrenamiento, evaluación comparativa y serialización."""
     start_time = time.time()
+    normalized_class_weight = _normalize_class_weight(class_weight)
+    validated_threshold = _validate_threshold(threshold)
     print("=" * 65)
-    print(f" SMS Sentinel — Entrenamiento y Benchmarking (Morfología: {morphology})")
+    print(
+        f" SMS Sentinel — Entrenamiento y Benchmarking "
+        f"(Morfología: {morphology} | class_weight: {normalized_class_weight or 'none'} | threshold: {validated_threshold})"
+    )
     print("=" * 65)
 
     # 1. Cargar particiones
@@ -180,9 +231,17 @@ def train_and_evaluate(
             morphology=morphology,
             nb_alphas=[0.1],
             lr_c_values=[50.0],
+            class_weight=normalized_class_weight,
         )
     else:
-        tuning = tune_hyperparameters(X_train, y_train, cv_folds=cv_folds, random_state=random_state, morphology=morphology)
+        tuning = tune_hyperparameters(
+            X_train,
+            y_train,
+            cv_folds=cv_folds,
+            random_state=random_state,
+            morphology=morphology,
+            class_weight=normalized_class_weight,
+        )
     best_alpha = tuning["best_nb_alpha"]
     best_c = tuning["best_lr_c"]
 
@@ -190,7 +249,12 @@ def train_and_evaluate(
     pipelines = {
         "Baseline (Dummy Most Frequent)": build_sms_pipeline(classifier_type="dummy", morphology=morphology),
         "Multinomial Naive Bayes": build_sms_pipeline(classifier_type="multinomial_nb", alpha=best_alpha, morphology=morphology),
-        "Logistic Regression (Challenger)": build_sms_pipeline(classifier_type="logistic_regression", C=best_c, random_state=random_state, morphology=morphology),
+        "Logistic Regression (Challenger)": _build_lr_pipeline(
+            C=best_c,
+            random_state=random_state,
+            morphology=morphology,
+            class_weight=normalized_class_weight,
+        ),
     }
 
     eval_results = []
@@ -203,7 +267,8 @@ def train_and_evaluate(
         fit_duration = time.time() - t0
         trained_pipelines[model_name] = pipe
 
-        res = evaluate_model(pipe, X_test, y_test, model_name=model_name)
+        model_threshold = None if "Dummy" in model_name else validated_threshold
+        res = evaluate_model(pipe, X_test, y_test, model_name=model_name, threshold=model_threshold)
         res["training_duration_seconds"] = round(fit_duration, 3)
         eval_results.append(res)
         print(f"    -> [{model_name}] F1-Macro: {res['aggregate_metrics']['f1_macro']} | FPR: {res['rates']['false_positive_rate']}")
@@ -241,10 +306,17 @@ def train_and_evaluate(
         cv_folds=cv_folds,
         random_state=random_state,
         model_name=winner_name,
+        threshold=validated_threshold,
     )
 
     # 6. Diagnóstico cualitativo de errores
-    error_analysis = perform_qualitative_error_analysis(winner_pipeline, X_test, y_test, max_samples=5)
+    error_analysis = perform_qualitative_error_analysis(
+        winner_pipeline,
+        X_test,
+        y_test,
+        max_samples=5,
+        threshold=validated_threshold,
+    )
     print(f"\n[*] Análisis Cualitativo de Errores ({winner_name}):")
     print(f"    Falsos Positivos totales en test: {error_analysis['total_false_positives']}")
     for i, fp in enumerate(error_analysis["false_positives"], 1):
@@ -275,6 +347,14 @@ def train_and_evaluate(
     metrics_payload = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "winner_model": winner_name,
+        "training_config": {
+            "cv_folds": cv_folds,
+            "random_state": random_state,
+            "morphology": morphology,
+            "fast_mode": skip_tuning,
+            "class_weight": normalized_class_weight,
+            "threshold": validated_threshold,
+        },
         "hyperparameter_tuning": tuning,
         "cross_validation": cv_results,
         "benchmark_summary": eval_results,
@@ -313,6 +393,19 @@ if __name__ == "__main__":
         choices=["stemming", "lemmatization", "none"],
         help="Estrategia morfológica para preprocesamiento NLP (default: stemming)",
     )
+    parser.add_argument(
+        "--class-weight",
+        type=str,
+        default=None,
+        choices=["balanced", "none"],
+        help="Ponderación de clases para LogisticRegression (default: none)",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=0.5,
+        help="Umbral de decisión para clasificar como spam entre 0.0 y 1.0 (default: 0.5)",
+    )
     args = parser.parse_args()
 
     train_and_evaluate(
@@ -320,5 +413,7 @@ if __name__ == "__main__":
         random_state=args.seed,
         skip_tuning=args.fast,
         morphology=args.morphology,
+        class_weight=args.class_weight,
+        threshold=args.threshold,
     )
 

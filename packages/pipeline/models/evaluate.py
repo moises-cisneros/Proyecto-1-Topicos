@@ -23,11 +23,31 @@ from sklearn.model_selection import StratifiedKFold
 from sklearn.pipeline import Pipeline
 
 
+def _predict_with_threshold(
+    pipeline: Pipeline,
+    X: pd.Series | list[str],
+    threshold: Optional[float] = None,
+) -> np.ndarray:
+    """Genera predicciones aplicando un umbral de probabilidad sobre la clase 'spam' si se especifica."""
+    if threshold is not None:
+        if not 0.0 <= threshold <= 1.0:
+            raise ValueError(f"El umbral debe estar entre 0.0 y 1.0, recibido: {threshold}")
+        classifier = pipeline.named_steps.get("classifier") if hasattr(pipeline, "named_steps") else None
+        if hasattr(pipeline, "predict_proba") and (classifier is None or hasattr(classifier, "predict_proba")):
+            classes = list(pipeline.classes_)
+            if "spam" in classes:
+                probs = pipeline.predict_proba(X)
+                spam_idx = classes.index("spam")
+                return np.where(probs[:, spam_idx] >= threshold, "spam", "ham")
+    return np.array(pipeline.predict(X))
+
+
 def evaluate_model(
     pipeline: Pipeline,
     X_test: pd.Series | list[str],
     y_test: pd.Series | list[str],
     model_name: str = "Model",
+    threshold: Optional[float] = None,
 ) -> dict[str, Any]:
     """Evalúa un pipeline entrenado sobre el conjunto de test holdout.
     
@@ -37,7 +57,7 @@ def evaluate_model(
         Diccionario serializable con las métricas detalladas.
     """
     y_test_arr = np.array(y_test)
-    y_pred = np.array(pipeline.predict(X_test))
+    y_pred = _predict_with_threshold(pipeline, X_test, threshold=threshold)
 
     # Matriz de confusión asumiendo etiquetas ['ham', 'spam']
     # labels order: ['ham', 'spam'] -> TN: ham predicho ham, FP: ham predicho spam, FN: spam predicho ham, TP: spam predicho spam
@@ -101,6 +121,7 @@ def perform_qualitative_error_analysis(
     X_test: pd.Series | list[str],
     y_test: pd.Series | list[str],
     max_samples: int = 5,
+    threshold: Optional[float] = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """Extrae y diagnostica cualitativamente falsos positivos y falsos negativos.
     
@@ -112,7 +133,7 @@ def perform_qualitative_error_analysis(
     """
     X_list = list(X_test)
     y_list = list(y_test)
-    y_pred = list(pipeline.predict(X_list))
+    y_pred = list(_predict_with_threshold(pipeline, X_list, threshold=threshold))
 
     classifier = pipeline.named_steps.get("classifier")
     has_proba = hasattr(classifier, "predict_proba")
@@ -208,6 +229,7 @@ def cross_validate_model(
     cv_folds: int = 5,
     random_state: int = 42,
     model_name: str = "Model",
+    threshold: Optional[float] = None,
 ) -> dict[str, Any]:
     """Ejecuta validación cruzada estratificada y calcula media y desviación estándar por métrica."""
     X_series = pd.Series(list(X))
@@ -242,6 +264,7 @@ def cross_validate_model(
             X_series.iloc[val_idx],
             y_series.iloc[val_idx],
             model_name=model_name,
+            threshold=threshold,
         )
         fold_metrics["accuracy"].append(res["aggregate_metrics"]["accuracy"])
         fold_metrics["f1_macro"].append(res["aggregate_metrics"]["f1_macro"])
