@@ -1,5 +1,6 @@
 # CodeGraph & IDE Agent internal hooks
 /.codegraph
+.atl
 .agents/scripts/
 .agents/hooks.json
 
