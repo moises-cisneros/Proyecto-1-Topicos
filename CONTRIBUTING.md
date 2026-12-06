@@ -32,3 +32,12 @@ Se exige el uso estricto del estándar Conventional Commits:
 * `main`: Rama de producción estable. Contiene las versiones estables y liberaciones del sistema.
 * `feat/<nombre-funcionalidad>`: Rama para el desarrollo de módulos (ej. `feat/hu01-data-eda`, `feat/hu02-nlp-pipeline`).
 * Se integra a `main` mediante Pull Request tras verificar las pruebas automatizadas del pipeline de CI.
+
+## 4. Contratos Compartidos (API, Agente y Web)
+
+La fuente única de nombres es `scripts/contract_map.py` (una fila por endpoint). `tests/test_contracts.py` falla si un endpoint, función web, tipo, campo, límite o variable de entorno se llama distinto en otro lado.
+
+* **Regenerar los snapshots OpenAPI** (`docs/contracts/`): `python scripts/export_contracts.py`. Confirmar el diff en el mismo PR; el CI ejecuta `pytest`, que falla si el snapshot no coincide con `app.openapi()`.
+* **Pasar una fila de `declared` a `implemented`:** construir el endpoint y el handler, crear la función web, cambiar `status` en `scripts/contract_map.py`, regenerar los snapshots y ejecutar `pytest tests/test_contracts.py`.
+* **Renombrar algo del contrato:** cambiar el nombre en `ARCHITECTURE.md`, en el código y en `scripts/contract_map.py` dentro del mismo PR.
+* **Nueva variable de entorno:** agregarla a `scripts/contract_map.py` (`ENV_VARS`), `.env.example`, `docker-compose.yml` y la tabla del `README.md`.
