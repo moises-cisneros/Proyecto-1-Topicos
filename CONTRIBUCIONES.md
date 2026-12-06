@@ -12,11 +12,11 @@ Este registro documenta la autoría y el dominio técnico en cada una de las cap
 
 | Capa Técnica | Módulo / Directorio | Estado | Commits Clave |
 | :--- | :--- | :---: | :--- |
-| **Capa 1: Datos & EDA** | `data/`, `notebooks/01_eda.ipynb` | Implementado | `67836de`, `02a30da`, `9263b5e`, `2aa0ed2` |
+| **Capa 1: Datos & EDA** | `ml/data/`, `ml/notebooks/01_eda.ipynb` | Implementado | `67836de`, `02a30da`, `9263b5e`, `2aa0ed2` |
 | **Capa 2: Pipeline de NLP** | `packages/pipeline/nlp/` (normalizer, stopwords, tokenizer, morphology) | Implementado | `de1c006`, `796c7b9`, `aeb4c56`, `3094213` |
 | **Capa 3: Modelado & ML** | `packages/pipeline/models/` (train, evaluate, .joblib) | Implementado | `6b78043`, `1f7f3c3`, `7aa9ded`, `310ecaf`, `d8ee8a8` |
-| **Capa 4: Backend REST API** | `packages/api/` (FastAPI, esquemas Pydantic, PostgreSQL) | Implementado | `282bfcf`, `e15ee52`, `9f7ef4e`, `7533400`, `52a82ba`, `58a8000`, `1ff9285`, `5ceb9a5`, `17af394` |
-| **Capa 5: Frontend UI & Explicabilidad** | `packages/web/` (React, visor NLP, métricas) | Implementado | `c26c2b7`, `ae8766b`, `03d1acc`, `605e4c5`, `185a2f4`, `17af394` |
+| **Capa 4: Backend REST API** | `apps/api/` (FastAPI, esquemas Pydantic, PostgreSQL) | Implementado | `282bfcf`, `e15ee52`, `9f7ef4e`, `7533400`, `52a82ba`, `58a8000`, `1ff9285`, `5ceb9a5`, `17af394` |
+| **Capa 5: Frontend UI & Explicabilidad** | `apps/web/` (React, visor NLP, métricas) | Implementado | `c26c2b7`, `ae8766b`, `03d1acc`, `605e4c5`, `185a2f4`, `17af394` |
 | **Capa 6: DevOps, Testing & CI/CD** | `.github/`, `docker-compose.yml`, `package.json`, `resources/` | Implementado | `b207cc6`, `bab8996`, `d27ca3a`, `a5b8b73` |
 
 ---

@@ -11,17 +11,17 @@ flowchart TD
         STOP["pipeline.nlp: Stopwords con Whitelist Contextual"]
         MORPH["pipeline.nlp: Motor Dual (Snowball Stemming & Lemmatization)"]
         PIPE["pipeline.models: Pipeline Scikit-Learn (TF-IDF + Estimadores)"]
-        SERIAL["models/spam_detector_pipeline.joblib"]
+        SERIAL["ml/models/spam_detector_pipeline.joblib"]
     end
 
-    subgraph P2["Paquete 2: packages/api/ (REST API Gateway & Persistencia)"]
+    subgraph P2["Paquete 2: apps/api/ (REST API Gateway & Persistencia)"]
         FASTAPI["FastAPI REST API (Puerto 8090)"]
         PYDANTIC["Validación Estricta Pydantic v2 (HTTP 422)"]
         SQLA["SQLAlchemy Pooling & Degradación Elegante"]
         DB["PostgreSQL 16 (Puerto 5439)"]
     end
 
-    subgraph P1["Paquete 1: packages/web/ (Frontend Console & XAI)"]
+    subgraph P1["Paquete 1: apps/web/ (Frontend Console & XAI)"]
         REACT["React 18 + Vite + Tailwind CSS (Puerto 3090)"]
         RESOURCES["resources/example/ (Ejemplos JSON desacoplados)"]
         XAI["NLPStepViewer (Explicabilidad forense)"]
@@ -38,12 +38,12 @@ flowchart TD
 
 ### Especificación de los 3 Paquetes
 
-1. **`packages/web/` (Paquete Frontend):**
+1. **`apps/web/` (Paquete Frontend):**
    - Consola visual de ciberseguridad construida en React 18, Vite, TypeScript y Tailwind CSS.
    - Escáner individual, ingesta masiva por lotes CSV, calibración de umbrales (Threshold Tuning 20-80%) y visor forense de explicabilidad paso a paso (`/nlp/debug`).
    - Cero cadenas de texto hardcodeadas: los ejemplos de prueba residen en `resources/example/samples.json`.
 
-2. **`packages/api/` (Paquete Microservicio REST API):**
+2. **`apps/api/` (Paquete Microservicio REST API):**
    - Servicio asíncrono FastAPI con ciclo de vida `lifespan` que mantiene el modelo serializado en memoria para inferencia en `< 5 ms`.
    - Endpoints `/predict`, `/predict/batch/csv`, `/nlp/debug`, `/metrics`, `/health` y `/history`.
    - Persistencia inmutable transaccional en PostgreSQL (puerto 5439) con degradación elegante.
