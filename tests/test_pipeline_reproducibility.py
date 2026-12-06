@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 import joblib
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.pipeline import Pipeline
 
@@ -17,6 +18,7 @@ from pipeline.models.evaluate import (
     format_metrics_table,
     perform_qualitative_error_analysis,
 )
+from pipeline.models.train import train_and_evaluate
 from pipeline.nlp.pipeline_builder import (
     build_sms_pipeline,
     inspect_pipeline_prediction,
@@ -215,5 +217,66 @@ def test_production_metrics_json_on_disk():
     assert winner_metrics["rates"]["false_positive_rate"] <= 0.05
     assert len(data["qualitative_error_analysis"]["false_positives"]) >= 3
     assert len(data["qualitative_error_analysis"]["false_negatives"]) >= 3
+
+
+def test_training_reproducibility_with_fixed_seed(tmp_path: Path):
+    """Valida que dos corridas de train_and_evaluate con random_state=42 producen métricas iguales."""
+    train_rows = []
+    for idx in range(10):
+        train_rows.append(
+            {
+                "text": f"URGENTE gana premio {idx}000 euros http://promo{idx}.com llama al 90010020{idx}",
+                "label": "spam",
+            }
+        )
+        train_rows.append(
+            {
+                "text": f"Hola amigo nos vemos a las {idx + 1} en la universidad",
+                "label": "ham",
+            }
+        )
+
+    test_rows = [
+        {"text": "PREMIO reclama 500 euros en http://ganar-ya.es", "label": "spam"},
+        {"text": "URGENTE cuenta bloqueada llame al 900888777", "label": "spam"},
+        {"text": "Buenas tardes, te envio el resumen de la clase", "label": "ham"},
+        {"text": "Mama llego a cenar a las ocho a casa", "label": "ham"},
+    ]
+
+    train_csv = tmp_path / "train.csv"
+    test_csv = tmp_path / "test.csv"
+    pd.DataFrame(train_rows).to_csv(train_csv, index=False)
+    pd.DataFrame(test_rows).to_csv(test_csv, index=False)
+
+    run1 = train_and_evaluate(
+        output_model_path=str(tmp_path / "model_1.joblib"),
+        output_metrics_path=str(tmp_path / "metrics_1.json"),
+        train_path=str(train_csv),
+        test_path=str(test_csv),
+        cv_folds=5,
+        random_state=42,
+        skip_tuning=True,
+        class_weight="balanced",
+        threshold=0.4,
+    )
+    run2 = train_and_evaluate(
+        output_model_path=str(tmp_path / "model_2.joblib"),
+        output_metrics_path=str(tmp_path / "metrics_2.json"),
+        train_path=str(train_csv),
+        test_path=str(test_csv),
+        cv_folds=5,
+        random_state=42,
+        skip_tuning=True,
+        class_weight="balanced",
+        threshold=0.4,
+    )
+
+    assert run1["winner_model"] == run2["winner_model"]
+    assert run1["training_config"] == run2["training_config"]
+    assert run1["hyperparameter_tuning"] == run2["hyperparameter_tuning"]
+    assert run1["cross_validation"] == run2["cross_validation"]
+    assert run1["winner_metrics"]["confusion_matrix"] == run2["winner_metrics"]["confusion_matrix"]
+    assert run1["winner_metrics"]["aggregate_metrics"] == run2["winner_metrics"]["aggregate_metrics"]
+
 
 
