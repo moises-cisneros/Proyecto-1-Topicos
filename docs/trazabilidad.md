@@ -15,3 +15,5 @@ Cada historia de usuario posterior debe agregar sus filas en su propio Pull Requ
 | HU-25 | CA-3 | `check_docs.py` falla ante puertos distintos entre `docker-compose.yml` y `README.md` | `tests/test_check_scripts.py::test_check_docs_fails_on_port_mismatch_between_compose_and_readme` |
 | HU-25 | CA-4 | `check_docs.py` falla indicando archivo y línea ante ruta inexistente en docs | `tests/test_check_scripts.py::test_check_docs_fails_on_nonexistent_backticked_path_with_file_and_line` |
 | HU-25 | CA-5 | `check_docs.py` falla si una variable de `config.py` falta en `.env.example` | `tests/test_check_scripts.py::test_check_docs_fails_when_config_env_var_missing_in_env_example` |
+| HU-17 | CA-1 | Las cifras del informe técnico y de la presentación coinciden con `ml/models/metrics.json` | `tests/test_docs_consistency.py::test_informe_metrics_match_metrics_json` |
+| HU-17 | CA-2 | El informe técnico describe deduplicación y no afirma ausencia de duplicados en crudo | `tests/test_docs_consistency.py::test_informe_does_not_claim_no_duplicates` |
