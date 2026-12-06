@@ -155,6 +155,14 @@ Para la validación técnica en vivo y pruebas de sensibilidad operativa, el sis
 4. **Reentrenamiento Ultrarrápido (`--fast`):** Reentrenamiento en menos de 15 segundos actualizando atómicamente el binario `.joblib` y `models/metrics.json`.
 5. **Threshold Tuning en la Web:** Control interactivo en el frontend para deslizar el umbral de decisión entre 20% y 80%, simulando el comportamiento agresivo requerido por entidades bancarias.
 
+### 6.1 Metodología de Evaluación con Conjuntos de Desafío (HU-15)
+
+Para medir el desempeño real del modelo frente a vectores modernos de *smishing* en español (banca, paquetería, trámites fiscales y pagos digitales) y mensajes legítimos difíciles (códigos 2FA, notificaciones bancarias y citas médicas) sin contaminar el conjunto de prueba holdout (`test.csv`), se incorporó un protocolo de evaluación en dos niveles mediante `ml/scripts/evaluate_challenge.py`:
+
+* **Conjunto de desarrollo (`ml/data/challenge/challenge_dev.csv`):** 24 mensajes (12 `ham`, 12 `spam`) que incluyen los 9 ejemplos de referencia de la interfaz web. Se utiliza de forma iterativa para guiar decisiones de ajuste de umbral y mezcla de datos.
+* **Conjunto final (`ml/data/challenge/challenge_final.csv`):** 20 mensajes (10 `ham`, 10 `spam`) completamente disjuntos de `train.csv`, `test.csv` y `challenge_dev.csv` en texto y `group_key`. Permanece aislado para evaluarse una sola vez al cierre de HU-16.
+* **Métricas reportadas por conjunto:** Recall de `spam`, Tasa de Falsos Positivos (`FPR`), precisión, `F1-Macro`, exactitud y matriz de confusión (`TP`, `FP`, `TN`, `FN`) evaluadas directamente contra el artefacto `.joblib` en `ml/models/`.
+
 ---
 
 ## 7. Instrucciones de Despliegue y Ejecución
