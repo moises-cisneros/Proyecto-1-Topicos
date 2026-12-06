@@ -7,8 +7,8 @@ on:
     branches: [ "main" ]
 
 jobs:
-  python-lint-and-test:
-    name: Backend & ML Pipeline CI
+  python-tests:
+    name: Python Tests & Coverage
     runs-on: ubuntu-latest
 
     steps:
@@ -26,42 +26,41 @@ jobs:
       - name: Instalar dependencias de Python
         run: |
           python -m pip install --upgrade pip
+          if [ -f pyproject.toml ] || [ -f setup.py ]; then
+            pip install -e .
+          fi
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           if [ -f apps/api/requirements.txt ]; then pip install -r apps/api/requirements.txt; fi
-          pip install pytest pytest-cov httpx flake8
+          if [ -f apps/agent/requirements.txt ]; then pip install -r apps/agent/requirements.txt; fi
+          pip install pytest pytest-cov httpx
 
       - name: Descargar recursos lingüísticos (NLTK y SpaCy)
         run: |
-          python -m spacy download es_core_news_sm || true
-          python -c "import nltk; nltk.download('stopwords'); nltk.download('punkt')" || true
+          python -m spacy download es_core_news_sm
+          python -c "import nltk; nltk.download('stopwords'); nltk.download('punkt')"
 
       - name: Verificación de sintaxis de código Python
         run: |
           python -m py_compile $(git ls-files '*.py')
 
-      - name: Ejecución de pruebas automatizadas
+      - name: Ejecución de pruebas automatizadas (sin claves LLM)
         run: |
-          if [ -d tests ]; then
-            pytest -v tests/ --junitxml=junit/test-results.xml || true
-          fi
+          pytest -m "not real_llm" --cov=packages/pipeline --cov=apps/api --cov=apps/agent --junitxml=junit/test-results.xml
 
-      - name: Validar ausencia de atribuciones indebidas en commits
+      - name: Validar ausencia de atribuciones de IA en commits
         run: |
           echo "Comprobando mensajes de commit recientes..."
-          if git log -n 10 --pretty=%B | grep -iE "^[[:space:]]*co-authored-by:|generated with .*(claude|antigravity|cursor|gemini|copilot)"; then
-            echo "::error::Se detectó atribución indebida en los mensajes de commit."
+          if git log -n 10 --pretty=%B | grep -iE "^[[:space:]]*co-authored-by:.*(claude|antigravity|cursor|gemini|copilot|openai|chatgpt|aider|windsurf|bot)|generated with .*(claude|antigravity|cursor|gemini|copilot|openai|chatgpt)"; then
+            echo "::error::Se detectó atribución de herramienta de IA en los mensajes de commit."
             exit 1
           fi
 
-      - name: Validar integridad y trazabilidad de CONTRIBUCIONES.md
-        run: |
-          if [ -f scripts/verify_contributions.py ]; then
-            python scripts/verify_contributions.py
-          fi
-
-  frontend-build:
-    name: Frontend React CI
+  web:
+    name: Frontend Web CI
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
 
     steps:
       - name: Checkout del repositorio
@@ -77,19 +76,49 @@ jobs:
         with:
           version: 9
 
-      - name: Validar e instalar dependencias frontend
+      - name: Instalar dependencias, probar y compilar web
         run: |
-          if [ -d apps/web ]; then
-            cd apps/web
-            pnpm install
-            pnpm build || true
-          elif [ -d frontend ]; then
-            cd frontend
-            pnpm install
-            pnpm build || true
-          fi
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build
 
-  docker-syntax-check:
+  docs-and-traceability:
+    name: Docs & Traceability CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: "pip"
+
+      - name: Instalar dependencias para recolección de pruebas
+        run: |
+          python -m pip install --upgrade pip
+          if [ -f pyproject.toml ] || [ -f setup.py ]; then
+            pip install -e .
+          fi
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f apps/api/requirements.txt ]; then pip install -r apps/api/requirements.txt; fi
+          if [ -f apps/agent/requirements.txt ]; then pip install -r apps/agent/requirements.txt; fi
+          pip install pytest httpx
+
+      - name: Verificar consistencia de documentación
+        run: python scripts/check_docs.py
+
+      - name: Verificar trazabilidad de criterios de aceptación
+        run: python scripts/check_traceability.py
+
+      - name: Verificar integridad de CONTRIBUCIONES.md
+        run: python scripts/verify_contributions.py
+
+  docker-compose:
     name: Docker Compose Validation
     runs-on: ubuntu-latest
 
@@ -99,8 +128,5 @@ jobs:
 
       - name: Validar sintaxis de docker-compose.yml
         run: |
-          if [ -f docker-compose.yml ]; then
-            docker compose config -q
-            echo "docker-compose.yml sintácticamente correcto."
-          fi
-
+          docker compose config -q
+          echo "docker-compose.yml sintácticamente correcto."
