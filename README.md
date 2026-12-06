@@ -319,6 +319,14 @@ Se definen en `.env` (plantilla: `.env.example`) y se pasan a los contenedores c
 | `AGENT_DATABASE_URL` | Base de datos de auditoría de ejecuciones del agente |
 | `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web |
 
+### Ejemplo de uso del agente (`POST /agent/chat`)
+
+```bash
+curl -X POST http://localhost:8091/agent/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x", "history": []}'
+```
+
 ---
 
 ## 9. Presentación Ejecutiva y Diapositivas

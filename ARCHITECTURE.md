@@ -57,6 +57,17 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 * **Puertos** (`apps/agent/ports.py`): `LLMClient.complete`, `ToolRunner.run`, `RunRecorder.record` y `AgentService.handle`, con dobles de prueba en `tests/agent/fakes.py`.
 * **Contrato de datos:** `ml/scripts/data_schema.py` (columnas, etiquetas, orígenes y particiones).
 
+### Flujo y Patrones del Agente (`apps/agent/`)
+
+`RouterAgentService` (`apps/agent/service.py`) implementa `AgentService` combinando **Router + Especialistas**, **Tool Use** y **Prompt Chaining** (`apps/agent/router.py`, `apps/agent/chain.py`, `apps/agent/prompts/`):
+
+1. **Clasificación de intención (`IntentRouter`):** invoca al LLM en modo JSON (`json_mode=True`) con hasta un reintento ante JSON inválido; si persiste el error, enruta a `fallback`.
+2. **Despacho por ruta:**
+   - `analyze`: extrae el texto del SMS (si está vacío, degrada a `missing_info`), invoca `ToolRunner.run("classify_message", ...)` y, si tiene éxito, encadena al especialista de análisis delimitando el SMS en `<sms_data>...</sms_data>` como dato no confiable (el veredicto del clasificador nunca se sobreescribe). Si la herramienta falla o expira, devuelve `tool_error` con respuesta fija y sin segunda llamada al LLM.
+   - `question`: responde mediante el especialista de preguntas sin invocar herramientas.
+   - `missing_info` / `out_of_scope` / `fallback`: devuelven respuestas acotadas sin invocar herramientas.
+3. **Historial y trazabilidad:** acota el historial a `MAX_HISTORY_TURNS = 6` turnos (mapeando `agent` -> `assistant`) y registra cada ejecución en `RunRecorder`.
+
 ### Especificación de los 3 Paquetes
 
 1. **`apps/web/` (Paquete Frontend):**
