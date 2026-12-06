@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ml.scripts.sources import normalize_source_dataframe
+from ml.scripts.sources._common import normalize_source_dataframe
 
 NAME = "tanaos"
 ORIGIN = "synthetic"

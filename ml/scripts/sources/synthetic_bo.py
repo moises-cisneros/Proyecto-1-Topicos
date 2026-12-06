@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 from ml.scripts.generate_synthetic import DEFAULT_RANDOM_STATE, generate_synthetic_dataset
-from ml.scripts.sources import normalize_source_dataframe
+from ml.scripts.sources._common import normalize_source_dataframe
 
 NAME = "synthetic_bo"
 ORIGIN = "synthetic"

@@ -35,10 +35,11 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
 * **Protocolo de Preparación y Limpieza:**
   1. **Extracción Lingüística:** Se filtró el corpus multilingüe extrayendo exclusivamente la columna `text_es` como campo de texto objetivo (`text`) y la etiqueta binaria normalizada (`label`: `ham` / `spam`).
   2. **Auditoría de Integridad:** Se verificó la ausencia total de celdas nulas o registros vacíos, normalizando espacios en blanco periféricos y almacenando el archivo crudo en `data/raw/sms_spanish.csv`.
-  3. **Partición Estratificada Fija (80/20):** Mediante el script determinista `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada con semilla pseudoaleatoria fija (`random_state=42`) para garantizar la preservación exacta de las proporciones en ambas particiones:
-     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.457 registros (3.861 ham [86.63%], 596 spam [13.37%]).
-     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 registros (966 ham [86.64%], 149 spam [13.36%]).
-  4. **Aislamiento Estricto (No Data Leakage):** El conjunto de prueba `test.csv` quedó estrictamente congelado y jamás fue consultado para sintonizar hiperparámetros, extraer frecuencias o calcular estadísticas TF-IDF, utilizándose exclusivamente para el benchmarking final.
+  3. **Limpieza, Deduplicación y Esquema Estándar (HU-12):** El pipeline `ml/scripts/prepare_data.py` (`pnpm data:prepare`) descubre adaptadores en `ml/scripts/sources/`, normaliza al esquema de 9 columnas de `ml/scripts/data_schema.py`, decodifica entidades HTML, mapea marcadores IMC25 (`TOKEN_URL`, `TOKEN_TEL`, `TOKEN_NUM`), descarta `<NAMED_ENTITY>`/`<LOCATION>`/`<NRP>`, y elimina duplicados exactos (5.572 -> 5.138) y cuasi-duplicados (5.101 únicos) con `group_key`.
+  4. **Partición Estratificada por Grupo (80/20):** Mediante `StratifiedGroupKFold` (`n_splits=5`, `random_state=42`) se garantiza cero fuga de grupos y se genera el inventario en `ml/data/MANIFEST.md`:
+     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.080 registros (3.573 ham [87.57%], 507 spam [12.43%]).
+     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.021 registros (894 ham [87.56%], 127 spam [12.44%]).
+  5. **Aislamiento Estricto (No Data Leakage):** El conjunto de prueba `test.csv` quedó estrictamente congelado y jamás fue consultado para sintonizar hiperparámetros, extraer frecuencias o calcular estadísticas TF-IDF, utilizándose exclusivamente para el benchmarking final.
 
 ### 2.2 Hallazgos del EDA y Justificación de Preprocesamiento
 
