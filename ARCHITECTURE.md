@@ -96,6 +96,18 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 - `detected_tokens`: `JSONB` (Lista de tokens clave encontrados como `TOKEN_URL`)
 - `user_feedback`: `VARCHAR(10) NULL` (Corrección manual: `true_positive`, `false_positive`)
 
+### Tabla: `agent_runs`
+
+- `run_id`: `VARCHAR(128) PRIMARY KEY` (Identificador único de la ejecución del agente)
+- `created_at`: `TIMESTAMP WITH TIME ZONE NOT NULL` (Marca de tiempo UTC de la ejecución)
+- `route`: `VARCHAR(32) NOT NULL` (`analyze`, `question`, `missing_info`, `out_of_scope`, `tool_error`, `fallback`)
+- `message_chars`: `INTEGER NOT NULL` (Longitud en caracteres del mensaje del usuario, sin almacenar texto completo si excede `MAX_MESSAGE_CHARS`)
+- `tool_calls`: `JSON NOT NULL` (Lista de invocaciones de herramientas con estado, argumentos saneados y latencia)
+- `verdict`: `JSON NULL` (Veredicto de clasificación devuelto por `classify_message`, si aplica)
+- `error`: `TEXT NULL` (Detalle de error saneado y recortado a 1000 caracteres, si lo hubo)
+- `model`: `VARCHAR(128) NOT NULL` (Identificador del modelo LLM utilizado)
+- `latency_ms`: `INTEGER NOT NULL` (Latencia total de la ejecución en milisegundos)
+
 ## 4. Invariantes de Seguridad y Rendimiento
 
 1. **Inferencia en Memoria:** La predicción y el pipeline NLP se ejecutan completamente en memoria RAM del proceso FastAPI (`<5 ms` por mensaje). La base de datos es para auditoría asíncrona y no bloquea el cálculo.
