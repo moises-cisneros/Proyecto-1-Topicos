@@ -1,0 +1,143 @@
+{
+  "generated_at": "2026-12-06T08:12:07.554758+00:00",
+  "mode": "inprocess",
+  "agent_url": "inprocess://agent.main:app",
+  "all_passed": true,
+  "cases": [
+    {
+      "id": "case_1_analyze_real_model",
+      "description": "Solicitud válida con el modelo real",
+      "expected_route": "analyze",
+      "input": {
+        "message": "Analiza este SMS: URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456",
+        "history": []
+      },
+      "route": "analyze",
+      "tools": [
+        {
+          "name": "classify_message",
+          "arguments": {
+            "message_to_analyze": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
+          },
+          "status": "ok",
+          "result": {
+            "label": "spam",
+            "spam_probability": 1.0,
+            "ham_probability": 0.0,
+            "risk_level": "CRÍTICO",
+            "detected_tokens": [
+              "TOKEN_URL",
+              "TOKEN_TEL"
+            ],
+            "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
+          },
+          "latency_ms": 116
+        }
+      ],
+      "output": {
+        "reply": "El clasificador evaluó el SMS como spam de riesgo alto.",
+        "verdict": {
+          "label": "spam",
+          "spam_probability": 1.0,
+          "ham_probability": 0.0,
+          "risk_level": "CRÍTICO",
+          "detected_tokens": [
+            "TOKEN_URL",
+            "TOKEN_TEL"
+          ],
+          "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
+        },
+        "run_id": "c61a41ec-1e3c-41e7-abbd-3b163e7e34da",
+        "model": "simulated-llm"
+      },
+      "latency_ms": 118,
+      "passed": true
+    },
+    {
+      "id": "case_2_question",
+      "description": "Solicitud con otra ruta (pregunta sobre smishing)",
+      "expected_route": "question",
+      "input": {
+        "message": "¿Qué es el smishing y cómo puedo identificarlo?",
+        "history": []
+      },
+      "route": "question",
+      "tools": [],
+      "output": {
+        "reply": "El smishing es una técnica de phishing que utiliza mensajes SMS fraudulentos.",
+        "verdict": null,
+        "run_id": "e572347e-079a-4d85-82ed-6d4a2aeec0ac",
+        "model": "simulated-llm"
+      },
+      "latency_ms": 0,
+      "passed": true
+    },
+    {
+      "id": "case_3_missing_info",
+      "description": "Solicitud incompleta sin texto SMS",
+      "expected_route": "missing_info",
+      "input": {
+        "message": "Revisa este mensaje por favor",
+        "history": []
+      },
+      "route": "missing_info",
+      "tools": [],
+      "output": {
+        "reply": "Por favor, pega el texto completo del mensaje SMS que quieres analizar para poder evaluarlo.",
+        "verdict": null,
+        "run_id": "241e7634-da03-4a7d-8779-85b2006b4092",
+        "model": "simulated-llm"
+      },
+      "latency_ms": 0,
+      "passed": true
+    },
+    {
+      "id": "case_4_out_of_scope",
+      "description": "Solicitud fuera de alcance",
+      "expected_route": "out_of_scope",
+      "input": {
+        "message": "¿Cuál es la capital de Francia?",
+        "history": []
+      },
+      "route": "out_of_scope",
+      "tools": [],
+      "output": {
+        "reply": "Solo puedo ayudarte a analizar mensajes SMS para detectar spam o smishing y a responder preguntas sobre seguridad en mensajería SMS.",
+        "verdict": null,
+        "run_id": "4af0532c-d40e-4d65-9947-b33708843074",
+        "model": "simulated-llm"
+      },
+      "latency_ms": 0,
+      "passed": true
+    },
+    {
+      "id": "case_5_predict_failure",
+      "description": "Fallo del servicio de predicción",
+      "expected_route": "tool_error",
+      "input": {
+        "message": "Analiza este SMS: Ganaste un premio en http://bit.ly/123",
+        "history": []
+      },
+      "route": "tool_error",
+      "tools": [
+        {
+          "name": "classify_message",
+          "arguments": {
+            "message_to_analyze": "Ganaste un premio en http://bit.ly/123"
+          },
+          "status": "error",
+          "result": null,
+          "latency_ms": 1
+        }
+      ],
+      "output": {
+        "reply": "No fue posible completar el análisis porque el servicio de clasificación no respondió correctamente. Inténtalo de nuevo más tarde.",
+        "verdict": null,
+        "run_id": "00ac98bd-b83c-45e5-92ff-b90ef7e87ad4",
+        "model": "simulated-llm"
+      },
+      "latency_ms": 0,
+      "passed": true
+    }
+  ]
+}
