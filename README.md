@@ -351,6 +351,17 @@ curl -X POST http://localhost:8091/agent/chat \
   -d '{"message": "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x", "history": []}'
 ```
 
+### Comparación de modelos LLM del agente
+
+La comparación reproducible entre Workers AI y Ollama sobre 20 solicitudes fijas se ejecuta con:
+
+```bash
+node scripts/run_python.cjs -m agent.bench.compare_models
+pytest -m real_llm tests/agent/test_agent_bench.py -v
+```
+
+Los resultados y la justificación del valor por defecto de `LLM_MODEL` se registran en [docs/evidence/llm_comparison.md](docs/evidence/llm_comparison.md).
+
 ### Reproducir la matriz de cinco pruebas del agente
 
 La matriz verifica las rutas `analyze` (con el modelo `.joblib` real), `question`, `missing_info`, `out_of_scope` y `tool_error` (servicio de predicción detenido) y guarda la evidencia en `docs/evidence/agent_matrix.json`:
