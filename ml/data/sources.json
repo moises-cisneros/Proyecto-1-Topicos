@@ -1,0 +1,13 @@
+{
+  "sources": {
+    "sms_spanish": {
+      "name": "sms_spanish",
+      "description": "Corpus base de SMS en español (UCI SMS Spam Collection traducido)",
+      "license": "CC BY 4.0 / UCI ML Repository",
+      "max_rows": null,
+      "origin": "real",
+      "country": "ES",
+      "enabled": true
+    }
+  }
+}
