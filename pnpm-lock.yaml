@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  packages/web:
+  apps/web:
     dependencies:
       axios:
         specifier: ^1.7.9

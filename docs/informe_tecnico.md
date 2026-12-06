@@ -31,9 +31,9 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
 * **Protocolo de Preparación y Limpieza:**
   1. **Extracción Lingüística:** Se filtró el corpus multilingüe extrayendo exclusivamente la columna `text_es` como campo de texto objetivo (`text`) y la etiqueta binaria normalizada (`label`: `ham` / `spam`).
   2. **Auditoría de Integridad:** Se verificó la ausencia total de celdas nulas o registros vacíos, normalizando espacios en blanco periféricos y almacenando el archivo crudo en `data/raw/sms_spanish.csv`.
-  3. **Partición Estratificada Fija (80/20):** Mediante el script determinista `scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada con semilla pseudoaleatoria fija (`random_state=42`) para garantizar la preservación exacta de las proporciones en ambas particiones:
-     * **Conjunto de Entrenamiento (`data/processed/train.csv`):** 4.457 registros (3.861 ham [86.63%], 596 spam [13.37%]).
-     * **Conjunto de Evaluación Holdout (`data/processed/test.csv`):** 1.115 registros (966 ham [86.64%], 149 spam [13.36%]).
+  3. **Partición Estratificada Fija (80/20):** Mediante el script determinista `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada con semilla pseudoaleatoria fija (`random_state=42`) para garantizar la preservación exacta de las proporciones en ambas particiones:
+     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.457 registros (3.861 ham [86.63%], 596 spam [13.37%]).
+     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 registros (966 ham [86.64%], 149 spam [13.36%]).
   4. **Aislamiento Estricto (No Data Leakage):** El conjunto de prueba `test.csv` quedó estrictamente congelado y jamás fue consultado para sintonizar hiperparámetros, extraer frecuencias o calcular estadísticas TF-IDF, utilizándose exclusivamente para el benchmarking final.
 
 ### 2.2 Hallazgos del EDA y Justificación de Preprocesamiento
@@ -83,7 +83,7 @@ Texto Crudo (SMS)
    * El pipeline implementa soporte modular nativo para ambas técnicas (`morphology="stemming" | "lemmatization"`):
      * **Snowball Stemming:** Reducción algorítmica de sufijos para español. Extremadamente veloz (< 0.1 ms/mensaje) y base del pipeline en producción.
      * **Lematización Canónica en Español:** Reducción flexiva de formas verbales y plurales al lema léxico de diccionario (`bloqueada` -> `bloquear`, `cuentas` -> `cuenta`), preservando intactos los tokens sintéticos.
-   * **Benchmarking comparativo:** En `notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas. Ambas alcanzan puntuaciones prácticamente idénticas (F1-Macro: 0.9709 con Stemming vs 0.9724 con Lematización; F1-Spam: 0.9495 vs 0.9521). Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
+   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas. Ambas alcanzan puntuaciones prácticamente idénticas (F1-Macro: 0.9709 con Stemming vs 0.9724 con Lematización; F1-Spam: 0.9495 vs 0.9521). Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
 5. **Vectorización TF-IDF Sublineal:**
    * `sublinear_tf=True`: Escala la frecuencia de términos mediante $1 + \log(\text{tf})$, evitando que la repetición artificial de una palabra distorsione el vector.
    * `ngram_range=(1, 2)`: Captura combinaciones bi-gramáticas críticas como *"cuenta bloqueada"*, *"premio exclusivo"* o *"transferencia autorizada"*.
@@ -181,7 +181,7 @@ docker compose logs -f
 # 1. Instalar dependencias de Python
 python -m venv .venv
 .venv/Scripts/activate
-pip install -r packages/api/requirements.txt pytest scikit-learn pandas joblib
+pip install -r apps/api/requirements.txt pytest scikit-learn pandas joblib
 
 # 2. Entrenar y serializar el modelo ganador
 python packages/pipeline/models/train.py
