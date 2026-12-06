@@ -68,10 +68,16 @@ def load_metrics_file(metrics_path: Optional[Path] = None) -> Optional[dict[str,
 
 
 def compute_risk_level(spam_probability: float) -> str:
-    """Calcula el nivel de riesgo semántico a partir de la probabilidad de spam."""
-    if spam_probability >= 0.70:
+    """Calcula el nivel de riesgo semántico a partir de la probabilidad de spam.
+
+    Umbrales calibrados sobre challenge_dev (HU-30):
+    - CRÍTICO: >= 0.75
+    - MEDIO:   >= 0.40
+    - BAJO:    < 0.40
+    """
+    if spam_probability >= 0.75:
         return "CRÍTICO"
-    if spam_probability >= 0.35:
+    if spam_probability >= 0.40:
         return "MEDIO"
     return "BAJO"
 
