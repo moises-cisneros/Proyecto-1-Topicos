@@ -201,3 +201,43 @@ def test_fallback_route_recorded_after_invalid_router_json():
     assert len(llm.calls) == 2
     assert len(recorder.runs) == 1
     assert recorder.runs[0].route == AgentRoute.FALLBACK
+
+
+def test_analyze_route_passes_message_to_analyze_argument_not_text():
+    class StrictKeyToolRunner(FakeToolRunner):
+        def run(self, name: str, arguments: dict, user_message: str):
+            self.calls.append((name, arguments, user_message))
+            if "message_to_analyze" not in arguments or "text" in arguments:
+                from agent.schemas import ToolCall
+
+                return ToolCall(
+                    name="classify_message",
+                    arguments=arguments,
+                    status="error",
+                    result=None,
+                    latency_ms=1,
+                )
+            return super().run(name, arguments, user_message)
+
+    sms = "Gana 5000 euros ya en http://bit.ly/x"
+    verdict = Verdict(
+        label="spam",
+        spam_probability=0.98,
+        ham_probability=0.02,
+        risk_level="CRÍTICO",
+        detected_tokens=["TOKEN_URL"],
+        text=sms,
+    )
+    llm = FakeLLMClient([
+        f'{{"route": "analyze", "sms_text": "{sms}"}}',
+        "El mensaje es spam de riesgo CRÍTICO.",
+    ])
+    tool_runner = StrictKeyToolRunner(verdict=verdict, status="ok")
+    recorder = InMemoryRunRecorder()
+    service = RouterAgentService(llm=llm, tool_runner=tool_runner, run_recorder=recorder, model="fake-llm")
+
+    response = service.handle(AgentChatRequest(message=f"Analiza: {sms}"))
+
+    assert response.route == AgentRoute.ANALYZE
+    assert response.verdict == verdict
+    assert tool_runner.calls[0][1] == {"message_to_analyze": sms}
