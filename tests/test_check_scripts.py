@@ -165,7 +165,7 @@ def test_check_docs_fails_on_nonexistent_backticked_path_with_file_and_line(tmp_
     combined = result.stdout + result.stderr
     assert result.returncode != 0
     assert "README.md" in combined
-    assert ":3" in combined or "linea 3" in combined.lower() or "line 3" in combined.lower()
+    assert ":4" in combined or "linea 4" in combined.lower() or "line 4" in combined.lower()
 
 
 def test_check_docs_fails_when_config_env_var_missing_in_env_example(tmp_path: Path) -> None:
