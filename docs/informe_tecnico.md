@@ -24,6 +24,10 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
 * **Repositorio Fuente:** [`dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset`](https://huggingface.co/datasets/dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset) alojado en Hugging Face.
 * **Origen Académico:** Derivado y traducido al español a partir del corpus canónico de referencia internacional *SMS Spam Collection Dataset*, compilado originalmente por Tiago A. Almeida y José María Gómez Hidalgo en el [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) (2012).
 * **Licencia:** Abierta para investigación académica y desarrollo tecnológico (CC BY 4.0 / Public Domain).
+* **Fuentes Complementarias en Español y Contexto Boliviano (`ml/data/sources.json`):**
+  * **IMC25 (`ml/scripts/sources/imc25.py`, `origin=real`, licencia `CC BY 4.0`):** Fraude SMS real en español, descargable y verificable de forma reproducible mediante `python -m ml.scripts.download_sources --source imc25` (tope `1500` filas).
+  * **Tanaos (`ml/scripts/sources/tanaos.py`, `origin=synthetic`, licencia `MIT`):** Muestra sintética de SMS en español, descargable mediante `python -m ml.scripts.download_sources --source tanaos` (tope `1000` filas).
+  * **Sintéticos Bolivianos/LATAM (`ml/scripts/sources/synthetic_bo.py`, `origin=synthetic`, licencia `MIT`):** Generador determinista propio (`ml/scripts/generate_synthetic.py`, `random_state=42`) con plantillas de bancos, billeteras móviles, envíos, premios, soporte y mensajes `ham` legítimos de contrapeso (tope `800` filas).
 * **Volumen Total:** 5.572 registros etiquetados en español sin valores nulos ni duplicados residuales.
 * **Distribución de Clases:**
   * **Comunicaciones Legítimas (`ham`):** 4.827 registros (86.63%)
@@ -31,10 +35,11 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
 * **Protocolo de Preparación y Limpieza:**
   1. **Extracción Lingüística:** Se filtró el corpus multilingüe extrayendo exclusivamente la columna `text_es` como campo de texto objetivo (`text`) y la etiqueta binaria normalizada (`label`: `ham` / `spam`).
   2. **Auditoría de Integridad:** Se verificó la ausencia total de celdas nulas o registros vacíos, normalizando espacios en blanco periféricos y almacenando el archivo crudo en `data/raw/sms_spanish.csv`.
-  3. **Partición Estratificada Fija (80/20):** Mediante el script determinista `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada con semilla pseudoaleatoria fija (`random_state=42`) para garantizar la preservación exacta de las proporciones en ambas particiones:
-     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.457 registros (3.861 ham [86.63%], 596 spam [13.37%]).
-     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 registros (966 ham [86.64%], 149 spam [13.36%]).
-  4. **Aislamiento Estricto (No Data Leakage):** El conjunto de prueba `test.csv` quedó estrictamente congelado y jamás fue consultado para sintonizar hiperparámetros, extraer frecuencias o calcular estadísticas TF-IDF, utilizándose exclusivamente para el benchmarking final.
+  3. **Limpieza, Deduplicación y Esquema Estándar (HU-12):** El pipeline `ml/scripts/prepare_data.py` (`pnpm data:prepare`) descubre adaptadores en `ml/scripts/sources/`, normaliza al esquema de 9 columnas de `ml/scripts/data_schema.py`, decodifica entidades HTML, mapea marcadores IMC25 (`TOKEN_URL`, `TOKEN_TEL`, `TOKEN_NUM`), descarta `<NAMED_ENTITY>`/`<LOCATION>`/`<NRP>`, y elimina duplicados exactos (5.572 -> 5.138) y cuasi-duplicados (5.101 únicos) con `group_key`.
+  4. **Partición Estratificada por Grupo (80/20):** Mediante `StratifiedGroupKFold` (`n_splits=5`, `random_state=42`) se garantiza cero fuga de grupos y se genera el inventario en `ml/data/MANIFEST.md`:
+     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.080 registros (3.573 ham [87.57%], 507 spam [12.43%]).
+     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.021 registros (894 ham [87.56%], 127 spam [12.44%]).
+  5. **Aislamiento Estricto (No Data Leakage):** El conjunto de prueba `test.csv` quedó estrictamente congelado y jamás fue consultado para sintonizar hiperparámetros, extraer frecuencias o calcular estadísticas TF-IDF, utilizándose exclusivamente para el benchmarking final.
 
 ### 2.2 Hallazgos del EDA y Justificación de Preprocesamiento
 

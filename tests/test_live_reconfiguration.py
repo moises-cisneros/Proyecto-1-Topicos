@@ -132,6 +132,15 @@ def test_retraining_speed_under_two_minutes(tmp_path):
     assert model_tmp.exists()
     assert metrics_tmp.exists()
 
+    # Validar esquema actualizado de metrics.json con CV real y sin métricas fijas
+    metrics_data = json.loads(metrics_tmp.read_text(encoding="utf-8"))
+    assert "cross_validation" in metrics_data
+    assert "training_config" in metrics_data
+    assert "fast_mode" not in metrics_data["hyperparameter_tuning"]["nb_cv_grid"]
+    assert "fast_mode" not in metrics_data["hyperparameter_tuning"]["lr_cv_grid"]
+    assert "mean" in metrics_data["cross_validation"]["metrics"]["f1_macro"]
+    assert "std" in metrics_data["cross_validation"]["metrics"]["f1_macro"]
+
     # Validar que el artefacto generado es cargable y operativo
     loaded_pipe = joblib.load(model_tmp)
     spam_sample = "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"

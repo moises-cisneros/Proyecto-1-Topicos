@@ -66,17 +66,22 @@ El sistema se entrena y valida sobre un corpus real y representativo de mensajer
 * **Repositorio y Enlace Oficial:** [`dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset`](https://huggingface.co/datasets/dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset) en la plataforma Hugging Face.
 * **Origen Académico:** Derivado y traducido al español a partir del referente internacional *SMS Spam Collection Dataset*, compilado por Tiago A. Almeida y José María Gómez Hidalgo en el [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/228/sms+spam+collection).
 * **Licencia:** Abierta para fines académicos y de investigación (Creative Commons Attribution 4.0 / Public Domain).
+* **Fuentes Adicionales en Español y Contexto Boliviano (`ml/data/sources.json`):**
+  * `imc25` (`origin=real`, `CC BY 4.0`): corpus de smishing real en español (`python -m ml.scripts.download_sources --source imc25`, tope `1500`).
+  * `tanaos` (`origin=synthetic`, `MIT`): muestra sintética de SMS en español (`python -m ml.scripts.download_sources --source tanaos`, tope `1000`).
+  * `synthetic_bo` (`origin=synthetic`, `MIT`): generador determinista boliviano/LATAM con `random_state=42` (`python -m ml.scripts.generate_synthetic --random-state 42`, tope `800`).
 * **Volumen Total:** 5.572 mensajes etiquetados en español sin valores nulos ni duplicados residuales.
   * **Comunicaciones Legítimas (`ham`):** 4.827 registros (86.63%)
   * **Comunicaciones Maliciosas (`spam`):** 745 registros (13.37%)
 
 ### Pasos de Preparación y Aislamiento de Datos
 
-1. **Extracción Lingüística:** Del corpus multilingüe se filtró la columna `text_es` como texto del mensaje (`text`) y la clasificación binaria (`label`: `ham` / `spam`), generando el archivo crudo `ml/data/raw/sms_spanish.csv`.
-2. **Partición Estratificada y Determinista (80/20):** Mediante el script automatizado `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada fijando la semilla aleatoria (`random_state=42`) para preservar la proporción de desbalance en ambas divisiones:
-   * **Entrenamiento (`ml/data/processed/train.csv`):** 4.457 muestras (3.861 `ham` [86.63%], 596 `spam` [13.37%]).
-   * **Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 muestras (966 `ham` [86.64%], 149 `spam` [13.36%]).
-3. **Prevención de Fuga de Datos (*No Data Leakage*):** El conjunto de prueba `test.csv` permanece estrictamente congelado y aislado: ningún paso de normalización, extracción de vocabulario TF-IDF o sintonía de hiperparámetros tiene visibilidad sobre él, utilizándose únicamente para la evaluación final en frío.
+1. **Extracción y Descubrimiento de Fuentes:** Del corpus multilingüe se filtró la columna `text_es` (`ml/data/raw/sms_spanish.csv`). El script `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`) descubre automáticamente los adaptadores en `ml/scripts/sources/` (registrados en `ml/data/sources.json`) y normaliza todo al esquema estándar de 9 columnas (`ml/scripts/data_schema.py`).
+2. **Limpieza y Deduplicación (`data_cleaning.py` y `data_dedup.py`):** Se decodifican entidades HTML, se mapean marcadores IMC25 (`<URL>`->`TOKEN_URL`, `<PHONE_NUMBER>`->`TOKEN_TEL`, `<DATE_TIME>`/numéricos->`TOKEN_NUM`), se descartan entidades de ruido (`<NAMED_ENTITY>`, `<LOCATION>`, `<NRP>`) y se eliminan duplicados exactos (5.572 -> 5.138) y cuasi-duplicados (5.101 únicos) asignando `group_key`.
+3. **Partición Estratificada por Grupo y Determinista (80/20):** Mediante `StratifiedGroupKFold` (`n_splits=5`, `random_state=42`) se genera una partición sin fuga de grupos y se actualiza `ml/data/MANIFEST.md`:
+   * **Entrenamiento (`ml/data/processed/train.csv`):** 4.080 muestras (3.573 `ham` [87.57%], 507 `spam` [12.43%]).
+   * **Evaluación Holdout (`ml/data/processed/test.csv`):** 1.021 muestras (894 `ham` [87.56%], 127 `spam` [12.44%]).
+4. **Prevención de Fuga de Datos (*No Data Leakage*):** El conjunto de prueba `test.csv` permanece estrictamente congelado y aislado: ningún paso de normalización, extracción de vocabulario TF-IDF o sintonía de hiperparámetros tiene visibilidad sobre él, utilizándose únicamente para la evaluación final en frío.
 
 ---
 
@@ -297,8 +302,9 @@ pnpm data:prepare
 
 # 5. Reentrenar el modelo de Machine Learning
 pnpm ml:train        # Entrenamiento completo con 5-Fold Stratified CV
-pnpm ml:train:fast   # Reentrenamiento rápido (< 50 segundos) para ensayos de sensibilidad
+pnpm ml:train:fast   # Reentrenamiento rápido con CV real sobre hiperparámetros base (sin grid search)
 pnpm ml:train:lemmatize # Ensayo con lematización canónica en español
+python packages/pipeline/models/train.py --class-weight balanced --threshold 0.35 # Opciones de desbalance y umbral
 
 # 6. Generar diapositivas corporativas de presentación (.pptx y .md)
 pnpm slides:generate
