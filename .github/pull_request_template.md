@@ -19,9 +19,10 @@
 
 * [ ] **Conventional Commits:** Todos los commits siguen el estándar `tipo(alcance): descripción`.
 * [ ] **Trazabilidad:** Sin atribuciones de IA ni firmas artificiales en mensajes ni comentarios.
-* [ ] **Pruebas:** Pruebas unitarias o de integración pasando localmente con `pytest`.
+* [ ] **Contratos y nombres sincronizados:** `scripts/contract_map.py`, snapshots OpenAPI y tipos web al día.
+* [ ] **Documentos actualizados:** `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `CONTRIBUTING.md` y `.env.example` consistentes.
+* [ ] **Pruebas unitarias y de integración agregadas:** Suite pasando localmente (`pytest -m "not real_llm"` y `pnpm --filter sms-sentinel-web test`).
 * [ ] **Determinismo:** Semillas aleatorias fijadas (`random_state=42`) en componentes estocásticos.
-* [ ] **Documentación:** Docstrings, tipos y `README` actualizados si aplica.
 * [ ] **Registro en CONTRIBUCIONES.md:** Tabla de contribución actualizada con el hash y motivo.
 
 ---

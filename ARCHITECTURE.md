@@ -78,8 +78,12 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 
 2. **`apps/api/` (Paquete Microservicio REST API):**
    - Servicio asíncrono FastAPI con ciclo de vida `lifespan` que mantiene el modelo serializado en memoria para inferencia en `< 5 ms`.
-   - Endpoints `/predict`, `/predict/batch/csv`, `/nlp/debug`, `/metrics`, `/health` y `/history`.
-   - Persistencia inmutable transaccional en PostgreSQL (puerto 5439) con degradación elegante.
+   - Estructura modular por responsabilidad:
+     - `main.py`: creación de la app FastAPI, CORS, `lifespan` y registro de routers.
+     - `config.py`: rutas de artefactos, variables de entorno y resolución de rutas (`resolve_path`).
+     - `services/inference.py`: carga de modelo/métricas, `run_single_inference`, `compute_risk_level` y `extract_detected_tokens`.
+     - `routers/`: endpoints separados en `health.py` (`/`, `/health`), `predict.py` (`/predict`, `/predict/batch`, `/predict/batch/csv`), `nlp.py` (`/nlp/debug`), `history.py` (`/history`) y `metrics.py` (`/metrics`).
+     - `schemas.py`, `database.py` y `models_db.py`: contratos Pydantic v2 y persistencia transaccional en PostgreSQL (puerto 5439) con degradación elegante.
 
 3. **`packages/pipeline/` (Paquete NLP & ML Engine):**
    - **`pipeline.nlp`**: Normalización con tokens sintéticos (`TOKEN_URL`, `TOKEN_TEL`, `TOKEN_NUM`), tokenización boundary-safe, stopwords con whitelist contextual y motor morfológico dual (Snowball Stemming y Lematización canónica en español).
