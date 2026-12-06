@@ -72,11 +72,12 @@ El sistema se entrena y valida sobre un corpus real y representativo de mensajer
 
 ### Pasos de Preparación y Aislamiento de Datos
 
-1. **Extracción Lingüística:** Del corpus multilingüe se filtró la columna `text_es` como texto del mensaje (`text`) y la clasificación binaria (`label`: `ham` / `spam`), generando el archivo crudo `ml/data/raw/sms_spanish.csv`.
-2. **Partición Estratificada y Determinista (80/20):** Mediante el script automatizado `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`), se aplicó una partición estratificada fijando la semilla aleatoria (`random_state=42`) para preservar la proporción de desbalance en ambas divisiones:
-   * **Entrenamiento (`ml/data/processed/train.csv`):** 4.457 muestras (3.861 `ham` [86.63%], 596 `spam` [13.37%]).
-   * **Evaluación Holdout (`ml/data/processed/test.csv`):** 1.115 muestras (966 `ham` [86.64%], 149 `spam` [13.36%]).
-3. **Prevención de Fuga de Datos (*No Data Leakage*):** El conjunto de prueba `test.csv` permanece estrictamente congelado y aislado: ningún paso de normalización, extracción de vocabulario TF-IDF o sintonía de hiperparámetros tiene visibilidad sobre él, utilizándose únicamente para la evaluación final en frío.
+1. **Extracción y Descubrimiento de Fuentes:** Del corpus multilingüe se filtró la columna `text_es` (`ml/data/raw/sms_spanish.csv`). El script `ml/scripts/prepare_data.py` (ejecutable vía `pnpm data:prepare`) descubre automáticamente los adaptadores en `ml/scripts/sources/` (registrados en `ml/data/sources.json`) y normaliza todo al esquema estándar de 9 columnas (`ml/scripts/data_schema.py`).
+2. **Limpieza y Deduplicación (`data_cleaning.py` y `data_dedup.py`):** Se decodifican entidades HTML, se mapean marcadores IMC25 (`<URL>`->`TOKEN_URL`, `<PHONE_NUMBER>`->`TOKEN_TEL`, `<DATE_TIME>`/numéricos->`TOKEN_NUM`), se descartan entidades de ruido (`<NAMED_ENTITY>`, `<LOCATION>`, `<NRP>`) y se eliminan duplicados exactos (5.572 -> 5.138) y cuasi-duplicados (5.101 únicos) asignando `group_key`.
+3. **Partición Estratificada por Grupo y Determinista (80/20):** Mediante `StratifiedGroupKFold` (`n_splits=5`, `random_state=42`) se genera una partición sin fuga de grupos y se actualiza `ml/data/MANIFEST.md`:
+   * **Entrenamiento (`ml/data/processed/train.csv`):** 4.080 muestras (3.573 `ham` [87.57%], 507 `spam` [12.43%]).
+   * **Evaluación Holdout (`ml/data/processed/test.csv`):** 1.021 muestras (894 `ham` [87.56%], 127 `spam` [12.44%]).
+4. **Prevención de Fuga de Datos (*No Data Leakage*):** El conjunto de prueba `test.csv` permanece estrictamente congelado y aislado: ningún paso de normalización, extracción de vocabulario TF-IDF o sintonía de hiperparámetros tiene visibilidad sobre él, utilizándose únicamente para la evaluación final en frío.
 
 ---
 
