@@ -33,6 +33,7 @@ for _p in [str(_PROJECT_ROOT), str(_PACKAGES_ROOT)]:
         sys.path.insert(0, _p)
 
 from pipeline.models.evaluate import (
+    cross_validate_model,
     evaluate_model,
     format_metrics_table,
     perform_qualitative_error_analysis,
@@ -71,52 +72,75 @@ def tune_hyperparameters(
     cv_folds: int = 5,
     random_state: int = 42,
     morphology: str = "stemming",
+    nb_alphas: Optional[list[float]] = None,
+    lr_c_values: Optional[list[float]] = None,
 ) -> dict[str, Any]:
-    """Ejecuta 5-Fold Stratified Cross Validation para optimizar Naive Bayes y Logistic Regression."""
-    skf = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=random_state)
-    print(f"[*] Ejecutando Stratified {cv_folds}-Fold CV sobre {len(X_train)} muestras con morfología '{morphology}'...")
+    """Ejecuta Stratified Cross Validation para optimizar Naive Bayes y Logistic Regression."""
+    min_class_count = int(y_train.value_counts().min())
+    effective_folds = min(cv_folds, min_class_count)
+    if effective_folds < 2:
+        raise ValueError(
+            f"Se requieren al menos 2 muestras por clase para CV (mínimo observado: {min_class_count})."
+        )
 
-    # 1. Optimizar MultinomialNB: alpha in [0.01, 0.1, 0.5, 1.0, 2.0]
-    nb_alphas = [0.01, 0.1, 0.5, 1.0, 2.0]
-    best_nb_alpha = 0.1
+    skf = StratifiedKFold(n_splits=effective_folds, shuffle=True, random_state=random_state)
+    print(f"[*] Ejecutando Stratified {effective_folds}-Fold CV sobre {len(X_train)} muestras con morfología '{morphology}'...")
+
+    # 1. Optimizar MultinomialNB
+    nb_grid_values = nb_alphas if nb_alphas is not None else [0.01, 0.1, 0.5, 1.0, 2.0]
+    best_nb_alpha = nb_grid_values[0]
     best_nb_f1 = -1.0
-    nb_results = {}
+    best_nb_f1_std = 0.0
+    nb_results: dict[str, float] = {}
+    nb_std_results: dict[str, float] = {}
 
-    for alpha in nb_alphas:
+    for alpha in nb_grid_values:
         pipe = build_sms_pipeline(classifier_type="multinomial_nb", alpha=alpha, morphology=morphology)
         scores = cross_val_score(pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1)
         mean_score = float(np.mean(scores))
+        std_score = float(np.std(scores, ddof=0))
         nb_results[str(alpha)] = round(mean_score, 4)
+        nb_std_results[str(alpha)] = round(std_score, 4)
         if mean_score > best_nb_f1:
             best_nb_f1 = mean_score
+            best_nb_f1_std = std_score
             best_nb_alpha = alpha
 
-    print(f"    [+] MultinomialNB óptimo: alpha={best_nb_alpha} (F1-Macro CV: {best_nb_f1:.4f})")
+    print(f"    [+] MultinomialNB óptimo: alpha={best_nb_alpha} (F1-Macro CV: {best_nb_f1:.4f} ± {best_nb_f1_std:.4f})")
 
-    # 2. Optimizar LogisticRegression: C in [0.01, 0.1, 1.0, 10.0, 50.0]
-    lr_c_values = [0.01, 0.1, 1.0, 10.0, 50.0]
-    best_lr_c = 10.0
+    # 2. Optimizar LogisticRegression
+    lr_grid_values = lr_c_values if lr_c_values is not None else [0.01, 0.1, 1.0, 10.0, 50.0]
+    best_lr_c = lr_grid_values[0]
     best_lr_f1 = -1.0
-    lr_results = {}
+    best_lr_f1_std = 0.0
+    lr_results: dict[str, float] = {}
+    lr_std_results: dict[str, float] = {}
 
-    for c_val in lr_c_values:
+    for c_val in lr_grid_values:
         pipe = build_sms_pipeline(classifier_type="logistic_regression", C=c_val, random_state=random_state, morphology=morphology)
         scores = cross_val_score(pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1)
         mean_score = float(np.mean(scores))
+        std_score = float(np.std(scores, ddof=0))
         lr_results[str(c_val)] = round(mean_score, 4)
+        lr_std_results[str(c_val)] = round(std_score, 4)
         if mean_score > best_lr_f1:
             best_lr_f1 = mean_score
+            best_lr_f1_std = std_score
             best_lr_c = c_val
 
-    print(f"    [+] LogisticRegression óptimo: C={best_lr_c} (F1-Macro CV: {best_lr_f1:.4f})")
+    print(f"    [+] LogisticRegression óptimo: C={best_lr_c} (F1-Macro CV: {best_lr_f1:.4f} ± {best_lr_f1_std:.4f})")
 
     return {
         "best_nb_alpha": best_nb_alpha,
-        "best_nb_f1": best_nb_f1,
+        "best_nb_f1": round(best_nb_f1, 4),
+        "best_nb_f1_std": round(best_nb_f1_std, 4),
         "nb_cv_grid": nb_results,
+        "nb_cv_std": nb_std_results,
         "best_lr_c": best_lr_c,
-        "best_lr_f1": best_lr_f1,
+        "best_lr_f1": round(best_lr_f1, 4),
+        "best_lr_f1_std": round(best_lr_f1_std, 4),
         "lr_cv_grid": lr_results,
+        "lr_cv_std": lr_std_results,
     }
 
 
@@ -145,17 +169,18 @@ def train_and_evaluate(
     print(f"    Distribución Train: ham={sum(y_train == 'ham')}, spam={sum(y_train == 'spam')}")
     print(f"    Distribución Test:  ham={sum(y_test == 'ham')}, spam={sum(y_test == 'spam')}")
 
-    # 2. Sintonía de hiperparámetros (o modo rápido para ensayos de reconfiguración)
+    # 2. Sintonía de hiperparámetros (en modo rápido evalúa CV real sobre hiperparámetros base sin grid completo)
     if skip_tuning:
-        print("[*] Modo Rápido / Sensibilidad activado: utilizando hiperparámetros óptimos validados (alpha=0.1, C=50.0).")
-        tuning = {
-            "best_nb_alpha": 0.1,
-            "best_nb_f1": 0.9614,
-            "nb_cv_grid": {"fast_mode": True},
-            "best_lr_c": 50.0,
-            "best_lr_f1": 0.9634,
-            "lr_cv_grid": {"fast_mode": True},
-        }
+        print("[*] Modo Rápido activado: ejecutando CV estratificada real sobre hiperparámetros base (alpha=0.1, C=50.0).")
+        tuning = tune_hyperparameters(
+            X_train,
+            y_train,
+            cv_folds=cv_folds,
+            random_state=random_state,
+            morphology=morphology,
+            nb_alphas=[0.1],
+            lr_c_values=[50.0],
+        )
     else:
         tuning = tune_hyperparameters(X_train, y_train, cv_folds=cv_folds, random_state=random_state, morphology=morphology)
     best_alpha = tuning["best_nb_alpha"]
@@ -208,6 +233,16 @@ def train_and_evaluate(
     print(f"\n[+] Modelo Ganador Seleccionado: {winner_name}")
     print(f"    F1-Macro: {winner_eval['aggregate_metrics']['f1_macro']} | Precisión Spam: {winner_eval['class_metrics']['spam']['precision']}")
 
+    # 5b. Validación cruzada estratificada completa del modelo entregado
+    cv_results = cross_validate_model(
+        winner_pipeline,
+        X_train,
+        y_train,
+        cv_folds=cv_folds,
+        random_state=random_state,
+        model_name=winner_name,
+    )
+
     # 6. Diagnóstico cualitativo de errores
     error_analysis = perform_qualitative_error_analysis(winner_pipeline, X_test, y_test, max_samples=5)
     print(f"\n[*] Análisis Cualitativo de Errores ({winner_name}):")
@@ -241,6 +276,7 @@ def train_and_evaluate(
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "winner_model": winner_name,
         "hyperparameter_tuning": tuning,
+        "cross_validation": cv_results,
         "benchmark_summary": eval_results,
         "winner_metrics": winner_eval,
         "qualitative_error_analysis": error_analysis,
