@@ -4,19 +4,26 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Regla arquitectónica inmutable de DESIGN.md: CERO animaciones ni transiciones */
-*,
-*::before,
-*::after {
-  transition: none !important;
-  animation: none !important;
+/* DESIGN.md 4.1: con prefers-reduced-motion se elimina toda transicion y animacion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+*:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 body {
   font-family: var(--font-sans);
   margin: 0;
   padding: 0;
-  background-color: var(--surface-canvas);
+  background-color: var(--canvas);
   color: var(--text-primary);
 }
 
