@@ -14,7 +14,6 @@ Cumple con:
 import argparse
 import json
 import os
-import sys
 import time
 from pathlib import Path
 from typing import Any, Optional
@@ -24,13 +23,9 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import StratifiedKFold, cross_val_score
 
-# Asegurar path para imports locales y localización de la raíz del proyecto
+# Localización de la raíz del proyecto
 _CURRENT_FILE = Path(__file__).resolve()
 _PROJECT_ROOT = next((p for p in _CURRENT_FILE.parents if (p / "package.json").exists() or (p / ".git").exists()), _CURRENT_FILE.parent.parent.parent.parent)
-_PACKAGES_ROOT = _PROJECT_ROOT / "packages"
-for _p in [str(_PROJECT_ROOT), str(_PACKAGES_ROOT)]:
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 from pipeline.models.evaluate import (
     evaluate_model,
