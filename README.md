@@ -306,8 +306,10 @@ uvicorn agent.main:app --app-dir apps --host 0.0.0.0 --port 8091
 # 4. Preparar particiones estratificadas desde el dataset crudo
 pnpm data:prepare
 
-# 5. Reentrenar el modelo de Machine Learning
+# 5. Reentrenar el modelo de Machine Learning y validar sobre el desafío
 pnpm ml:train        # Entrenamiento completo con 5-Fold Stratified CV
+node scripts/run_python.cjs packages/pipeline/models/train.py --threshold 0.4 # Entrenamiento con umbral calibrado (HU-30)
+node scripts/run_python.cjs ml/scripts/evaluate_challenge.py --split dev --threshold 0.4 # Evaluar sobre challenge_dev
 pnpm ml:train:fast   # Reentrenamiento rápido con CV real sobre hiperparámetros base (sin grid search)
 pnpm ml:train:lemmatize # Ensayo con lematización canónica en español
 python packages/pipeline/models/train.py --class-weight balanced --threshold 0.35 # Opciones de desbalance y umbral
@@ -350,6 +352,33 @@ Se definen en `.env` (plantilla: `.env.example`) y se pasan a los contenedores c
 curl -X POST http://localhost:8091/agent/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x", "history": []}'
+```
+
+### Comparación de modelos LLM del agente
+
+La comparación reproducible entre Workers AI y Ollama sobre 20 solicitudes fijas se ejecuta con:
+
+```bash
+node scripts/run_python.cjs -m agent.bench.compare_models
+pytest -m real_llm tests/agent/test_agent_bench.py -v
+```
+
+Los resultados y la justificación del valor por defecto de `LLM_MODEL` se registran en [docs/evidence/llm_comparison.md](docs/evidence/llm_comparison.md).
+
+### Reproducir la matriz de cinco pruebas del agente
+
+La matriz verifica las rutas `analyze` (con el modelo `.joblib` real), `question`, `missing_info`, `out_of_scope` y `tool_error` (servicio de predicción detenido) y guarda la evidencia en `docs/evidence/agent_matrix.json`:
+
+```bash
+# Corrida automatizada en memoria (LLM simulado + API/.joblib/SQLite reales)
+pytest tests/agent/test_agent_matrix.py -m "not real_llm"
+python scripts/run_agent_matrix.py --mode inprocess
+
+# Corrida manual contra servicios y LLM reales (puerto 8091)
+python scripts/run_agent_matrix.py --mode live --agent-url http://localhost:8091 \
+  --stop-predict-cmd "docker compose stop api" \
+  --start-predict-cmd "docker compose start api"
+pytest tests/agent/test_agent_matrix.py -m real_llm
 ```
 
 ---

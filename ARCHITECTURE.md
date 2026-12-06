@@ -81,6 +81,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
    - `question`: responde mediante el especialista de preguntas sin invocar herramientas.
    - `missing_info` / `out_of_scope` / `fallback`: devuelven respuestas acotadas sin invocar herramientas.
 3. **Historial y trazabilidad:** acota el historial a `MAX_HISTORY_TURNS = 6` turnos (mapeando `agent` -> `assistant`) y registra cada ejecución en `RunRecorder`.
+4. **Composición (`apps/agent/composition.py`):** `build_default_app()` y `build_default_service()` ensamblan `RouterAgentService` con `OpenAILLMClient`, `ClassifyToolRunner` y `DbRunRecorder` a partir de `AgentConfig.from_env()` y `AGENT_DATABASE_URL`, y `apps/agent/main.py` expone la aplicación resultante al arrancar.
 
 ### Especificación de los 3 Paquetes
 
