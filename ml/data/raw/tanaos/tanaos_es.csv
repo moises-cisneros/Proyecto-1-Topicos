@@ -1,0 +1,17 @@
+id,text,label,category,country
+tanaos_001,"URGENTE: Tu cuenta de streaming fue suspendida por fallo en el cobro. Actualiza tu tarjeta en https://soporte-pagos-tv.net",spam,smishing_account,LATAM
+tanaos_002,"Felicidades! Ganaste un bono de 1000 dolares en efectivo. Reclama ahora en https://premios-latam-vip.com/canje",spam,scam_prize,LATAM
+tanaos_003,"Aviso bancario: Transferencia programada por 890 USD. Si no fuiste tu cancela en https://banca-alerta-segura.org",spam,smishing_bank,LATAM
+tanaos_004,"Paqueteria Express: Falta confirmar tu codigo postal para liberar tu envio en https://envios-express-track.info",spam,smishing_delivery,LATAM
+tanaos_005,"Soporte Tecnico: Detectamos virus en tu linea movil. Descarga el parche oficial en https://limpieza-movil-app.net",spam,smishing_support,LATAM
+tanaos_006,"Oferta exclusiva de prestamo preaprobado sin requisitos hasta 5000 USD. Solicita ya en https://credito-rapido-hoy.com",spam,scam_loan,LATAM
+tanaos_007,"Tu billetera digital tiene un reembolso retenido. Ingresa tu PIN para acreditarlo en https://billetera-reembolso.org",spam,smishing_wallet,LATAM
+tanaos_008,"Confirmacion de turno: Te esperamos el miercoles a las 16:00 en el taller mecanico para la revision.",ham,notification,LATAM
+tanaos_009,"Hola Luis, me pasas el enlace de la presentacion de quimica cuando tengas un momento? Gracias.",ham,personal,LATAM
+tanaos_010,"Tu codigo de seguridad para confirmar la compra es 394810. No compartas este numero con terceros.",ham,security_2fa,LATAM
+tanaos_011,"Estimado cliente, le recordamos que su factura de energia electrica vence el dia 20 del mes en curso.",ham,billing,LATAM
+tanaos_012,"El tecnico de internet pasara por su domicilio hoy entre 15:00 y 17:00 segun lo coordinado.",ham,logistics,LATAM
+tanaos_013,"Ya compre las entradas para el cine de las 20:30, nos vemos en la entrada media hora antes.",ham,personal,LATAM
+tanaos_014,"Su transferencia por 120 Bs fue procesada exitosamente hacia la cuenta terminada en 4412.",ham,banking_info,LATAM
+tanaos_015,"Buen dia equipo, la reunion semanal se mueve para las 11:00 en la sala B.",ham,personal,LATAM
+tanaos_016,"Premio especial: Fuiste elegido para recibir una tarjeta regalo. Valida tus datos en https://tarjeta-regalo-hoy.net",spam,scam_prize,LATAM

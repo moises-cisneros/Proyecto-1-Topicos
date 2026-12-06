@@ -1,0 +1,17 @@
+id,text,label,category,country
+imc25_001,"BBVA: Se detecto un acceso inusual desde otro dispositivo. Verifica tu cuenta en https://bbva-seguridad-es.com/acceso",spam,smishing_bank,ES
+imc25_002,"Correos: Tu paquete esta retenido en aduanas por tasa pendiente de 2.90 EUR. Paga aqui: https://correos-pago-es.net/envio",spam,smishing_delivery,ES
+imc25_003,"AEAT: Tienes una devolucion fiscal pendiente de 412.50 EUR. Solicitala antes de 48h en https://agencia-devolucion.org",spam,smishing_gov,ES
+imc25_004,"Santander: Hemos bloqueado tu tarjeta por seguridad. Reactivala ingresando en https://santander-verificacion.info",spam,smishing_bank,ES
+imc25_005,"DGT: Tienes una multa pendiente por exceso de velocidad. Consulta e impugna en https://dgt-multas-pago.com",spam,smishing_gov,ES
+imc25_006,"Bizum: Has recibido un pago de 150 EUR que requiere confirmacion manual en https://bizum-confirma.net/cobro",spam,smishing_wallet,ES
+imc25_007,"CaixaBank: Tu clave de acceso caduca hoy. Actualizala de inmediato en https://caixabank-soporte.org/clave",spam,smishing_bank,ES
+imc25_008,"SEUR: No pudimos entregar tu pedido por direccion incompleta. Confirma tus datos en https://seur-reparto.info",spam,smishing_delivery,ES
+imc25_009,"Hola Marta, te confirmo que el viernes a las 18:00 nos reunimos en la oficina central para revisar el contrato.",ham,personal,ES
+imc25_010,"Recordatorio: su cita medica con el Dr. Alvarez queda confirmada para el martes 14 a las 09:30 en planta 2.",ham,notification,ES
+imc25_011,"Tu pedido #48291 ha salido de nuestro almacen y llegara manana entre las 10:00 y las 14:00 horas.",ham,logistics,ES
+imc25_012,"Codigo de verificacion: 618492. Introducelo en la aplicacion para completar tu inicio de sesion.",ham,security_2fa,ES
+imc25_013,"Gracias por tu compra en Farmacia Central. Tu factura electronica esta disponible en tu area de cliente habitual.",ham,notification,ES
+imc25_014,"Papa, ya llegue a casa bien. Manana te llamo por la tarde cuando salga de clases.",ham,personal,ES
+imc25_015,"Tu suscripcion mensual de fibra se ha renovado correctamente por 35.00 EUR sin incidencias.",ham,billing,ES
+imc25_016,"Movistar: Has ganado un telefono nuevo en nuestro sorteo anual. Reclama tu premio en https://movistar-premios.net",spam,scam_prize,ES
