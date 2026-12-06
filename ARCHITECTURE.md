@@ -49,8 +49,8 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 | `POST /nlp/debug` | `debug_nlp_pipeline` | `NLPDebugResponse` | `debugNLP` | implemented |
 | `GET /history` | `get_history` | `HistoryResponse` | `getHistory` | implemented |
 | `GET /metrics` | `get_metrics` | `MetricsResponse` | `getMetrics` | implemented |
-| `POST /agent/chat` (agente) | `agent_chat` | `AgentChatResponse` | `sendAgentMessage` | declared |
-| `GET /health` (agente) | `agent_health` | `AgentHealthResponse` | (no se consume en la web) | declared |
+| `POST /agent/chat` (agente) | `agent_chat` | `AgentChatResponse` | `sendAgentMessage` | implemented |
+| `GET /health` (agente) | `agent_health` | `AgentHealthResponse` | (no se consume en la web) | implemented |
 
 * **Esquemas del agente:** `apps/agent/schemas.py` y `apps/web/src/services/agentTypes.ts` (`AgentRoute`: `analyze`, `question`, `missing_info`, `out_of_scope`, `tool_error`, `fallback`).
 * **Límites:** `MAX_MESSAGE_CHARS = 1000`, `MAX_HISTORY_TURNS = 6`, `MAX_TOOL_CALLS = 2`, `TOOL_TIMEOUT_S = 5`, `LLM_TIMEOUT_S = 20` (`apps/agent/limits.py`; la web usa `AGENT_MAX_CHARS` y `AGENT_MAX_HISTORY`).
@@ -68,6 +68,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
    - `question`: responde mediante el especialista de preguntas sin invocar herramientas.
    - `missing_info` / `out_of_scope` / `fallback`: devuelven respuestas acotadas sin invocar herramientas.
 3. **Historial y trazabilidad:** acota el historial a `MAX_HISTORY_TURNS = 6` turnos (mapeando `agent` -> `assistant`) y registra cada ejecución en `RunRecorder`.
+4. **Composición (`apps/agent/composition.py`):** `build_default_app()` y `build_default_service()` ensamblan `RouterAgentService` con `OpenAILLMClient`, `ClassifyToolRunner` y `DbRunRecorder` a partir de `AgentConfig.from_env()` y `AGENT_DATABASE_URL`, y `apps/agent/main.py` expone la aplicación resultante al arrancar.
 
 ### Especificación de los 3 Paquetes
 

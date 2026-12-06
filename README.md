@@ -351,6 +351,22 @@ curl -X POST http://localhost:8091/agent/chat \
   -d '{"message": "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x", "history": []}'
 ```
 
+### Reproducir la matriz de cinco pruebas del agente
+
+La matriz verifica las rutas `analyze` (con el modelo `.joblib` real), `question`, `missing_info`, `out_of_scope` y `tool_error` (servicio de predicción detenido) y guarda la evidencia en `docs/evidence/agent_matrix.json`:
+
+```bash
+# Corrida automatizada en memoria (LLM simulado + API/.joblib/SQLite reales)
+pytest tests/agent/test_agent_matrix.py -m "not real_llm"
+python scripts/run_agent_matrix.py --mode inprocess
+
+# Corrida manual contra servicios y LLM reales (puerto 8091)
+python scripts/run_agent_matrix.py --mode live --agent-url http://localhost:8091 \
+  --stop-predict-cmd "docker compose stop api" \
+  --start-predict-cmd "docker compose start api"
+pytest tests/agent/test_agent_matrix.py -m real_llm
+```
+
 ---
 
 ## 9. Presentación Ejecutiva y Diapositivas
