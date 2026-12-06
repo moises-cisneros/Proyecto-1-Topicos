@@ -9,7 +9,7 @@ import nbformat as nbf
 
 def create_eda_notebook():
     nb = nbf.v4.new_notebook()
-    os.makedirs("notebooks", exist_ok=True)
+    os.makedirs("ml/notebooks", exist_ok=True)
 
     cells = []
 
@@ -55,10 +55,10 @@ print("Librerías importadas y estilo visual configurado.")"""))
     # Celda 3: Markdown - Carga de Datos Crudos
     cells.append(nbf.v4.new_markdown_cell("""## 1. Carga y Auditoría del Dataset Crudo
 
-Cargamos `data/raw/sms_spanish.csv` y comprobamos dimensiones, tipos de datos y valores nulos."""))
+Cargamos `ml/data/raw/sms_spanish.csv` y comprobamos dimensiones, tipos de datos y valores nulos."""))
 
     # Celda 4: Code - Carga y resumen
-    cells.append(nbf.v4.new_code_cell("""raw_path = "../data/raw/sms_spanish.csv" if os.path.exists("../data/raw/sms_spanish.csv") else "data/raw/sms_spanish.csv"
+    cells.append(nbf.v4.new_code_cell("""raw_path = "../data/raw/sms_spanish.csv" if os.path.exists("../data/raw/sms_spanish.csv") else "ml/data/raw/sms_spanish.csv"
 df = pd.read_csv(raw_path)
 
 print(f"Dimensiones del dataset: {df.shape[0]} filas, {df.shape[1]} columnas")
@@ -220,14 +220,14 @@ plt.show()"""))
     # Celda 15: Markdown - Validacion de Particiones Train/Test
     cells.append(nbf.v4.new_markdown_cell("""## 6. Validación de Particiones: Estratificación y Ausencia de Data Leakage
 
-Verificamos que `data/processed/train.csv` (80%) y `data/processed/test.csv` (20%):
+Verificamos que `ml/data/processed/train.csv` (80%) y `ml/data/processed/test.csv` (20%):
 1. Cumplan con la proporción exacta de división estratificada.
 2. Preserven idéntica proporción de `ham` y `spam`.
 3. No compartan índices ni provoquen fuga hacia el conjunto holdout de prueba."""))
 
     # Celda 16: Code - Validacion de particiones
-    cells.append(nbf.v4.new_code_cell("""train_path = "../data/processed/train.csv" if os.path.exists("../data/processed/train.csv") else "data/processed/train.csv"
-test_path = "../data/processed/test.csv" if os.path.exists("../data/processed/test.csv") else "data/processed/test.csv"
+    cells.append(nbf.v4.new_code_cell("""train_path = "../data/processed/train.csv" if os.path.exists("../data/processed/train.csv") else "ml/data/processed/train.csv"
+test_path = "../data/processed/test.csv" if os.path.exists("../data/processed/test.csv") else "ml/data/processed/test.csv"
 
 train_df = pd.read_csv(train_path)
 test_df = pd.read_csv(test_path)
@@ -269,7 +269,7 @@ A partir de la evidencia empírica obtenida en este EDA, se establecen los sigui
 
     nb.cells = cells
 
-    output_path = "notebooks/01_eda.ipynb"
+    output_path = "ml/notebooks/01_eda.ipynb"
     with open(output_path, "w", encoding="utf-8") as f:
         nbf.write(nb, f)
 

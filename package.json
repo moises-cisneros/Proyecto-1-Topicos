@@ -8,7 +8,7 @@
     "build": "pnpm --filter sms-sentinel-web build",
     "preview": "pnpm --filter sms-sentinel-web preview",
     "setup:env": "node scripts/setup_env.cjs",
-    "data:prepare": "node scripts/run_python.cjs scripts/prepare_data.py",
+    "data:prepare": "node scripts/run_python.cjs ml/scripts/prepare_data.py",
     "ml:train": "node scripts/run_python.cjs packages/pipeline/models/train.py",
     "ml:train:fast": "node scripts/run_python.cjs packages/pipeline/models/train.py --fast",
     "ml:train:lemmatize": "node scripts/run_python.cjs packages/pipeline/models/train.py --fast --morphology lemmatization",
@@ -16,7 +16,7 @@
     "api:dev": "node scripts/run_api.cjs",
     "slides:generate": "node scripts/run_python.cjs scripts/generate_presentation.py",
     "test": "node scripts/run_python.cjs -m pytest -v",
-    "test:coverage": "node scripts/run_python.cjs -m pytest --cov=packages/pipeline --cov=packages/api tests/",
+    "test:coverage": "node scripts/run_python.cjs -m pytest --cov=packages/pipeline --cov=apps/api tests/",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f"

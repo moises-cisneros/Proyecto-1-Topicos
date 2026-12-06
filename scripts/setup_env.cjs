@@ -43,7 +43,7 @@ const pipRes = spawnSync(venvPython, ['-m', 'pip', 'install', '--upgrade', 'pip'
 
 const reqFiles = [
   path.join(rootDir, 'requirements.txt'),
-  path.join(rootDir, 'packages', 'api', 'requirements.txt'),
+  path.join(rootDir, 'apps', 'api', 'requirements.txt'),
 ];
 
 for (const reqPath of reqFiles) {
