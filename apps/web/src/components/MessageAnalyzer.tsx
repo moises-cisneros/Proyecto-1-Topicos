@@ -17,6 +17,11 @@ import {
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ProbabilityBar } from '@/components/ui/ProbabilityBar';
+import { RiskBadge } from '@/components/ui/RiskBadge';
+import { TokenChip } from '@/components/ui/TokenChip';
 import sampleData from '@resources/example/samples.json';
 
 interface SampleItem {
@@ -246,12 +251,11 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
   const rawSpamProb = result ? result.spam_probability : 0.0;
   const initialIsSpam = result ? rawSpamProb >= threshold : false;
   const simulatedIsSpam = correctedLabel ? correctedLabel === 'spam' : initialIsSpam;
-  const spamPercentage = (rawSpamProb * 100).toFixed(1);
 
   return (
     <div className="space-y-6">
       {/* Selector de Modo de Escaneo */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b app-border pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-3">
         <div className="flex items-center gap-2">
           <Button
             variant={analysisMode === 'single' ? 'primary' : 'secondary'}
@@ -272,8 +276,8 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
         </div>
 
         {analysisMode === 'single' && (
-          <div className="flex items-center gap-2 text-xs font-mono app-text-secondary app-card-subtle px-3 py-1.5 rounded-lg border app-border">
-            <Sliders className="w-3.5 h-3.5 text-[#4361ee]" />
+          <Card variant="subtle" className="flex items-center gap-2 text-xs font-mono text-text-secondary px-3 py-1.5">
+            <Sliders className="w-3.5 h-3.5 text-primary" />
             <span>Sensibilidad del Umbral:</span>
             <input
               type="range"
@@ -282,13 +286,14 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
               step="0.05"
               value={threshold}
               onChange={(e) => setThreshold(parseFloat(e.target.value))}
-              className="w-24 accent-[#4361ee] cursor-pointer"
+              aria-label="Sensibilidad del umbral"
+              className="w-24 accent-primary cursor-pointer"
             />
-            <span className="font-bold app-text-primary">{(threshold * 100).toFixed(0)}%</span>
-            <span className="text-[10px] app-text-muted">
+            <span className="font-bold text-foreground">{(threshold * 100).toFixed(0)}%</span>
+            <span className="text-[10px] text-muted-foreground">
               ({threshold <= 0.35 ? 'Alta' : threshold >= 0.65 ? 'Conservador' : 'Balanceado'})
             </span>
-          </div>
+          </Card>
         )}
       </div>
 
@@ -299,7 +304,7 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
           {/* Panel de Ingesta */}
           <Card className="lg:col-span-7 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="smsInput" className="text-sm font-semibold app-text-primary">
+              <label htmlFor="smsInput" className="text-sm font-semibold text-foreground">
                 Mensaje SMS a Examinar:
               </label>
               <div className="flex items-center gap-2">
@@ -320,37 +325,38 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
               </div>
             </div>
 
-            <textarea
+            <Textarea
               id="smsInput"
               rows={4}
               value={text}
+              invalid={Boolean(error)}
               onChange={(e) => {
                 setText(e.target.value);
                 if (error) setError(null);
               }}
-              className="w-full app-card-subtle border app-border rounded-lg p-3 app-text-primary font-sans text-sm focus:outline-none focus:border-[#4361ee]"
               placeholder="Pegue o escriba aquí el contenido del mensaje SMS..."
             />
 
-            <div className="flex items-center justify-between text-xs app-text-secondary font-mono border-t app-border pt-3">
+            <div className="flex items-center justify-between text-xs text-text-secondary font-mono border-t border-border pt-3">
               <span>
                 Longitud: {charCount} / 160 ({smsSegments} segmento{smsSegments > 1 ? 's' : ''}) | {wordCount} palabras
               </span>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={handleClear}
-                className="app-text-muted hover:app-text-primary flex items-center gap-1 cursor-pointer"
+                icon={<Trash2 className="w-3.5 h-3.5" />}
               >
-                <Trash2 className="w-3.5 h-3.5" />
                 Limpiar
-              </button>
+              </Button>
             </div>
 
             {error && (
-              <Card variant="subtle" className="p-3 border-[#ef233c] text-[#ef233c] text-xs font-mono flex items-center gap-2">
+              <Alert variant="threat" className="py-2.5 text-xs font-mono">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
-              </Card>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
 
             <div className="pt-2">
@@ -373,8 +379,8 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
             className="lg:col-span-5 p-5 flex flex-col justify-between"
           >
             <div>
-              <div className="flex items-center justify-between pb-3 border-b app-border mb-4">
-                <span className="text-xs font-mono app-text-secondary font-bold">
+              <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
+                <span className="text-xs font-mono text-text-secondary font-bold">
                   VEREDICTO DE SEGURIDAD
                 </span>
                 <Badge variant={result ? (simulatedIsSpam ? 'threat' : 'safe') : 'neutral'}>
@@ -392,58 +398,37 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
 
               <div className="space-y-4">
                 <div>
-                  <div className="flex justify-between text-xs font-mono mb-1">
-                    <span className="app-text-secondary">Índice de Probabilidad de Phishing:</span>
-                    <span
-                      className={`font-bold ${
-                        result ? (simulatedIsSpam ? 'text-[#ef233c]' : 'text-[#8d99ae]') : 'app-text-primary'
-                      }`}
-                    >
-                      {spamPercentage}%
-                    </span>
-                  </div>
-                  <div className="w-full app-card-subtle border app-border h-3 overflow-hidden relative">
-                    <div
-                      className={`h-full ${simulatedIsSpam ? 'bg-[#ef233c]' : 'bg-[#4361ee]'}`}
-                      style={{ width: `${spamPercentage}%` }}
-                    />
-                    <div
-                      className="absolute top-0 bottom-0 w-0.5 bg-yellow-400 z-10"
-                      style={{ left: `${threshold * 100}%` }}
-                      title={`Umbral de corte: ${(threshold * 100).toFixed(0)}%`}
-                    />
-                  </div>
-                  <div className="flex justify-between text-[10px] app-text-muted font-mono mt-0.5">
+                  <span className="text-xs font-mono text-text-secondary block mb-1.5">
+                    Índice de Probabilidad de Phishing:
+                  </span>
+                  <ProbabilityBar
+                    value={rawSpamProb}
+                    threshold={threshold}
+                    label="Índice de Probabilidad de Phishing"
+                  />
+                  <div className="flex justify-between text-[10px] text-muted-foreground font-mono mt-1">
                     <span>0% (Inocuo)</span>
-                    <span className="text-yellow-400">Corte: {(threshold * 100).toFixed(0)}%</span>
+                    <span>Corte: {(threshold * 100).toFixed(0)}%</span>
                     <span>100% (Crítico)</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <span className="text-xs font-semibold app-text-primary block font-mono">
+                  <span className="text-xs font-semibold text-foreground block font-mono">
                     Indicadores Forenses Aislados:
                   </span>
                   <div className="flex flex-wrap gap-1.5 min-h-[32px] items-center">
                     {result && result.detected_tokens && result.detected_tokens.length > 0 ? (
-                      result.detected_tokens.map((token, idx) => {
-                        const isUrl = token === 'TOKEN_URL';
-                        return (
-                          <Badge
-                            key={idx}
-                            variant={isUrl ? 'threat' : 'neutral'}
-                          >
-                            {token}
-                          </Badge>
-                        );
-                      })
+                      result.detected_tokens.map((token, idx) => (
+                        <TokenChip key={`${token}-${idx}`} token={token} />
+                      ))
                     ) : result ? (
-                      <span className="text-xs app-text-muted font-mono flex items-center gap-1">
-                        <CheckCircle className="w-3.5 h-3.5 text-[#8d99ae]" />
+                      <span className="text-xs text-muted-foreground font-mono flex items-center gap-1">
+                        <CheckCircle className="w-3.5 h-3.5" />
                         No se identificaron patrones de riesgo léxico.
                       </span>
                     ) : (
-                      <span className="text-xs app-text-muted font-mono">
+                      <span className="text-xs text-muted-foreground font-mono">
                         Ingrese un texto para obtener el reporte forense.
                       </span>
                     )}
@@ -451,42 +436,26 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                 </div>
 
                 {result && (
-                  <div className="pt-2">
-                    <div className="text-xs font-mono app-text-secondary flex justify-between">
-                      <span>Nivel de Riesgo Evaluado:</span>
-                      <span
-                        className={`font-bold ${
-                          result.risk_level === 'CRÍTICO'
-                            ? 'text-[#ef233c]'
-                            : result.risk_level === 'MEDIO'
-                            ? 'text-yellow-400'
-                            : 'text-green-400'
-                        }`}
-                      >
-                        {result.risk_level}
-                      </span>
-                    </div>
+                  <div className="pt-2 flex items-center justify-between text-xs font-mono text-text-secondary">
+                    <span>Nivel de Riesgo Evaluado:</span>
+                    <RiskBadge level={result.risk_level} />
                   </div>
                 )}
 
                 {/* Botones de Feedback Humano / Active Learning */}
                 {result && (
-                  <div className="pt-3 border-t app-border space-y-2">
+                  <div className="pt-3 border-t border-border space-y-2">
                     <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="app-text-secondary flex items-center gap-1">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#4361ee]" />
+                      <span className="text-text-secondary flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                         Validación del Veredicto:
                       </span>
                       {feedbackStatus && (
-                        <span
-                          className={`text-[10px] font-bold font-mono ${
-                            feedbackStatus === 'correct' ? 'text-green-400' : 'text-yellow-400'
-                          }`}
-                        >
+                        <Badge variant={feedbackStatus === 'correct' ? 'safe' : 'info'}>
                           {feedbackStatus === 'correct'
                             ? '✓ Veredicto Confirmado'
                             : '⚡ Corrección Registrada'}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
@@ -495,24 +464,24 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                         variant={feedbackStatus === 'correct' ? 'primary' : 'outline'}
                         size="sm"
                         onClick={() => handleFeedback('confirm')}
-                        className="flex-1 flex items-center justify-center gap-1.5"
+                        className="flex-1"
+                        icon={<ThumbsUp className="w-3.5 h-3.5" />}
                       >
-                        <ThumbsUp className="w-3.5 h-3.5" />
-                        <span>Es Correcto</span>
+                        Es Correcto
                       </Button>
                       <Button
                         type="button"
                         variant={feedbackStatus === 'corrected' ? 'danger' : 'outline'}
                         size="sm"
                         onClick={() => handleFeedback('invert')}
-                        className="flex-1 flex items-center justify-center gap-1.5"
+                        className="flex-1"
+                        icon={<ThumbsDown className="w-3.5 h-3.5" />}
                       >
-                        <ThumbsDown className="w-3.5 h-3.5" />
-                        <span>Corregir Veredicto</span>
+                        Corregir Veredicto
                       </Button>
                     </div>
                     {feedbackStatus === 'corrected' && (
-                      <p className="text-[10px] app-text-muted font-mono">
+                      <p className="text-[10px] text-muted-foreground font-mono">
                         La muestra fue reetiquetada como {simulatedIsSpam ? 'amenaza' : 'legítimo'} para la próxima ronda de reentrenamiento continuo (Active Learning).
                       </p>
                     )}
@@ -521,9 +490,9 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
               </div>
             </div>
 
-            <div className="border-t app-border pt-3 mt-4 text-xs font-mono app-text-muted flex justify-between">
+            <div className="border-t border-border pt-3 mt-4 text-xs font-mono text-muted-foreground flex justify-between">
               <span className="flex items-center gap-1">
-                <Shield className="w-3.5 h-3.5 text-[#4361ee]" />
+                <Shield className="w-3.5 h-3.5 text-primary" />
                 Motor: Pipeline Activo
               </span>
               <span>Latencia: {result ? `${result.latency_ms} ms` : '—'}</span>
