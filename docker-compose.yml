@@ -1,3 +1,12 @@
+# Variables del servicio del agente (contrato compartido, ver scripts/contract_map.py).
+# Se consumen con `<<: *agent-environment` cuando se agregue el servicio del agente.
+x-agent-environment: &agent-environment
+  LLM_BASE_URL: ${LLM_BASE_URL:-}
+  LLM_API_KEY: ${LLM_API_KEY:-}
+  LLM_MODEL: ${LLM_MODEL:-}
+  PREDICT_BASE_URL: ${PREDICT_BASE_URL:-http://api:8000}
+  AGENT_DATABASE_URL: ${AGENT_DATABASE_URL:-}
+
 services:
   # Base de Datos Relacional PostgreSQL para Auditoría Inmutable
   db:
@@ -58,6 +67,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8090}
+        VITE_AGENT_BASE_URL: ${VITE_AGENT_BASE_URL:-http://localhost:8091}
     container_name: sms_sentinel_web
     restart: unless-stopped
     ports:
