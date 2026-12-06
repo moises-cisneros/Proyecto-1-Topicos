@@ -55,6 +55,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 * **Esquemas del agente:** `apps/agent/schemas.py` y `apps/web/src/services/agentTypes.ts` (`AgentRoute`: `analyze`, `question`, `missing_info`, `out_of_scope`, `tool_error`, `fallback`).
 * **Límites:** `MAX_MESSAGE_CHARS = 1000`, `MAX_HISTORY_TURNS = 6`, `MAX_TOOL_CALLS = 2`, `TOOL_TIMEOUT_S = 5`, `LLM_TIMEOUT_S = 20` (`apps/agent/limits.py`; la web usa `AGENT_MAX_CHARS` y `AGENT_MAX_HISTORY`).
 * **Puertos** (`apps/agent/ports.py`): `LLMClient.complete`, `ToolRunner.run`, `RunRecorder.record` y `AgentService.handle`, con dobles de prueba en `tests/agent/fakes.py`.
+* **Herramientas del agente** (`apps/agent/tools/`): `classify_message` (`classify.py`) invoca `POST /predict` con timeout de `TOOL_TIMEOUT_S` (5 s) y construye `Verdict` directamente desde la respuesta del clasificador; `ClassifyToolRunner` (`registry.py`) implementa `ToolRunner` con lista blanca (`ALLOWED_TOOLS = {"classify_message"}`), validación de subcadena literal de `message_to_analyze` y límite de `MAX_TOOL_CALLS` (2) por solicitud.
 * **Contrato de datos:** `ml/scripts/data_schema.py` (columnas, etiquetas, orígenes y particiones).
 
 ### Flujo y Patrones del Agente (`apps/agent/`)
