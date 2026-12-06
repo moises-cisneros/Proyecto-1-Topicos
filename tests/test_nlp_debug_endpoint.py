@@ -174,3 +174,25 @@ def test_explain_text_unit_function():
     assert empty_res["original"] == ""
     assert empty_res["tokens"] == []
     assert empty_res["tfidf_top_features"] == []
+
+
+def test_nlp_debug_ignores_false_url_and_strips_emojis(client: TestClient):
+    """Verifica que /nlp/debug no marque palabra.palabra como URL y elimine emojis."""
+    text = "Nos vemos hoy.mañana a las 5 🎉"
+    response = client.post("/nlp/debug", json={"text": text})
+    assert response.status_code == 200
+    data = response.json()
+
+    assert "TOKEN_URL" not in data["normalized"]
+    assert "TOKEN_NUM" in data["normalized"]
+    assert "🎉" not in data["normalized"]
+
+
+def test_nlp_debug_masks_shortener_and_www_urls(client: TestClient):
+    """Verifica que /nlp/debug enmascare acortadores y dominios www como TOKEN_URL."""
+    text = "entra a bit.ly/abc o www.banco-seguro.com"
+    response = client.post("/nlp/debug", json={"text": text})
+    assert response.status_code == 200
+    data = response.json()
+
+    assert data["normalized"].count("TOKEN_URL") == 2
