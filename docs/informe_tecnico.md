@@ -110,8 +110,8 @@ Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout 
 ### 4.2 Matriz de Confusión del Modelo en Producción (Logistic Regression)
 
 * **Verdaderos Negativos (TN):** 961 (mensajes benignos correctamente entregados; 99.48% de recall en `ham`).
-* **Falsos Positivos (FP):** 5 (tasa de falso positivo $FPR = 0.52\%$, `0.00518` en `ml/models/metrics.json`).
-* **Falsos Negativos (FN):** 10 (amenazas no detectadas, $FNR = 6.71\%$, `0.06711` en `ml/models/metrics.json`).
+* **Falsos Positivos (FP):** 5 (tasa de falso positivo `FPR = 0.52%`, `0.00518` en `ml/models/metrics.json`).
+* **Falsos Negativos (FN):** 10 (amenazas no detectadas, `FNR = 6.71%`, `0.06711` en `ml/models/metrics.json`).
 * **Verdaderos Positivos (TP):** 139 (ataques de smishing neutralizados).
 
 ### 4.3 Análisis Cualitativo de Errores y Limitaciones
