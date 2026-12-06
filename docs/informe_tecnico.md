@@ -70,10 +70,11 @@ Texto Crudo (SMS)
 ### 3.1 Fases Secuenciales de Transformación
 
 1. **Normalización y Enmascaramiento Regex:**
-   * Sustitución de hipervínculos `http[s]?://...` por `TOKEN_URL`.
+   * Sustitución de hipervínculos `http[s]?://...`, prefijo `www.`, acortadores conocidos (p. ej., `bit.ly`) y dominios con TLD válido por `TOKEN_URL`, evitando falsos positivos en palabras unidas por punto (como `hoy.mañana`).
    * Sustitución de números telefónicos de 7 o más dígitos por `TOKEN_TEL`.
-   * Sustitución de montos monetarios o secuencias numéricas aisladas por `TOKEN_NUM`.
-   * Eliminación de diacríticos y conversión a minúsculas para unificar variantes léxicas.
+   * Colapso de montos monetarios y secuencias numéricas (incluyendo separadores múltiples como `1.000.000` o `$1,500.00`) en un único `TOKEN_NUM` para evitar que cifras arbitrarias sobrepesen el vocabulario.
+   * **Política de emojis:** Los emojis y símbolos Unicode no alfanuméricos se eliminan durante la limpieza léxica (`normalize_text`), evitando ruido fuera de distribución (OOV) respecto al corpus base y previniendo evasión por inserción de símbolos entre palabras.
+   * Preservación de acentos gráficos en español (`keep_accents=True` por defecto, con opción de remoción de diacríticos) y conversión a minúsculas para unificar variantes léxicas.
 2. **Tokenización Boundary-Safe:**
    * Segmentación mediante expresión regular con fronteras de palabra (`\b`), garantizando que los tokens sintéticos no se fragmenten por los guiones bajos internos.
 3. **Stop Words con Whitelist Contextual:**
@@ -214,6 +215,6 @@ pnpm dev
 
 Conforme a las pautas de evaluación y honestidad académica estipuladas en la Sección 10 de la consigna (*Proyecto_Integrador.md*):
 
-* **Autoría del Proyecto:** La formulación del problema, la estrategia de partición estratificada 80/20, el diseño del pipeline único determinista, la selección empírica de modelos frente a los 8 modelos de la materia y el desarrollo e integración de los tres paquetes (`packages/api`, `packages/pipeline`, `packages/web`) fueron concebidos, implementados y defendidos por el autor humano (**Moises Cisneros**).
+* **Autoría del Proyecto:** La formulación del problema, la estrategia de partición estratificada 80/20, el diseño del pipeline único determinista, la selección empírica de modelos frente a los 8 modelos de la materia y el desarrollo e integración de los tres paquetes (`apps/api`, `packages/pipeline`, `apps/web`) fueron concebidos, implementados y defendidos por el autor humano (**Moises Cisneros**).
 * **Asistencia de Asistentes de IA:** Se utilizaron modelos de lenguaje (LLMs) como asistentes de programación por pares (*pair-programming*) y aceleración para tareas de generación de plantillas de pruebas automatizadas (`pytest`), scaffolding de esquemas Pydantic v2 y formateo de documentación técnica.
 * **Dominio y Explicabilidad:** Todo el código fuente, la lógica matemática de la función de coste logística, los algoritmos de tokenización y los contratos de la API han sido auditados, verificados con 75 pruebas unitarias automatizadas y son completamente explicables y modificables en vivo por el autor durante la defensa individual y la modificación en vivo asignada por el docente.
