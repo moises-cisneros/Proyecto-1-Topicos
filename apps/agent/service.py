@@ -30,6 +30,9 @@ class RouterAgentService:
         start = time.perf_counter()
         run_id = str(uuid.uuid4())
         history = request.history[-MAX_HISTORY_TURNS:]
+        reset_runner = getattr(self._tool_runner, "reset", None)
+        if callable(reset_runner):
+            reset_runner()
 
         result = execute_chain(
             llm=self._llm,
