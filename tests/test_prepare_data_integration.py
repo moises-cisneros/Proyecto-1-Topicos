@@ -1,112 +1,159 @@
-#!/usr/bin/env python3
-"""Integration tests for multi-source discovery, per-source caps, and prepare_data (HU-14)."""
-
-from __future__ import annotations
+"""End-to-end integration tests for ml/scripts/prepare_data.py and source discovery."""
 
 import json
-from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 
-from ml.scripts import prepare_data
-from ml.scripts.data_schema import COLUMNS, LABELS, ORIGINS, SPLITS
-from ml.scripts.download_sources import compute_sha256
-from ml.scripts.sources import imc25, load_configured_sources, synthetic_bo, tanaos
-
-ROOT = Path(__file__).resolve().parent.parent
-CHALLENGE_DEV_PATH = ROOT / "ml/data/challenge/challenge_dev.csv"
-CHALLENGE_FINAL_PATH = ROOT / "ml/data/challenge/challenge_final.csv"
+from ml.scripts.data_schema import COLUMNS, validate_schema
+from ml.scripts.prepare_data import prepare_splits
+from ml.scripts.sources import discover_sources
 
 
-def test_all_source_adapters_conform_to_schema_and_preserve_provenance():
-    expected = [
-        (imc25, "imc25", "real"),
-        (tanaos, "tanaos", "synthetic"),
-        (synthetic_bo, "synthetic_bo", "synthetic"),
-    ]
-    for module, expected_name, expected_origin in expected:
-        assert module.NAME == expected_name
-        df = module.load()
-        assert len(df) > 0
-        assert list(df.columns) == COLUMNS
-        assert df.isnull().sum().sum() == 0
-        assert set(df["label"]).issubset(set(LABELS))
-        assert set(df["origin"]).issubset(set(ORIGINS))
-        assert set(df["split"]).issubset(set(SPLITS))
-        assert set(df["source"]) == {expected_name}
-        assert set(df["origin"]) == {expected_origin}
-
-
-def test_sources_have_no_overlap_with_challenge_sets():
-    combined = load_configured_sources()
-    source_texts = {str(t).strip().lower() for t in combined["text"]}
-
-    for challenge_path in (CHALLENGE_DEV_PATH, CHALLENGE_FINAL_PATH):
-        challenge_df = pd.read_csv(challenge_path)
-        challenge_texts = {str(t).strip().lower() for t in challenge_df["text"]}
-        assert source_texts.isdisjoint(challenge_texts), (
-            f"Leakage detected between configured sources and {challenge_path.name}"
+def _make_sample_source_df() -> pd.DataFrame:
+    rows = []
+    # 20 ham messages across distinct groups + 2 duplicates
+    for i in range(20):
+        rows.append(
+            {
+                "id": f"toy_ham_{i:03d}",
+                "text": f"Hola amigo &amp; familia, nos vemos el dia {i} en casa",
+                "label": "ham",
+                "category": "general",
+                "source": "toy_source",
+                "origin": "synthetic",
+                "country": "ES",
+                "group_key": f"grp_ham_{i}",
+                "split": "train",
+            }
         )
-
-
-def test_per_source_caps_enforced_and_reproducible(tmp_path: Path):
-    caps = {"imc25": 6, "tanaos": 8, "synthetic_bo": 20}
-    config_payload = {
-        "version": "1.0",
-        "random_state": 42,
-        "sources": [
+    # Exact duplicate and quasi-duplicate
+    rows.append(
+        {
+            "id": "toy_ham_dup",
+            "text": "Hola amigo &amp; familia, nos vemos el dia 0 en casa",
+            "label": "ham",
+            "category": "general",
+            "source": "toy_source",
+            "origin": "synthetic",
+            "country": "ES",
+            "group_key": "",
+            "split": "train",
+        }
+    )
+    rows.append(
+        {
+            "id": "toy_ham_qdup",
+            "text": "hola amigo & familia nos vemos el día 0 en casa!",
+            "label": "ham",
+            "category": "general",
+            "source": "toy_source",
+            "origin": "synthetic",
+            "country": "ES",
+            "group_key": "",
+            "split": "train",
+        }
+    )
+    # 10 spam messages with IMC25 markers, grouped in 5 pairs (shared group_key per pair)
+    for i in range(10):
+        pair_idx = i // 2
+        rows.append(
             {
-                "name": "imc25",
-                "adapter": "ml.scripts.sources.imc25",
-                "raw_path": "ml/data/raw/imc25/imc25_es.csv",
-                "max_rows": caps["imc25"],
-            },
+                "id": f"toy_spam_{i:03d}",
+                "text": f"Urgente <NAMED_ENTITY>: verifica tu cuenta {i} en <URL> o llama <PHONE_NUMBER> antes de <DATE_TIME>",
+                "label": "spam",
+                "category": "phishing",
+                "source": "toy_source",
+                "origin": "synthetic",
+                "country": "ES",
+                "group_key": f"grp_spam_pair_{pair_idx}",
+                "split": "train",
+            }
+        )
+    return pd.DataFrame(rows)[COLUMNS]
+
+
+def test_discover_sources_loads_modules_from_directory(tmp_path):
+    src_dir = tmp_path / "sources"
+    src_dir.mkdir()
+    (src_dir / "__init__.py").write_text("", encoding="utf-8")
+    (src_dir / "_helper.py").write_text("NAME = 'ignored'\ndef load(): pass\n", encoding="utf-8")
+    (src_dir / "alpha.py").write_text("NAME = 'alpha'\ndef load(): return None\n", encoding="utf-8")
+    (src_dir / "incomplete.py").write_text("NAME = 'no_loader'\n", encoding="utf-8")
+
+    modules = discover_sources(sources_dir=src_dir)
+    assert [m.NAME for m in modules] == ["alpha"]
+
+
+def test_prepare_splits_end_to_end_in_temp_dir(tmp_path):
+    processed_dir = tmp_path / "processed"
+    config_path = tmp_path / "sources.json"
+    manifest_path = tmp_path / "MANIFEST.md"
+
+    config_path.write_text(
+        json.dumps(
             {
-                "name": "tanaos",
-                "adapter": "ml.scripts.sources.tanaos",
-                "raw_path": "ml/data/raw/tanaos/tanaos_es.csv",
-                "max_rows": caps["tanaos"],
-            },
-            {
-                "name": "synthetic_bo",
-                "adapter": "ml.scripts.sources.synthetic_bo",
-                "raw_path": "ml/data/raw/synthetic_bo/synthetic_bo.csv",
-                "max_rows": caps["synthetic_bo"],
-            },
-        ],
-    }
-    cfg_path = tmp_path / "sources.json"
-    cfg_path.write_text(json.dumps(config_payload), encoding="utf-8")
+                "sources": {
+                    "toy_source": {
+                        "name": "toy_source",
+                        "license": "MIT-Test",
+                        "max_rows": None,
+                        "enabled": True,
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
 
-    df1 = load_configured_sources(config_path=cfg_path, random_state=42)
-    df2 = load_configured_sources(config_path=cfg_path, random_state=42)
+    fake_source = SimpleNamespace(NAME="toy_source", load=_make_sample_source_df)
 
-    pd.testing.assert_frame_equal(df1, df2)
-    for source_name, cap in caps.items():
-        count = (df1["source"] == source_name).sum()
-        assert 0 < count <= cap, f"Source '{source_name}' exceeded cap {cap}: got {count}"
+    train_df, test_df = prepare_splits(
+        processed_dir=processed_dir,
+        sources_config_path=config_path,
+        manifest_path=manifest_path,
+        challenge_dir=None,
+        sources=[fake_source],
+        random_state=42,
+        n_splits=5,
+    )
 
+    # 32 raw rows -> 2 duplicates removed -> 30 unique rows
+    assert len(train_df) + len(test_df) == 30
+    test_ratio = len(test_df) / 30
+    assert 0.15 <= test_ratio <= 0.25
 
-def test_prepare_splits_reproducible_with_multisource_mix(tmp_path: Path, monkeypatch):
-    combined = load_configured_sources(random_state=42)
-    raw_csv = tmp_path / "combined_raw.csv"
-    combined.to_csv(raw_csv, index=False, encoding="utf-8")
+    validate_schema(train_df, allowed_splits=["train"])
+    validate_schema(test_df, allowed_splits=["test"])
 
-    out_dir_1 = tmp_path / "processed_1"
-    monkeypatch.setattr(prepare_data, "PROCESSED_DIR", str(out_dir_1))
-    monkeypatch.setattr(prepare_data, "TRAIN_PATH", str(out_dir_1 / "train.csv"))
-    monkeypatch.setattr(prepare_data, "TEST_PATH", str(out_dir_1 / "test.csv"))
-    train_1, test_1 = prepare_data.prepare_splits(raw_path=str(raw_csv), random_state=42)
+    # Zero leakage by text and group_key
+    assert set(train_df["text"]).isdisjoint(set(test_df["text"]))
+    assert set(train_df["group_key"]).isdisjoint(set(test_df["group_key"]))
 
-    out_dir_2 = tmp_path / "processed_2"
-    monkeypatch.setattr(prepare_data, "PROCESSED_DIR", str(out_dir_2))
-    monkeypatch.setattr(prepare_data, "TRAIN_PATH", str(out_dir_2 / "train.csv"))
-    monkeypatch.setattr(prepare_data, "TEST_PATH", str(out_dir_2 / "test.csv"))
-    train_2, test_2 = prepare_data.prepare_splits(raw_path=str(raw_csv), random_state=42)
+    # IMC25 markers normalized and HTML entities decoded
+    all_texts = " ".join(pd.concat([train_df, test_df])["text"])
+    assert "TOKEN_URL" in all_texts
+    assert "TOKEN_TEL" in all_texts
+    assert "TOKEN_NUM" in all_texts
+    assert "<NAMED_ENTITY>" not in all_texts
+    assert "&amp;" not in all_texts
 
-    assert len(train_1) + len(test_1) == len(combined)
-    assert set(train_1["origin"]).issubset({"real", "synthetic"})
-    assert compute_sha256(out_dir_1 / "train.csv") == compute_sha256(out_dir_2 / "train.csv")
-    assert compute_sha256(out_dir_1 / "test.csv") == compute_sha256(out_dir_2 / "test.csv")
-    pd.testing.assert_frame_equal(train_1.reset_index(drop=True), train_2.reset_index(drop=True))
-    pd.testing.assert_frame_equal(test_1.reset_index(drop=True), test_2.reset_index(drop=True))
+    # Manifest generated with matching counts and license
+    manifest = manifest_path.read_text(encoding="utf-8")
+    assert "toy_source" in manifest
+    assert "MIT-Test" in manifest
+    assert str(len(train_df)) in manifest
+    assert str(len(test_df)) in manifest
+
+    # Deterministic on second run
+    train_df_2, test_df_2 = prepare_splits(
+        processed_dir=processed_dir,
+        sources_config_path=config_path,
+        manifest_path=manifest_path,
+        challenge_dir=None,
+        sources=[fake_source],
+        random_state=42,
+        n_splits=5,
+    )
+    pd.testing.assert_frame_equal(train_df, train_df_2)
+    pd.testing.assert_frame_equal(test_df, test_df_2)

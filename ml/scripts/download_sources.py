@@ -38,8 +38,10 @@ def load_sources_config(config_path: Path = DEFAULT_CONFIG_PATH) -> dict[str, An
         raise FileNotFoundError(f"Sources manifest not found: {config_path}")
     with config_path.open("r", encoding="utf-8") as fh:
         data = json.load(fh)
-    if "sources" not in data or not isinstance(data["sources"], list):
+    if "sources" not in data or not isinstance(data["sources"], (list, dict)):
         raise ValueError(f"Invalid sources manifest format in {config_path}")
+    if isinstance(data["sources"], dict):
+        data = {**data, "sources": list(data["sources"].values())}
     return data
 
 
@@ -110,6 +112,8 @@ def download_all_sources(
 
     for entry in config["sources"]:
         name = entry["name"]
+        if not entry.get("raw_path"):
+            continue
         if selected_sources and name not in selected_sources:
             continue
 
