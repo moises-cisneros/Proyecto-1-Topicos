@@ -70,10 +70,11 @@ Texto Crudo (SMS)
 ### 3.1 Fases Secuenciales de Transformación
 
 1. **Normalización y Enmascaramiento Regex:**
-   * Sustitución de hipervínculos `http[s]?://...` por `TOKEN_URL`.
+   * Sustitución de hipervínculos `http[s]?://...`, prefijo `www.`, acortadores conocidos (p. ej., `bit.ly`) y dominios con TLD válido por `TOKEN_URL`, evitando falsos positivos en palabras unidas por punto (como `hoy.mañana`).
    * Sustitución de números telefónicos de 7 o más dígitos por `TOKEN_TEL`.
-   * Sustitución de montos monetarios o secuencias numéricas aisladas por `TOKEN_NUM`.
-   * Eliminación de diacríticos y conversión a minúsculas para unificar variantes léxicas.
+   * Colapso de montos monetarios y secuencias numéricas (incluyendo separadores múltiples como `1.000.000` o `$1,500.00`) en un único `TOKEN_NUM` para evitar que cifras arbitrarias sobrepesen el vocabulario.
+   * **Política de emojis:** Los emojis y símbolos Unicode no alfanuméricos se eliminan durante la limpieza léxica (`normalize_text`), evitando ruido fuera de distribución (OOV) respecto al corpus base y previniendo evasión por inserción de símbolos entre palabras.
+   * Preservación de acentos gráficos en español (`keep_accents=True` por defecto, con opción de remoción de diacríticos) y conversión a minúsculas para unificar variantes léxicas.
 2. **Tokenización Boundary-Safe:**
    * Segmentación mediante expresión regular con fronteras de palabra (`\b`), garantizando que los tokens sintéticos no se fragmenten por los guiones bajos internos.
 3. **Stop Words con Whitelist Contextual:**
