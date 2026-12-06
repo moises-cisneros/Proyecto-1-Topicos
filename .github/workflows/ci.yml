@@ -34,9 +34,8 @@ jobs:
           if [ -f apps/agent/requirements.txt ]; then pip install -r apps/agent/requirements.txt; fi
           pip install pytest pytest-cov httpx
 
-      - name: Descargar recursos lingüísticos (NLTK y SpaCy)
+      - name: Descargar recursos lingüísticos (NLTK)
         run: |
-          python -m spacy download es_core_news_sm
           python -c "import nltk; nltk.download('stopwords'); nltk.download('punkt')"
 
       - name: Verificación de sintaxis de código Python
@@ -69,7 +68,7 @@ jobs:
       - name: Instalar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Instalar pnpm
         uses: pnpm/action-setup@v3
