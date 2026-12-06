@@ -10,43 +10,19 @@ Expone endpoints para:
 """
 
 import io
-import json
 import logging
-import os
-import re
 import time
-import sys
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
-_API_DIR = Path(__file__).resolve().parent
-_PACKAGES_DIR = _API_DIR.parent
-_ROOT_DIR = _PACKAGES_DIR.parent
-for _p in [str(_ROOT_DIR), str(_PACKAGES_DIR)]:
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-
-# Compatibilidad para artefactos serializados que referencien el namespace 'src'
-try:
-    import pipeline
-    import pipeline.nlp
-    import pipeline.models
-    sys.modules["src"] = pipeline
-    sys.modules["src.nlp"] = pipeline.nlp
-    sys.modules["src.models"] = pipeline.models
-except ImportError:
-    pass
-
-import joblib
 import pandas as pd
 from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from sklearn.pipeline import Pipeline
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from api.config import CORS_ALLOW_ORIGINS
 from api.database import check_db_connection, get_db, init_db
 from api.models_db import MessageAudit
 from api.schemas import (
@@ -55,123 +31,31 @@ from api.schemas import (
     BatchSummary,
     HealthResponse,
     HistoryResponse,
-    MessageAuditRecord,
     MessageInput,
-    MetricsResponse,
     NLPDebugResponse,
     PredictionResponse,
-    TFIDFFeatureWeight,
 )
-from pipeline.nlp.normalizer import normalize_text
-# Importar preprocess_for_pipeline para deserialización correcta de joblib
-from pipeline.nlp.pipeline_builder import explain_text, preprocess_for_pipeline  # noqa: F401
+from api.services.inference import (
+    load_metrics_file,
+    load_ml_pipeline,
+    run_single_inference,
+)
+from pipeline.nlp.pipeline_builder import explain_text
 
 logger = logging.getLogger("sms_sentinel.api")
-
-# Rutas de artefactos por defecto o configuradas vía variables de entorno
-DEFAULT_MODEL_PATH = Path(os.getenv("MODEL_PATH", "ml/models/spam_detector_pipeline.joblib"))
-DEFAULT_METRICS_PATH = Path(os.getenv("METRICS_PATH", "ml/models/metrics.json"))
-
-
-def resolve_path(target_path: Path) -> Path:
-    """Resuelve la ruta absoluta de un archivo buscando desde cwd o raíz del proyecto."""
-    if target_path.is_absolute() and target_path.exists():
-        return target_path
-    
-    # 1. Probar ruta directa desde cwd
-    if target_path.exists():
-        return target_path.resolve()
-        
-    # 2. Probar relativo a la raíz del repositorio o sus directorios padres
-    for candidate_root in [_ROOT_DIR, _PACKAGES_DIR, _API_DIR, Path.cwd()]:
-        candidate = candidate_root / target_path
-        if candidate.exists():
-            return candidate.resolve()
-
-    return target_path.resolve()
-
-
-def compute_risk_level(spam_probability: float) -> str:
-    """Calcula el nivel de riesgo semántico a partir de la probabilidad de spam."""
-    if spam_probability >= 0.70:
-        return "CRÍTICO"
-    elif spam_probability >= 0.35:
-        return "MEDIO"
-    return "BAJO"
-
-
-def extract_detected_tokens(raw_text: str) -> list[str]:
-    """Extrae los tokens sintéticos detectados durante la normalización."""
-    normalized = normalize_text(raw_text)
-    return list(dict.fromkeys(re.findall(r"TOKEN_[A-Z]+", normalized)))
-
-
-def run_single_inference(pipeline: Pipeline, text: str) -> PredictionResponse:
-    """Ejecuta la inferencia sobre una cadena de texto y retorna PredictionResponse."""
-    t0 = time.perf_counter()
-    
-    prediction = pipeline.predict([text])[0]
-    probabilities = pipeline.predict_proba([text])[0]
-    classes = list(pipeline.classes_)
-    
-    spam_idx = classes.index("spam")
-    ham_idx = classes.index("ham")
-    
-    prob_spam = float(probabilities[spam_idx])
-    prob_ham = float(probabilities[ham_idx])
-    
-    risk_level = compute_risk_level(prob_spam)
-    detected_tokens = extract_detected_tokens(text)
-    latency_ms = round((time.perf_counter() - t0) * 1000, 3)
-
-    return PredictionResponse(
-        label=str(prediction),
-        spam_probability=round(prob_spam, 4),
-        ham_probability=round(prob_ham, 4),
-        risk_level=risk_level,
-        latency_ms=latency_ms,
-        detected_tokens=detected_tokens,
-        text=text,
-    )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Ciclo de vida de la aplicación: carga artefactos en memoria e inicializa esquema de BD."""
-    model_file = resolve_path(DEFAULT_MODEL_PATH)
-    metrics_file = resolve_path(DEFAULT_METRICS_PATH)
-    
-    # 1. Cargar pipeline entrenado
-    if model_file.exists():
-        try:
-            app.state.pipeline = joblib.load(model_file)
-            classifier = app.state.pipeline.named_steps.get("classifier")
-            app.state.model_name = classifier.__class__.__name__ if classifier else "UnknownClassifier"
-            logger.info("Pipeline ML cargado exitosamente desde %s (Modelo: %s)", model_file, app.state.model_name)
-        except Exception as e:
-            logger.error("Error al cargar pipeline ML desde %s: %s", model_file, e, exc_info=True)
-            app.state.pipeline = None
-            app.state.model_name = "ErrorLoadingModel"
-    else:
-        logger.warning("Archivo de pipeline no encontrado en %s", model_file)
-        app.state.pipeline = None
-        app.state.model_name = "ModelNotFound"
+    app.state.pipeline, app.state.model_name = load_ml_pipeline()
+    app.state.metrics = load_metrics_file()
 
-    # 2. Cargar métricas de evaluación
-    if metrics_file.exists():
-        try:
-            with open(metrics_file, "r", encoding="utf-8") as f:
-                app.state.metrics = json.load(f)
-        except Exception:
-            app.state.metrics = None
-    else:
-        app.state.metrics = None
-
-    # 3. Inicializar esquema de base de datos de forma segura
+    # Inicializar esquema de base de datos de forma segura
     init_db()
 
     yield
-    
+
     # Limpieza al apagar la aplicación
     app.state.pipeline = None
     app.state.metrics = None
@@ -190,7 +74,7 @@ app = FastAPI(
 # Configuración de CORS para integración con Frontend (puerto 3090)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ALLOW_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -540,11 +424,9 @@ async def get_metrics():
     metrics = getattr(app.state, "metrics", None)
     if metrics is None:
         # Intentar cargar en caliente si no estaba al arrancar
-        metrics_file = resolve_path(DEFAULT_METRICS_PATH)
-        if metrics_file.exists():
-            with open(metrics_file, "r", encoding="utf-8") as f:
-                metrics = json.load(f)
-                app.state.metrics = metrics
+        metrics = load_metrics_file()
+        if metrics is not None:
+            app.state.metrics = metrics
 
     if metrics is None:
         raise HTTPException(
