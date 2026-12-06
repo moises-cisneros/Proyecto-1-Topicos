@@ -49,7 +49,15 @@ Definir condiciones verificables en formato *Dado-Cuando-Entonces* o checklist i
 
 ---
 
-## 5. Criterios de Calidad y Pruebas Asociadas
+## 5. Pruebas y Documentación
+
+* **Pruebas unitarias:** [Módulos y casos unitarios esperados en `tests/`]
+* **Pruebas de integración:** [Flujos end-to-end o contratos a verificar]
+* **Documentación a actualizar:** [`docs/trazabilidad.md`, `README.md`, `ARCHITECTURE.md`, etc.]
+
+---
+
+## 6. Criterios de Calidad y Pruebas Asociadas
 
 - [ ] Pruebas unitarias o de integración implementadas en `tests/`.
 - [ ] Cobertura de pruebas validada localmente con `pytest`.
@@ -58,7 +66,7 @@ Definir condiciones verificables en formato *Dado-Cuando-Entonces* o checklist i
 
 ---
 
-## 6. Racional Técnico para la Defensa y Trazabilidad
+## 7. Racional Técnico para la Defensa y Trazabilidad
 
 * **Decisión Técnica Adoptada:** [¿Por qué se diseñó e implementó de esta manera?]
 * **Alternativa Evaluada y Descartada:** [¿Qué otra alternativa se analizó y por qué razón técnica se rechazó?]

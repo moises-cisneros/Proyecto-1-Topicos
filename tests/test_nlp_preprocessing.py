@@ -56,6 +56,49 @@ def test_url_masking_varieties() -> None:
             assert masked.strip().endswith("!")
 
 
+def test_url_masking_ignores_words_with_dots() -> None:
+    """Verifica que palabras unidas por punto sin TLD válido no se marquen como URL."""
+    for text in ["nos vemos hoy.mañana", "hola.mundo", "revisar archivo.txt"]:
+        masked = mask_urls(text)
+        normalized = normalize_text(text)
+        assert TOKEN_URL not in masked
+        assert TOKEN_URL not in normalized
+
+
+def test_url_masking_shorteners_and_www_together() -> None:
+    """Verifica que acortadores y dominios www se enmascaren ambos como TOKEN_URL."""
+    text = "entra a bit.ly/abc o www.banco-seguro.com"
+    normalized = normalize_text(text)
+    assert normalized.count(TOKEN_URL) == 2
+    assert "bit" not in normalized
+    assert "banco" not in normalized
+
+
+def test_number_masking_collapses_formatted_numbers() -> None:
+    """Verifica que montos con múltiples separadores se colapsen en un solo TOKEN_NUM."""
+    text = "Transferencia de $1,500.00 o 1.000.000 pesos"
+    normalized = normalize_text(text)
+    assert normalized.count(TOKEN_NUM) == 2
+    assert "000" not in normalized
+    assert "500" not in normalized
+
+
+def test_emoji_policy_strips_emojis_safely() -> None:
+    """Verifica la política de emojis: se eliminan sin romper tokens ni texto válido."""
+    text = "🎉 ¡Ganaste $500! 🎁 Entra a https://premio.com 🚨"
+    normalized = normalize_text(text)
+    assert TOKEN_NUM in normalized
+    assert TOKEN_URL in normalized
+    assert "ganaste" in normalized
+    assert "🎉" not in normalized
+    assert "🎁" not in normalized
+    assert "🚨" not in normalized
+
+    # Mensaje compuesto únicamente por emojis produce cadena vacía de forma segura
+    assert normalize_text("🎉🎁💰") == ""
+    assert preprocess_text("🎉🎁💰") == ""
+
+
 def test_phone_masking_varieties() -> None:
     """Verifica enmascaramiento de teléfonos con formato internacional, local y bloques."""
     phones = [
