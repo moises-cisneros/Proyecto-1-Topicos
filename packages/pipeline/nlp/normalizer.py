@@ -14,9 +14,23 @@ TOKEN_NUM: Final[str] = "TOKEN_NUM"
 
 SYNTHETIC_TOKENS: Final[set[str]] = {TOKEN_URL, TOKEN_TEL, TOKEN_NUM}
 
-# Regex para detección de URLs y dominios web
+_KNOWN_TLDS: Final[str] = (
+    r"com|es|org|net|edu|gov|gob|info|biz|io|co|me|tv|app|dev|xyz|online|site|"
+    r"store|club|lat|mx|ar|cl|pe|ve|ec|bo|py|uy|cr|pa|do|gt|hn|ni|sv|cu|pr|br|"
+    r"uk|de|fr|it|eu|us|ca|ly|gl|to|cc|at|be"
+)
+
+_URL_SHORTENERS: Final[str] = (
+    r"bit\.ly|t\.co|goo\.gl|tinyurl\.com|ow\.ly|is\.gd|buff\.ly|rb\.gy|"
+    r"cutt\.ly|shorturl\.at|wa\.me|youtu\.be|amzn\.to|fb\.me"
+)
+
+# Regex para detección de URLs: esquemas http(s), prefijo www., acortadores conocidos y dominios con TLD válido
 _URL_REGEX = re.compile(
-    r"https?://\S+|www\.\S+|\b[a-zA-Z0-9.-]+\.[a-z]{2,}(?:/[^\s]*)?",
+    rf"https?://\S+"
+    rf"|www\.\S+"
+    rf"|\b(?:{_URL_SHORTENERS})\b(?:/[^\s]*)?"
+    rf"|\b[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.(?:{_KNOWN_TLDS})(?:\.[a-z]{{2}})?\b(?:/[^\s]*)?",
     re.IGNORECASE,
 )
 
@@ -28,11 +42,11 @@ _PHONE_REGEX = re.compile(
     re.IGNORECASE,
 )
 
-# Regex para montos monetarios y expresiones numéricas/cantidades
+# Regex para montos monetarios y expresiones numéricas/cantidades (colapsa múltiples separadores en un único TOKEN_NUM)
 _NUM_REGEX = re.compile(
-    r"[$€£¥]\s*\d+(?:[.,]\d+)?"
-    r"|\b\d+(?:[.,]\d+)?\s*(?:[$€£¥]|usd|eur|bs\.?|pesos)\b"
-    r"|\b\d+(?:[.,]\d+)?\b",
+    r"[$€£¥]\s*\d+(?:[.,]\d+)*(?:\s*(?:usd|eur|bs\.?|pesos))?"
+    r"|\b\d+(?:[.,]\d+)*\s*(?:[$€£¥]|usd|eur|bs\.?|pesos)\b"
+    r"|\b\d+(?:[.,]\d+)*\b",
     re.IGNORECASE,
 )
 
