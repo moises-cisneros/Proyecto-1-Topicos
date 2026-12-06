@@ -221,7 +221,7 @@ def build_slide_1(prs, t: Theme):
     features = [
         ("98.65%", "Precisión Global", t.accent_green),
         ("< 2 ms", "Inferencia en Red", t.accent_blue),
-        ("0.72%", "Falsos Positivos", t.accent_cyan)
+        ("0.52%", "Falsos Positivos", t.accent_cyan)
     ]
     badge_w = Inches(3.1)
     for i, (b_val, b_lbl, b_col) in enumerate(features):
@@ -657,7 +657,7 @@ def build_slide_6(prs, t: Theme):
     p2.font.color.rgb = t.accent_green
 
     p2_d = tf2.add_paragraph()
-    p2_d.text = "• 3.2 ms (15x más veloz).\n• Cumple SLA (< 5 ms).\n• F1-Spam: 0.9495."
+    p2_d.text = "• 3.2 ms (15x más veloz).\n• Cumple SLA (< 5 ms).\n• F1-Spam: 0.9488."
     p2_d.font.name = FONT_BODY
     p2_d.font.size = Pt(13)
     p2_d.font.color.rgb = t.text_primary
@@ -680,8 +680,8 @@ def build_slide_6(prs, t: Theme):
         "Evaluamos empíricamente spaCy (con su pipeline neuronal para español) frente a Snowball Stemmer:\n"
         "- spaCy registró un tiempo promedio de 48.7 ms por SMS en CPU, debido a la carga del árbol de dependencias sintácticas y POS tagging.\n"
         "- Snowball Stemmer promedió 3.2 ms por SMS, lo que representa una aceleración de 15.2 veces (más de un orden de magnitud).\n"
-        "- Al comparar la métrica final de detección en la clase minoritaria (F1-Spam), spaCy alcanzó 0.9501 mientras que Snowball obtuvo 0.9495.\n\n"
-        "La diferencia predictiva es de apenas 0.06% (0.0006 en F1-Score). Adoptar spaCy hubiese significado multiplicar por 15 el costo computacional "
+        "- Al comparar la métrica final de detección en la clase minoritaria (F1-Spam), spaCy alcanzó 0.9501 mientras que Snowball obtuvo 0.9488.\n\n"
+        "La diferencia predictiva es mínima (0.0013 en F1-Score). Adoptar spaCy hubiese significado multiplicar por 15 el costo computacional "
         "y violar el SLA requerido para pasarelas en tiempo real (< 5 ms). La decisión de ingeniería de seleccionar Snowball es empíricamente incontestable."
     )
 
@@ -720,7 +720,7 @@ def build_slide_7(prs, t: Theme):
     pw.font.color.rgb = t.accent_green
 
     pw_d = tf_w.add_paragraph()
-    pw_d.text = "• 98.65% exactitud.\n• 94.63% recall amenazas.\n• Salida continua."
+    pw_d.text = "• 98.65% exactitud.\n• 93.29% recall amenazas.\n• Salida continua."
     pw_d.font.name = FONT_BODY
     pw_d.font.size = Pt(13)
     pw_d.font.color.rgb = t.text_primary
@@ -739,7 +739,7 @@ def build_slide_7(prs, t: Theme):
     pnb.font.color.rgb = t.text_primary
 
     pnb_d = tf_nb.add_paragraph()
-    pnb_d.text = "• 87.92% recall.\n• +6.7% menos eficaz en enlaces ofuscados."
+    pnb_d.text = "• 87.92% recall.\n• +5.4% menos eficaz en enlaces ofuscados."
     pnb_d.font.name = FONT_BODY
     pnb_d.font.size = Pt(13)
     pnb_d.font.color.rgb = t.text_secondary
@@ -763,7 +763,7 @@ def build_slide_7(prs, t: Theme):
         "Esto demuestra por qué en datasets desbalanceados la exactitud simple es una métrica engañosa si no se evalúa el recall.\n"
         "2. Multinomial Naive Bayes: Alcanzó 87.92% de recall en amenazas. Su debilidad teórica radica en la suposición de independencia "
         "condicional entre términos, fallando en detectar combinaciones maliciosas donde los atacantes ofuscan palabras.\n"
-        "3. Regresión Logística (L2, C=50.0): Alcanzó 94.63% de recall en ataques reales (un 6.7% superior a Naive Bayes). Al modelar los pesos "
+        "3. Regresión Logística (L2, C=50.0): Alcanzó 93.29% de recall en ataques reales (un 5.4% superior a Naive Bayes) y 0.9705 de F1-Macro. Al modelar los pesos "
         "de las combinaciones de unigramas y bigramas, asigna probabilidades continuas sigmoideas que permiten calibrar dinámicamente "
         "la sensibilidad ante políticas de riesgo bancario."
     )
@@ -781,8 +781,8 @@ def build_slide_8(prs, t: Theme):
 
     kpis = [
         ("98.65%", "EXACTITUD GLOBAL", t.accent_green),
-        ("0.72%", "FALSOS POSITIVOS", t.accent_cyan),
-        ("94.63%", "DETECCIÓN FRAUDES", t.accent_blue),
+        ("0.52%", "FALSOS POSITIVOS", t.accent_cyan),
+        ("93.29%", "DETECCIÓN FRAUDES", t.accent_blue),
         ("1.9 ms", "LATENCIA MEDIA", t.accent_amber)
     ]
     card_w = Inches(2.783)
@@ -828,7 +828,7 @@ def build_slide_8(prs, t: Theme):
     pl_t.font.color.rgb = t.accent_green
 
     pl_b = tf_l.add_paragraph()
-    pl_b.text = "• 99.28% de entrega en mensajes legítimos.\n• No bloquea códigos bancarios ni avisos críticos."
+    pl_b.text = "• 99.48% de entrega en mensajes legítimos.\n• No bloquea códigos bancarios ni avisos críticos."
     pl_b.font.name = FONT_BODY
     pl_b.font.size = Pt(14)
     pl_b.font.color.rgb = t.text_primary
@@ -867,13 +867,13 @@ def build_slide_8(prs, t: Theme):
         slide,
         "La evaluación final en producción se realizó sobre el conjunto de prueba independiente de 1.115 mensajes reales (966 legítimos y 149 ataques):\n\n"
         "- Exactitud Global: 98.65% (1.100 aciertos sobre 1.115 mensajes).\n"
-        "- Tasa de Falsos Positivos (FPR): 0.72% (únicamente 7 falsos positivos en 966 mensajes legítimos).\n"
-        "- Tasa de Falsos Negativos (FNR): 5.37% (solo 8 fraudes no detectados de 149).\n"
-        "- Detección de Amenazas (Recall): 94.63% (141 de 149 smishing interceptados con éxito).\n"
+        "- Tasa de Falsos Positivos (FPR): 0.52% (únicamente 5 falsos positivos en 966 mensajes legítimos).\n"
+        "- Tasa de Falsos Negativos (FNR): 6.71% (solo 10 fraudes no detectados de 149).\n"
+        "- Detección de Amenazas (Recall): 93.29% (139 de 149 smishing interceptados con éxito, precisión 96.53%, F1-Spam 0.9488).\n"
         "- Latencia promedio de inferencia: 1.9 ms por mensaje.\n\n"
         "En un entorno bancario real, un falso positivo es el peor escenario: significa bloquearle al usuario su código OTP de transferencia "
-        "o la confirmación de una compra legítima. Con un 0.72% de FPR garantizamos una entrega transparente del 99.28% sin fricción operacional. "
-        "Y los 8 falsos negativos correspondieron a mensajes atípicos ultra cortos de menos de 15 caracteres sin contexto lingüístico ('Ok', 'Llama luego'), "
+        "o la confirmación de una compra legítima. Con un 0.52% de FPR garantizamos una entrega transparente del 99.48% sin fricción operacional. "
+        "Y los 10 falsos negativos correspondieron a mensajes atípicos concisos con baja densidad léxica o códigos numéricos sin vocabulario explícito, "
         "mitigables mediante reglas de reputación complementarias."
     )
 
@@ -919,8 +919,8 @@ def build_slide_10(prs, t: Theme):
     achievements = [
         ("RENDIMIENTO INDUSTRIAL COMPROBADO", t.accent_green, [
             "• Inferencia en 1.9 ms apta para procesar miles de SMS por segundo.",
-            "• 98.65% de exactitud con un recall del 94.63% en ataques reales.",
-            "• Control estricto de falsos positivos (0.72%) para banca y telecomunicaciones."
+            "• 98.65% de exactitud con un recall del 93.29% en ataques reales.",
+            "• Control estricto de falsos positivos (0.52%) para banca y telecomunicaciones."
         ]),
         ("ARQUITECTURA DETERMINISTA Y RESILIENTE", t.accent_blue, [
             "• Desacoplamiento estricto en 3 capas (React, FastAPI, PostgreSQL).",

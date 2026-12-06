@@ -94,7 +94,7 @@ NLP en español con inferencia supervisada en menos de 2 ms.
     <div style="font-weight: 700; color: #2B2D42;">Inferencia en Red</div>
   </div>
   <div class="card card-cyan">
-    <div style="font-size: 2.0rem; font-weight: 800; color: #0096C7;">0.72%</div>
+    <div style="font-size: 2.0rem; font-weight: 800; color: #0096C7;">0.52%</div>
     <div style="font-weight: 700; color: #2B2D42;">Falsos Positivos</div>
   </div>
 </div>
@@ -309,7 +309,7 @@ El preprocesamiento de lenguaje natural se divide en 5 etapas deterministas conc
 
     <div class="card card-green">
       <div style="color: #06D6A0; font-weight: 800; font-size: 1.15rem;">Snowball (Stemming)</div>
-      <p style="margin: 6px 0; font-size: 1.0rem; color: #2B2D42;">• 3.2 ms (15x más veloz).<br>• Cumple SLA (&lt; 5 ms).<br>• F1-Spam: 0.9495.</p>
+      <p style="margin: 6px 0; font-size: 1.0rem; color: #2B2D42;">• 3.2 ms (15x más veloz).<br>• Cumple SLA (&lt; 5 ms).<br>• F1-Spam: 0.9488.</p>
     </div>
   </div>
 </div>
@@ -321,9 +321,9 @@ Uno de los puntos metodológicos más relevantes evaluados en el proyecto fue el
 Evaluamos empíricamente spaCy (con su pipeline neuronal para español) frente a Snowball Stemmer:
 - spaCy registró un tiempo promedio de 48.7 ms por SMS en CPU, debido a la carga del árbol de dependencias sintácticas y POS tagging.
 - Snowball Stemmer promedió 3.2 ms por SMS, lo que representa una aceleración de 15.2 veces (más de un orden de magnitud).
-- Al comparar la métrica final de detección en la clase minoritaria (F1-Spam), spaCy alcanzó 0.9501 mientras que Snowball obtuvo 0.9495.
+- Al comparar la métrica final de detección en la clase minoritaria (F1-Spam), spaCy alcanzó 0.9501 mientras que Snowball obtuvo 0.9488.
 
-La diferencia predictiva es de apenas 0.06% (0.0006 en F1-Score). Adoptar spaCy hubiese significado multiplicar por 15 el costo computacional y violar el SLA requerido para pasarelas en tiempo real (< 5 ms). La decisión de ingeniería de seleccionar Snowball es empíricamente incontestable.
+La diferencia predictiva es mínima (0.0013 en F1-Score). Adoptar spaCy hubiese significado multiplicar por 15 el costo computacional y violar el SLA requerido para pasarelas en tiempo real (< 5 ms). La decisión de ingeniería de seleccionar Snowball es empíricamente incontestable.
 -->
 
 ---
@@ -343,12 +343,12 @@ La diferencia predictiva es de apenas 0.06% (0.0006 en F1-Score). Adoptar spaCy 
   <div>
     <div class="card card-green" style="margin-bottom: 16px;">
       <div style="color: #06D6A0; font-weight: 800; font-size: 1.15rem;">Regresión Logística</div>
-      <p style="margin: 6px 0; font-size: 1.0rem; color: #2B2D42;">• 98.65% exactitud.<br>• 94.63% recall amenazas.<br>• Salida continua para umbrales.</p>
+      <p style="margin: 6px 0; font-size: 1.0rem; color: #2B2D42;">• 98.65% exactitud.<br>• 93.29% recall amenazas.<br>• Salida continua para umbrales.</p>
     </div>
 
     <div class="card card-blue">
       <div style="color: #4361EE; font-weight: 800; font-size: 1.15rem;">Multinomial NB</div>
-      <p style="margin: 6px 0; font-size: 1.0rem; color: #2B2D42;">• 87.92% recall.<br>• +6.7% menos eficaz en enlaces ofuscados.</p>
+      <p style="margin: 6px 0; font-size: 1.0rem; color: #2B2D42;">• 87.92% recall.<br>• +5.4% menos eficaz en enlaces ofuscados.</p>
     </div>
   </div>
 </div>
@@ -359,7 +359,7 @@ Para la selección del clasificador, sometimos tres familias de algoritmos a val
 
 1. DummyClassifier (Línea Base): Logró 86.64% de exactitud prediciendo siempre la clase mayoritaria (ham), con 0% de recall en spam. Esto demuestra por qué en datasets desbalanceados la exactitud simple es una métrica engañosa si no se evalúa el recall.
 2. Multinomial Naive Bayes: Alcanzó 87.92% de recall en amenazas. Su debilidad teórica radica en la suposición de independencia condicional entre términos, fallando en detectar combinaciones maliciosas donde los atacantes ofuscan palabras.
-3. Regresión Logística (L2, C=50.0): Alcanzó 94.63% de recall en ataques reales (un 6.7% superior a Naive Bayes). Al modelar los pesos de las combinaciones de unigramas y bigramas, asigna probabilidades continuas sigmoideas que permiten calibrar dinámicamente la sensibilidad ante políticas de riesgo bancario.
+3. Regresión Logística (L2, C=50.0): Alcanzó 93.29% de recall en ataques reales (un 5.4% superior a Naive Bayes) y 0.9705 de F1-Macro. Al modelar los pesos de las combinaciones de unigramas y bigramas, asigna probabilidades continuas sigmoideas que permiten calibrar dinámicamente la sensibilidad ante políticas de riesgo bancario.
 -->
 
 ---
@@ -377,11 +377,11 @@ Para la selección del clasificador, sometimos tres familias de algoritmos a val
     <div style="font-weight: 700; font-size: 0.85rem; color: #2B2D42;">EXACTITUD GLOBAL</div>
   </div>
   <div class="card card-cyan">
-    <div style="font-size: 2.2rem; font-weight: 800; color: #0096C7;">0.72%</div>
+    <div style="font-size: 2.2rem; font-weight: 800; color: #0096C7;">0.52%</div>
     <div style="font-weight: 700; font-size: 0.85rem; color: #2B2D42;">FALSOS POSITIVOS</div>
   </div>
   <div class="card card-blue">
-    <div style="font-size: 2.2rem; font-weight: 800; color: #4361EE;">94.63%</div>
+    <div style="font-size: 2.2rem; font-weight: 800; color: #4361EE;">93.29%</div>
     <div style="font-weight: 700; font-size: 0.85rem; color: #2B2D42;">DETECCIÓN FRAUDES</div>
   </div>
   <div class="card card-amber">
@@ -393,7 +393,7 @@ Para la selección del clasificador, sometimos tres familias de algoritmos a val
 <div class="grid-2">
   <div class="card card-green">
     <div style="color: #06D6A0; font-weight: 800; font-size: 1.1rem; margin-bottom: 4px;">CERO FRICCIÓN EN BANCA</div>
-    <p style="margin: 0; font-size: 0.95rem; color: #2B2D42;">• 99.28% de entrega en mensajes legítimos.<br>• No bloquea códigos bancarios ni avisos críticos.</p>
+    <p style="margin: 0; font-size: 0.95rem; color: #2B2D42;">• 99.48% de entrega en mensajes legítimos.<br>• No bloquea códigos bancarios ni avisos críticos.</p>
   </div>
 
   <div class="card card-blue">
@@ -407,12 +407,12 @@ NOTAS DEL ORADOR:
 La evaluación final en producción se realizó sobre el conjunto de prueba independiente de 1.115 mensajes reales (966 legítimos y 149 ataques):
 
 - Exactitud Global: 98.65% (1.100 aciertos sobre 1.115 mensajes).
-- Tasa de Falsos Positivos (FPR): 0.72% (únicamente 7 falsos positivos en 966 mensajes legítimos).
-- Tasa de Falsos Negativos (FNR): 5.37% (solo 8 fraudes no detectados de 149).
-- Detección de Amenazas (Recall): 94.63% (141 de 149 smishing interceptados con éxito).
+- Tasa de Falsos Positivos (FPR): 0.52% (únicamente 5 falsos positivos en 966 mensajes legítimos).
+- Tasa de Falsos Negativos (FNR): 6.71% (solo 10 fraudes no detectados de 149).
+- Detección de Amenazas (Recall): 93.29% (139 de 149 smishing interceptados con éxito, precisión 96.53%, F1-Spam 0.9488).
 - Latencia promedio de inferencia: 1.9 ms por mensaje.
 
-En un entorno bancario real, un falso positivo es el peor escenario: significa bloquearle al usuario su código OTP de transferencia o la confirmación de una compra legítima. Con un 0.72% de FPR garantizamos una entrega transparente del 99.28% sin fricción operacional. Y los 8 falsos negativos correspondieron a mensajes atípicos ultra cortos de menos de 15 caracteres sin contexto lingüístico ('Ok', 'Llama luego'), mitigables mediante reglas de reputación complementarias.
+En un entorno bancario real, un falso positivo es el peor escenario: significa bloquearle al usuario su código OTP de transferencia o la confirmación de una compra legítima. Con un 0.52% de FPR garantizamos una entrega transparente del 99.48% sin fricción operacional. Y los 10 falsos negativos correspondieron a mensajes atípicos concisos con baja densidad léxica o códigos numéricos sin vocabulario explícito de urgencia, mitigables mediante reglas de reputación complementarias.
 -->
 
 ---
@@ -451,7 +451,7 @@ Esta transparencia permite a los auditores forenses validar las decisiones del m
 <div class="grid-3" style="margin-bottom: 20px;">
   <div class="card card-green">
     <div style="color: #06D6A0; font-weight: 800; font-size: 1.1rem; margin-bottom: 8px;">RENDIMIENTO INDUSTRIAL</div>
-    <p style="font-size: 0.95rem; color: #2B2D42; margin: 0;">• Inferencia en 1.9 ms apta para miles de SMS/segundo.<br>• 98.65% de exactitud con 94.63% de recall.<br>• Control estricto de falsos positivos (0.72%).</p>
+    <p style="font-size: 0.95rem; color: #2B2D42; margin: 0;">• Inferencia en 1.9 ms apta para miles de SMS/segundo.<br>• 98.65% de exactitud con 93.29% de recall.<br>• Control estricto de falsos positivos (0.52%).</p>
   </div>
 
   <div class="card card-blue">
