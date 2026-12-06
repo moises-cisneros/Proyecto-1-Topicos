@@ -204,8 +204,8 @@ def generate_ml_benchmark_cm(is_dark=False):
 
     ax1.set_facecolor(p["surface"])
     models = ['Baseline\n(Dummy)', 'Multinomial\nNaive Bayes', 'Regresión\nLogística (Ganador)']
-    accuracy = [86.64, 98.21, 98.65]
-    f1_spam = [0.0, 92.91, 94.88]
+    accuracy = [85.94, 98.03, 98.78]
+    f1_spam = [0.0, 92.93, 95.65]
 
     x = np.arange(len(models))
     width = 0.32
@@ -213,7 +213,7 @@ def generate_ml_benchmark_cm(is_dark=False):
     rects1 = ax1.bar(x - width/2, accuracy, width, label='Exactitud Global', color=p["accent_blue"], edgecolor=p["border"])
     rects2 = ax1.bar(x + width/2, f1_spam, width, label='F1-Score en Amenazas', color=p["accent_green"], edgecolor=p["border"])
 
-    ax1.set_title("Comparación de Clasificadores (Holdout N=1.115)", fontsize=11, fontweight='bold', pad=12, color=p["text"])
+    ax1.set_title("Comparación de Clasificadores (Holdout N=1.067)", fontsize=11, fontweight='bold', pad=12, color=p["text"])
     ax1.set_xticks(x)
     ax1.set_xticklabels(models, fontsize=8.5, color=p["text"])
     ax1.set_ylim(0, 115)
@@ -232,31 +232,31 @@ def generate_ml_benchmark_cm(is_dark=False):
     ax2.set_xlim(0, 10)
     ax2.set_ylim(0, 10)
     ax2.axis('off')
-    ax2.set_title("Matriz de Confusión en Producción (N = 1.115)", fontsize=11, fontweight='bold', pad=12, color=p["text"])
+    ax2.set_title("Matriz de Confusión en Producción (N = 1.067)", fontsize=11, fontweight='bold', pad=12, color=p["text"])
 
     tn_box = patches.FancyBboxPatch((1, 5.2), 3.8, 3.8, boxstyle="round,pad=0.3", fc="#1C2E28" if is_dark else "#ECFDF5", ec=p["accent_green"], lw=2)
     ax2.add_patch(tn_box)
-    ax2.text(2.9, 7.8, "TN = 961", ha='center', fontsize=13, fontweight='bold', color=p["accent_green"])
+    ax2.text(2.9, 7.8, "TN = 911", ha='center', fontsize=13, fontweight='bold', color=p["accent_green"])
     ax2.text(2.9, 6.7, "Mensajes Legítimos", ha='center', fontsize=8.5, color=p["text"])
-    ax2.text(2.9, 5.8, "99.48% Entregados", ha='center', fontsize=7.5, color=p["text_muted"])
+    ax2.text(2.9, 5.8, "99.35% Entregados", ha='center', fontsize=7.5, color=p["text_muted"])
 
     fp_box = patches.FancyBboxPatch((5.2, 5.2), 3.8, 3.8, boxstyle="round,pad=0.3", fc="#2A1A10" if is_dark else "#FFFBEB", ec=p["accent_amber"], lw=1.5)
     ax2.add_patch(fp_box)
-    ax2.text(7.1, 7.8, "FP = 5", ha='center', fontsize=13, fontweight='bold', color=p["accent_amber"])
+    ax2.text(7.1, 7.8, "FP = 6", ha='center', fontsize=13, fontweight='bold', color=p["accent_amber"])
     ax2.text(7.1, 6.7, "Falsos Positivos", ha='center', fontsize=8.5, color=p["text"])
-    ax2.text(7.1, 5.8, "FPR = 0.52% (< 1% SLA)", ha='center', fontsize=7.5, color=p["accent_green"])
+    ax2.text(7.1, 5.8, "FPR = 0.65% (< 1% SLA)", ha='center', fontsize=7.5, color=p["accent_green"])
 
     fn_box = patches.FancyBboxPatch((1, 1), 3.8, 3.8, boxstyle="round,pad=0.3", fc="#3A1017" if is_dark else "#FEF2F2", ec=p["accent_red"], lw=1.5)
     ax2.add_patch(fn_box)
-    ax2.text(2.9, 3.6, "FN = 10", ha='center', fontsize=13, fontweight='bold', color=p["accent_red"])
+    ax2.text(2.9, 3.6, "FN = 7", ha='center', fontsize=13, fontweight='bold', color=p["accent_red"])
     ax2.text(2.9, 2.5, "Falsos Negativos", ha='center', fontsize=8.5, color=p["text"])
-    ax2.text(2.9, 1.6, "FNR = 6.71%", ha='center', fontsize=7.5, color=p["text_muted"])
+    ax2.text(2.9, 1.6, "FNR = 4.67%", ha='center', fontsize=7.5, color=p["text_muted"])
 
     tp_box = patches.FancyBboxPatch((5.2, 1), 3.8, 3.8, boxstyle="round,pad=0.3", fc="#1A2544" if is_dark else "#EFF6FF", ec=p["accent_blue"], lw=2)
     ax2.add_patch(tp_box)
-    ax2.text(7.1, 3.6, "TP = 139", ha='center', fontsize=13, fontweight='bold', color=p["accent_blue"])
+    ax2.text(7.1, 3.6, "TP = 143", ha='center', fontsize=13, fontweight='bold', color=p["accent_blue"])
     ax2.text(7.1, 2.5, "Amenazas Bloqueadas", ha='center', fontsize=8.5, color=p["text"])
-    ax2.text(7.1, 1.6, "Recall = 93.29%", ha='center', fontsize=7.5, color=p["accent_blue"])
+    ax2.text(7.1, 1.6, "Recall = 95.33%", ha='center', fontsize=7.5, color=p["accent_blue"])
 
     for ax in (ax1, ax2):
         for spine in ax.spines.values():
