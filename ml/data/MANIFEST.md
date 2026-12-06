@@ -7,6 +7,10 @@ Este directorio centraliza los conjuntos de datos de **SMS Sentinel**, sus parti
 | Archivo | Split (`data_schema.py`) | Propósito | Regla de Uso |
 | :--- | :--- | :--- | :--- |
 | `ml/data/raw/sms_spanish.csv` | — | Corpus crudo original en español (5572 registros crudos). | Solo lectura; fuente base para limpieza, deduplicación y partición. |
+| `ml/data/raw/imc25/imc25_es.csv` | — | Muestra del corpus real de smishing en español IMC25 (licencia `CC BY 4.0`, `origin=real`, tope `1500` en `sources.json`). | Regenerar con `python -m ml.scripts.download_sources --source imc25`. |
+| `ml/data/raw/tanaos/tanaos_es.csv` | — | Muestra sintética de SMS en español Tanaos (licencia `MIT`, `origin=synthetic`, tope `1000` en `sources.json`). | Regenerar con `python -m ml.scripts.download_sources --source tanaos`. |
+| `ml/data/raw/synthetic_bo/synthetic_bo.csv` | — | Generador determinista propio de smishing y `ham` boliviano/LATAM (licencia `MIT`, `origin=synthetic`, `random_state=42`, tope `800` en `sources.json`). | Regenerar con `python -m ml.scripts.generate_synthetic --random-state 42`. |
+| `ml/data/sources.json` | — | Registro declarativo de fuentes externas/sintéticas, licencias, rutas, topes (`max_rows`) y semilla. | Fuente de verdad para descubrimiento y mezcla con topes por fuente. |
 | `ml/data/processed/train.csv` | `train` | Partición de entrenamiento (4080 filas: 3573 `ham`, 507 `spam`). | Entrenamiento y validación cruzada (5-Fold Stratified CV). |
 | `ml/data/processed/test.csv` | `test` | Partición holdout de prueba (1021 filas: 894 `ham`, 127 `spam`). | Congelada para evaluación final; prohibido ajustar hiperparámetros sobre ella. |
 | `ml/data/challenge/challenge_dev.csv` | `challenge_dev` | 24 mensajes escritos a mano, incluyendo los 9 ejemplos de la interfaz web. | Medir mejoras de smishing actual y falsos positivos difíciles durante decisiones de ajuste (HU-16). |
