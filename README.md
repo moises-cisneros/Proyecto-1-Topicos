@@ -269,6 +269,10 @@ pnpm docker:logs     # Ver logs en vivo
 pnpm docker:down     # Detener y remover contenedores
 ```
 
+Los registros de auditoría del agente se almacenan en dos canales correlacionados por `run_id`:
+- **PostgreSQL (`agent_runs`):** tabla relacional configurada mediante `AGENT_DATABASE_URL` con ruta, `message_chars`, `tool_calls`, `verdict`, `error`, `model` y `latency_ms`.
+- **Logs JSON estructurados:** emitidos en salida estándar por `sms_sentinel.agent` (`apps/agent/logging_config.py`), una línea JSON por ejecución (incluyendo degradación automática con `db_error` si la base de datos no responde, sin claves ni textos mayores a 1000 caracteres).
+
 ---
 
 ### Opción B: Ejecución Local Monorepo (pnpm + Python)
