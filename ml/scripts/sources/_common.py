@@ -12,6 +12,7 @@ import pandas as pd
 
 from ml.scripts.data_schema import COLUMNS, LABELS, ORIGINS, SPLITS
 
+
 def normalize_source_dataframe(
     df: pd.DataFrame,
     source_name: str,
@@ -26,7 +27,9 @@ def normalize_source_dataframe(
         raise ValueError(f"Invalid split '{default_split}'; expected one of {SPLITS}")
 
     if "text" not in df.columns or "label" not in df.columns:
-        raise ValueError(f"Source '{source_name}' must contain 'text' and 'label' columns")
+        raise ValueError(
+            f"Source '{source_name}' must contain 'text' and 'label' columns"
+        )
 
     out = pd.DataFrame()
     out["text"] = df["text"].astype(str).str.strip()
@@ -55,9 +58,7 @@ def normalize_source_dataframe(
         else out["id"]
     )
     out["split"] = (
-        df["split"].astype(str).str.strip()
-        if "split" in df.columns
-        else default_split
+        df["split"].astype(str).str.strip() if "split" in df.columns else default_split
     )
 
     out = out[out["text"] != ""].copy()

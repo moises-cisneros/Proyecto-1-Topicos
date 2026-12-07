@@ -9,8 +9,9 @@ Valida:
 """
 
 from datetime import datetime
-from fastapi.testclient import TestClient
+
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -18,7 +19,6 @@ from sqlalchemy.pool import StaticPool
 from api.database import Base, get_db
 from api.main import app
 from api.models_db import MessageAudit
-
 
 # Configurar SQLite en memoria para pruebas aisladas y deterministas
 TEST_DATABASE_URL = "sqlite:///:memory:"
@@ -46,6 +46,7 @@ def db_session():
 @pytest.fixture(scope="function")
 def client_with_db(db_session):
     """Cliente de prueba de FastAPI con dependencia get_db sobreescrita con la BD de prueba."""
+
     def override_get_db():
         try:
             yield db_session
@@ -61,6 +62,7 @@ def client_with_db(db_session):
 @pytest.fixture(scope="function")
 def client_without_db():
     """Cliente de prueba simulando desconexión o fallo total de la base de datos."""
+
     def override_get_db_disconnected():
         yield None
 
@@ -99,7 +101,9 @@ def test_predict_batch_persists_all_records(client_with_db: TestClient, db_sessi
     payload = {
         "messages": [
             {"text": "Hola amigo, nos vemos a las ocho para cenar."},
-            {"text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"},
+            {
+                "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
+            },
         ]
     }
     response = client_with_db.post("/predict/batch", json=payload)
@@ -173,7 +177,7 @@ def test_graceful_degradation_when_db_is_down(client_without_db: TestClient):
         "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
     }
     response = client_without_db.post("/predict", json=payload)
-    
+
     # La inferencia debe completarse con éxito a pesar de que no haya BD
     assert response.status_code == 200
     data = response.json()

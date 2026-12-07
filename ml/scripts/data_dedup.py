@@ -49,9 +49,13 @@ def assign_group_keys(df: pd.DataFrame) -> pd.DataFrame:
     if "group_key" not in result.columns:
         result["group_key"] = ""
 
-    missing_mask = result["group_key"].isna() | (result["group_key"].astype(str).str.strip() == "")
+    missing_mask = result["group_key"].isna() | (
+        result["group_key"].astype(str).str.strip() == ""
+    )
     if missing_mask.any():
-        result.loc[missing_mask, "group_key"] = result.loc[missing_mask, "text"].map(compute_group_key)
+        result.loc[missing_mask, "group_key"] = result.loc[missing_mask, "text"].map(
+            compute_group_key
+        )
     result["group_key"] = result["group_key"].astype(str).str.strip()
     return result
 

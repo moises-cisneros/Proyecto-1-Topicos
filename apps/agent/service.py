@@ -1,8 +1,8 @@
 """Router-based implementation of the AgentService port."""
 
-from datetime import datetime, timezone
 import time
 import uuid
+from datetime import UTC, datetime
 
 from agent.chain import execute_chain
 from agent.limits import MAX_HISTORY_TURNS
@@ -44,7 +44,7 @@ class RouterAgentService:
         latency_ms = int((time.perf_counter() - start) * 1000)
         record = AgentRunRecord(
             run_id=run_id,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             user_message=request.message,
             route=result.route,
             reply=result.reply,

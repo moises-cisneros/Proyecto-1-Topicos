@@ -50,7 +50,9 @@ class OpenAILLMClient:
             payload["response_format"] = {"type": "json_object"}
 
         for attempt in range(2):
-            content = self._post_completion(url, headers, payload, allow_json_retry=(attempt == 0))
+            content = self._post_completion(
+                url, headers, payload, allow_json_retry=(attempt == 0)
+            )
             if content is None:
                 continue
 
@@ -60,7 +62,9 @@ class OpenAILLMClient:
                 except json.JSONDecodeError as exc:
                     if attempt == 0:
                         continue
-                    raise LLMClientError("LLM returned invalid JSON content after retry") from exc
+                    raise LLMClientError(
+                        "LLM returned invalid JSON content after retry"
+                    ) from exc
 
             return content
 
@@ -74,10 +78,14 @@ class OpenAILLMClient:
         allow_json_retry: bool,
     ) -> str | None:
         try:
-            with httpx.Client(timeout=self.timeout_s, transport=self._transport) as client:
+            with httpx.Client(
+                timeout=self.timeout_s, transport=self._transport
+            ) as client:
                 response = client.post(url, headers=headers, json=payload)
         except httpx.TimeoutException as exc:
-            raise LLMClientError(f"LLM request timed out after {self.timeout_s}s") from exc
+            raise LLMClientError(
+                f"LLM request timed out after {self.timeout_s}s"
+            ) from exc
         except httpx.HTTPError as exc:
             raise LLMClientError(f"LLM transport error: {type(exc).__name__}") from exc
 
@@ -96,7 +104,9 @@ class OpenAILLMClient:
         except (KeyError, IndexError, TypeError) as exc:
             if allow_json_retry:
                 return None
-            raise LLMClientError("LLM provider response missing choices[0].message.content") from exc
+            raise LLMClientError(
+                "LLM provider response missing choices[0].message.content"
+            ) from exc
 
         if not isinstance(content, str):
             if allow_json_retry:

@@ -21,15 +21,23 @@ CHALLENGE_FINAL_PATH = ROOT / "ml/data/challenge/challenge_final.csv"
 HU14_SOURCES = {"imc25": imc25, "tanaos": tanaos, "synthetic_bo": synthetic_bo}
 
 
-def load_capped_sources(caps: dict[str, int] | None = None, random_state: int = 42) -> pd.DataFrame:
+def load_capped_sources(
+    caps: dict[str, int] | None = None, random_state: int = 42
+) -> pd.DataFrame:
     """Load the HU-14 adapters through discovery, applying per-source caps."""
     discovered = {m.NAME: m for m in discover_sources() if m.NAME in HU14_SOURCES}
-    assert set(discovered) == set(HU14_SOURCES), "discover_sources() must find the HU-14 adapters"
-    config = json.loads((ROOT / "ml/data/sources.json").read_text(encoding="utf-8"))["sources"]
+    assert set(discovered) == set(HU14_SOURCES), (
+        "discover_sources() must find the HU-14 adapters"
+    )
+    config = json.loads((ROOT / "ml/data/sources.json").read_text(encoding="utf-8"))[
+        "sources"
+    ]
     frames = []
     for name, module in discovered.items():
         cap = (caps or {}).get(name, config[name]["max_rows"])
-        frames.append(apply_source_cap(module.load(), max_rows=cap, random_state=random_state))
+        frames.append(
+            apply_source_cap(module.load(), max_rows=cap, random_state=random_state)
+        )
     return pd.concat(frames, ignore_index=True)[COLUMNS]
 
 
@@ -40,7 +48,7 @@ def test_all_source_adapters_conform_to_schema_and_preserve_provenance():
         (synthetic_bo, "synthetic_bo", "synthetic"),
     ]
     for module, expected_name, expected_origin in expected:
-        assert module.NAME == expected_name
+        assert expected_name == module.NAME
         df = module.load()
         assert len(df) > 0
         assert list(df.columns) == COLUMNS
@@ -72,7 +80,9 @@ def test_per_source_caps_enforced_and_reproducible():
     pd.testing.assert_frame_equal(df1, df2)
     for source_name, cap in caps.items():
         count = (df1["source"] == source_name).sum()
-        assert 0 < count <= cap, f"Source '{source_name}' exceeded cap {cap}: got {count}"
+        assert 0 < count <= cap, (
+            f"Source '{source_name}' exceeded cap {cap}: got {count}"
+        )
 
 
 def test_prepare_splits_reproducible_with_multisource_mix(tmp_path: Path):
@@ -95,5 +105,9 @@ def test_prepare_splits_reproducible_with_multisource_mix(tmp_path: Path):
     assert set(train_1["source"]) | set(test_1["source"]) == set(HU14_SOURCES)
     assert compute_sha256(dir_1 / "train.csv") == compute_sha256(dir_2 / "train.csv")
     assert compute_sha256(dir_1 / "test.csv") == compute_sha256(dir_2 / "test.csv")
-    pd.testing.assert_frame_equal(train_1.reset_index(drop=True), train_2.reset_index(drop=True))
-    pd.testing.assert_frame_equal(test_1.reset_index(drop=True), test_2.reset_index(drop=True))
+    pd.testing.assert_frame_equal(
+        train_1.reset_index(drop=True), train_2.reset_index(drop=True)
+    )
+    pd.testing.assert_frame_equal(
+        test_1.reset_index(drop=True), test_2.reset_index(drop=True)
+    )

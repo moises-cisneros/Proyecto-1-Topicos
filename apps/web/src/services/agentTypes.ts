@@ -5,12 +5,7 @@ export const AGENT_MAX_CHARS = 1000;
 export const AGENT_MAX_HISTORY = 6;
 
 export type AgentRoute =
-  | 'analyze'
-  | 'question'
-  | 'missing_info'
-  | 'out_of_scope'
-  | 'tool_error'
-  | 'fallback';
+  'analyze' | 'question' | 'missing_info' | 'out_of_scope' | 'tool_error' | 'fallback';
 
 export interface HistoryTurn {
   role: 'user' | 'agent';

@@ -1,6 +1,6 @@
 """Router de bienvenida y estado de salud del servicio."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Request
 
@@ -42,6 +42,6 @@ async def health_check(request: Request):
         model_loaded=pipeline_loaded,
         model_name=model_name,
         version="1.0.0",
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         database_connected=db_connected,
     )

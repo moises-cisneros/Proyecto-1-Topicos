@@ -16,12 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface HistoryAuditTableProps {
   onSelectMessage?: (text: string) => void;
@@ -49,9 +44,7 @@ export const HistoryAuditTable: React.FC<HistoryAuditTableProps> = ({ onSelectMe
       const data = await getHistory(pageLimit, pageIndex * pageLimit);
       setHistoryData(data);
     } catch {
-      setError(
-        'No se pudo sincronizar el registro de actividad desde el servidor.'
-      );
+      setError('No se pudo sincronizar el registro de actividad desde el servidor.');
     } finally {
       setLoading(false);
     }
@@ -90,7 +83,8 @@ export const HistoryAuditTable: React.FC<HistoryAuditTableProps> = ({ onSelectMe
             </Badge>
           </div>
           <p className="text-xs text-text-secondary mt-1">
-            Trazabilidad inmutable de clasificaciones realizadas, niveles de riesgo y tiempos de respuesta.
+            Trazabilidad inmutable de clasificaciones realizadas, niveles de riesgo y tiempos de
+            respuesta.
           </p>
         </div>
 
@@ -125,13 +119,20 @@ export const HistoryAuditTable: React.FC<HistoryAuditTableProps> = ({ onSelectMe
 
       <Card className="overflow-hidden">
         {loading ? (
-          <div className="p-6 space-y-3" aria-busy="true" aria-label="Cargando historial de eventos">
+          <div
+            className="p-6 space-y-3"
+            aria-busy="true"
+            aria-label="Cargando historial de eventos"
+          >
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
         ) : error ? (
-          <Alert variant="threat" className="rounded-none border-0 border-b border-threat-border items-center justify-between font-mono text-xs">
+          <Alert
+            variant="threat"
+            className="rounded-none border-0 border-b border-threat-border items-center justify-between font-mono text-xs"
+          >
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <AlertDescription>{error}</AlertDescription>

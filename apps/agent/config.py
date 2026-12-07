@@ -75,5 +75,6 @@ class AgentConfig:
             llm_model=os.getenv("LLM_MODEL", "").strip(),
             predict_base_url=os.getenv("PREDICT_BASE_URL", "").strip(),
             # Some providers reject response_format=json_object; set LLM_JSON_MODE=off for them.
-            llm_json_mode=os.getenv("LLM_JSON_MODE", "").strip().lower() not in {"off", "false", "0"},
+            llm_json_mode=os.getenv("LLM_JSON_MODE", "").strip().lower()
+            not in {"off", "false", "0"},
         )

@@ -22,4 +22,6 @@ def load(raw_path: Path = DEFAULT_RAW_PATH) -> pd.DataFrame:
             f"Tanaos raw file not found at {path}. Run: python -m ml.scripts.download_sources --source tanaos"
         )
     df = pd.read_csv(path)
-    return normalize_source_dataframe(df, source_name=NAME, origin=ORIGIN, default_country="LATAM")
+    return normalize_source_dataframe(
+        df, source_name=NAME, origin=ORIGIN, default_country="LATAM"
+    )

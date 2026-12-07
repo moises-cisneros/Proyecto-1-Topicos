@@ -35,4 +35,7 @@ def test_explicit_stemmer_is_never_cached():
 
 
 def test_synthetic_tokens_are_preserved_with_default_stemmer():
-    assert tokenizer.stem_tokens(["TOKEN_URL", "TOKEN_TEL"]) == ["TOKEN_URL", "TOKEN_TEL"]
+    assert tokenizer.stem_tokens(["TOKEN_URL", "TOKEN_TEL"]) == [
+        "TOKEN_URL",
+        "TOKEN_TEL",
+    ]

@@ -77,8 +77,12 @@ def test_discover_sources_loads_modules_from_directory(tmp_path):
     src_dir = tmp_path / "sources"
     src_dir.mkdir()
     (src_dir / "__init__.py").write_text("", encoding="utf-8")
-    (src_dir / "_helper.py").write_text("NAME = 'ignored'\ndef load(): pass\n", encoding="utf-8")
-    (src_dir / "alpha.py").write_text("NAME = 'alpha'\ndef load(): return None\n", encoding="utf-8")
+    (src_dir / "_helper.py").write_text(
+        "NAME = 'ignored'\ndef load(): pass\n", encoding="utf-8"
+    )
+    (src_dir / "alpha.py").write_text(
+        "NAME = 'alpha'\ndef load(): return None\n", encoding="utf-8"
+    )
     (src_dir / "incomplete.py").write_text("NAME = 'no_loader'\n", encoding="utf-8")
 
     modules = discover_sources(sources_dir=src_dir)

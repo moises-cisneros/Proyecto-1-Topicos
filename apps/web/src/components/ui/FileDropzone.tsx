@@ -14,7 +14,13 @@ export interface FileDropzoneProps {
 }
 
 /** Zona de carga con estados vacio, seleccionado y error (DESIGN.md 5.2). */
-export function FileDropzone({ onFileSelect, file, error, accept = '.csv', label = 'Archivo CSV' }: FileDropzoneProps) {
+export function FileDropzone({
+  onFileSelect,
+  file,
+  error,
+  accept = '.csv',
+  label = 'Archivo CSV',
+}: FileDropzoneProps) {
   const id = React.useId();
   const [dragging, setDragging] = React.useState(false);
 

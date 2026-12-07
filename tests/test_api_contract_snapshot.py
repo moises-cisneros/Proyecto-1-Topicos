@@ -42,8 +42,12 @@ def test_main_module_is_thin_and_has_no_sys_path_hack():
     """apps/api/main.py debe tener menos de 100 líneas y no manipular sys.path."""
     source = API_MAIN_PATH.read_text(encoding="utf-8")
     lines = source.splitlines()
-    assert len(lines) < 100, f"main.py tiene {len(lines)} líneas (máximo permitido: < 100)"
-    assert "sys.path" not in source, "main.py no debe modificar sys.path (lo resuelve PYTHONPATH)"
+    assert len(lines) < 100, (
+        f"main.py tiene {len(lines)} líneas (máximo permitido: < 100)"
+    )
+    assert "sys.path" not in source, (
+        "main.py no debe modificar sys.path (lo resuelve PYTHONPATH)"
+    )
 
 
 def test_root_and_health_contract_responses():

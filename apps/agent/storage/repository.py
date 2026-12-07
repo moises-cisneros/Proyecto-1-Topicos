@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -19,7 +20,9 @@ from agent.ports import AgentRunRecord
 from agent.storage.models import AgentBase, AgentRunModel
 
 
-def _create_session_factory(database_url: str) -> tuple[Callable[[], Session] | None, str | None]:
+def _create_session_factory(
+    database_url: str,
+) -> tuple[Callable[[], Session] | None, str | None]:
     """Creates a SQLAlchemy session factory without raising on connection errors."""
     if not database_url:
         return None, None
@@ -56,8 +59,14 @@ class DbRunRecorder:
         if session_factory is not None:
             self._session_factory: Callable[[], Session] | None = session_factory
         else:
-            resolved_url = os.getenv("AGENT_DATABASE_URL", "") if database_url is None else database_url
-            self._session_factory, self._init_error = _create_session_factory(resolved_url.strip())
+            resolved_url = (
+                os.getenv("AGENT_DATABASE_URL", "")
+                if database_url is None
+                else database_url
+            )
+            self._session_factory, self._init_error = _create_session_factory(
+                resolved_url.strip()
+            )
 
     def record(self, run: AgentRunRecord) -> None:
         """Persists run metadata to DB when available and writes one JSON log line."""
@@ -72,8 +81,12 @@ class DbRunRecorder:
                     created_at=run.created_at,
                     route=run.route.value,
                     message_chars=len(run.user_message),
-                    tool_calls=sanitize_value([tc.model_dump() for tc in run.tool_calls]),
-                    verdict=sanitize_value(run.verdict.model_dump()) if run.verdict is not None else None,
+                    tool_calls=sanitize_value(
+                        [tc.model_dump() for tc in run.tool_calls]
+                    ),
+                    verdict=sanitize_value(run.verdict.model_dump())
+                    if run.verdict is not None
+                    else None,
                     error=sanitize_text(run.error) if run.error is not None else None,
                     model=run.model,
                     latency_ms=run.latency_ms,

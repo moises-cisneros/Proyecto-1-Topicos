@@ -6,7 +6,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from ml.scripts.generate_synthetic import DEFAULT_RANDOM_STATE, generate_synthetic_dataset
+from ml.scripts.generate_synthetic import (
+    DEFAULT_RANDOM_STATE,
+    generate_synthetic_dataset,
+)
 from ml.scripts.sources._common import normalize_source_dataframe
 
 NAME = "synthetic_bo"
@@ -25,4 +28,6 @@ def load(
         df = pd.read_csv(path)
     else:
         df = generate_synthetic_dataset(random_state=random_state)
-    return normalize_source_dataframe(df, source_name=NAME, origin=ORIGIN, default_country="BO")
+    return normalize_source_dataframe(
+        df, source_name=NAME, origin=ORIGIN, default_country="BO"
+    )

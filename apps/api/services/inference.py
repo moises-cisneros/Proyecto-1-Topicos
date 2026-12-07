@@ -7,15 +7,16 @@ import sys
 import time
 import weakref
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import joblib
 from sklearn.pipeline import Pipeline
 
 from api.config import DEFAULT_METRICS_PATH, DEFAULT_MODEL_PATH, resolve_path
-from api.services.fast_scorer import FastScorer, build_fast_scorer
 from api.schemas import PredictionResponse
+from api.services.fast_scorer import FastScorer, build_fast_scorer
 from pipeline.nlp.normalizer import normalize_text
+
 # Importar preprocess_for_pipeline para deserialización correcta de joblib
 from pipeline.nlp.pipeline_builder import preprocess_for_pipeline  # noqa: F401
 
@@ -36,7 +37,7 @@ def register_legacy_pipeline_aliases() -> None:
         pass
 
 
-def load_ml_pipeline(model_path: Optional[Path] = None) -> tuple[Optional[Pipeline], str]:
+def load_ml_pipeline(model_path: Path | None = None) -> tuple[Pipeline | None, str]:
     """Carga el pipeline entrenado desde disco y retorna (pipeline, model_name)."""
     register_legacy_pipeline_aliases()
     model_file = resolve_path(model_path or DEFAULT_MODEL_PATH)
@@ -48,22 +49,30 @@ def load_ml_pipeline(model_path: Optional[Path] = None) -> tuple[Optional[Pipeli
     try:
         loaded_pipeline = joblib.load(model_file)
         classifier = loaded_pipeline.named_steps.get("classifier")
-        model_name = classifier.__class__.__name__ if classifier else "UnknownClassifier"
-        logger.info("Pipeline ML cargado exitosamente desde %s (Modelo: %s)", model_file, model_name)
+        model_name = (
+            classifier.__class__.__name__ if classifier else "UnknownClassifier"
+        )
+        logger.info(
+            "Pipeline ML cargado exitosamente desde %s (Modelo: %s)",
+            model_file,
+            model_name,
+        )
         return loaded_pipeline, model_name
     except Exception as exc:
-        logger.error("Error al cargar pipeline ML desde %s: %s", model_file, exc, exc_info=True)
+        logger.error(
+            "Error al cargar pipeline ML desde %s: %s", model_file, exc, exc_info=True
+        )
         return None, "ErrorLoadingModel"
 
 
-def load_metrics_file(metrics_path: Optional[Path] = None) -> Optional[dict[str, Any]]:
+def load_metrics_file(metrics_path: Path | None = None) -> dict[str, Any] | None:
     """Carga las métricas de evaluación del modelo desde disco."""
     metrics_file = resolve_path(metrics_path or DEFAULT_METRICS_PATH)
     if not metrics_file.exists():
         return None
 
     try:
-        with open(metrics_file, "r", encoding="utf-8") as f:
+        with open(metrics_file, encoding="utf-8") as f:
             return json.load(f)
     except Exception:
         return None
@@ -93,7 +102,7 @@ def extract_detected_tokens(raw_text: str) -> list[str]:
 # Un FastScorer por objeto de pipeline cargado (None si su forma no es soportada). Cada entrada guarda
 # los atributos ajustados con los que se construyo (vocabulario y coeficientes): si el pipeline se
 # reajusta en el mismo objeto, scikit-learn asigna objetos nuevos y la entrada se reconstruye.
-_FAST_SCORERS: "weakref.WeakKeyDictionary[Any, tuple[Any, Any, Optional[FastScorer]]]" = (
+_FAST_SCORERS: "weakref.WeakKeyDictionary[Any, tuple[Any, Any, FastScorer | None]]" = (
     weakref.WeakKeyDictionary()
 )
 
@@ -106,7 +115,7 @@ def _fitted_state(pipeline: Any) -> tuple[Any, Any]:
     return vocabulary, coefficients
 
 
-def _get_fast_scorer(pipeline: Any) -> Optional[FastScorer]:
+def _get_fast_scorer(pipeline: Any) -> FastScorer | None:
     vocabulary, coefficients = _fitted_state(pipeline)
     try:
         cached = _FAST_SCORERS.get(pipeline)
@@ -119,7 +128,9 @@ def _get_fast_scorer(pipeline: Any) -> Optional[FastScorer]:
         return None
 
 
-def _predict_label_and_probabilities(pipeline: Pipeline, text: str) -> tuple[Any, Any, list[Any]]:
+def _predict_label_and_probabilities(
+    pipeline: Pipeline, text: str
+) -> tuple[Any, Any, list[Any]]:
     """Retorna (etiqueta, probabilidades, clases) con el menor costo posible.
 
     Ruta 1 (FastScorer): puntuacion directa para TF-IDF + regresion logistica binaria.
@@ -136,7 +147,11 @@ def _predict_label_and_probabilities(pipeline: Pipeline, text: str) -> tuple[Any
 
     steps = getattr(pipeline, "steps", None)
     if not steps:
-        return pipeline.predict([text])[0], pipeline.predict_proba([text])[0], list(pipeline.classes_)
+        return (
+            pipeline.predict([text])[0],
+            pipeline.predict_proba([text])[0],
+            list(pipeline.classes_),
+        )
 
     features: Any = [text]
     for _, step in steps[:-1]:
@@ -154,7 +169,9 @@ def run_single_inference(pipeline: Pipeline, text: str) -> PredictionResponse:
     """Ejecuta la inferencia sobre una cadena de texto y retorna PredictionResponse."""
     t0 = time.perf_counter()
 
-    prediction, probabilities, classes = _predict_label_and_probabilities(pipeline, text)
+    prediction, probabilities, classes = _predict_label_and_probabilities(
+        pipeline, text
+    )
 
     spam_idx = classes.index("spam")
     ham_idx = classes.index("ham")

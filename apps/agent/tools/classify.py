@@ -12,6 +12,7 @@ from agent.schemas import ToolCall, Verdict
 
 logger = logging.getLogger(__name__)
 
+
 def _resolve_base_url(base_url: str | None) -> str:
     resolved = base_url or os.getenv("PREDICT_BASE_URL")
     if not resolved:
@@ -48,10 +49,16 @@ def classify_message(
 
     try:
         if client is not None:
-            response = client.post("/predict", json={"text": message_to_analyze}, timeout=timeout_s)
+            response = client.post(
+                "/predict", json={"text": message_to_analyze}, timeout=timeout_s
+            )
         else:
-            with httpx.Client(base_url=_resolve_base_url(base_url), timeout=timeout_s) as temp_client:
-                response = temp_client.post("/predict", json={"text": message_to_analyze}, timeout=timeout_s)
+            with httpx.Client(
+                base_url=_resolve_base_url(base_url), timeout=timeout_s
+            ) as temp_client:
+                response = temp_client.post(
+                    "/predict", json={"text": message_to_analyze}, timeout=timeout_s
+                )
         response.raise_for_status()
         verdict = _build_verdict(response.json(), fallback_text=message_to_analyze)
     except httpx.TimeoutException as exc:

@@ -1,7 +1,5 @@
 """Unit tests for the agent router, prompt chaining, and injection guards."""
 
-import pytest
-
 from agent.prompts.analyze import build_analyze_messages
 from agent.router import IntentRouter
 from agent.schemas import AgentRoute, HistoryTurn, Verdict
@@ -9,10 +7,16 @@ from tests.agent.fakes import FakeLLMClient
 
 
 def test_router_selects_analyze_and_extracts_sms():
-    llm = FakeLLMClient(['{"route": "analyze", "sms_text": "Ganaste un premio, entra a http://bit.ly/x"}'])
+    llm = FakeLLMClient(
+        [
+            '{"route": "analyze", "sms_text": "Ganaste un premio, entra a http://bit.ly/x"}'
+        ]
+    )
     router = IntentRouter(llm)
 
-    decision = router.route("Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x")
+    decision = router.route(
+        "Analiza este SMS: Ganaste un premio, entra a http://bit.ly/x"
+    )
 
     assert decision.route == AgentRoute.ANALYZE
     assert decision.sms_text == "Ganaste un premio, entra a http://bit.ly/x"
@@ -62,10 +66,12 @@ def test_router_selects_out_of_scope():
 
 
 def test_router_retries_once_on_invalid_json_then_recovers():
-    llm = FakeLLMClient([
-        "no es json valido",
-        '{"route": "question", "sms_text": null}',
-    ])
+    llm = FakeLLMClient(
+        [
+            "no es json valido",
+            '{"route": "question", "sms_text": null}',
+        ]
+    )
     router = IntentRouter(llm)
 
     decision = router.route("¿qué es el smishing?")
@@ -76,10 +82,12 @@ def test_router_retries_once_on_invalid_json_then_recovers():
 
 
 def test_router_returns_fallback_after_two_invalid_json_responses():
-    llm = FakeLLMClient([
-        "respuesta invalida 1",
-        "respuesta invalida 2",
-    ])
+    llm = FakeLLMClient(
+        [
+            "respuesta invalida 1",
+            "respuesta invalida 2",
+        ]
+    )
     router = IntentRouter(llm)
 
     decision = router.route("hola")
@@ -90,10 +98,12 @@ def test_router_returns_fallback_after_two_invalid_json_responses():
 
 
 def test_router_rejects_non_router_routes_after_retry():
-    llm = FakeLLMClient([
-        '{"route": "tool_error", "sms_text": null}',
-        '{"route": "fallback", "sms_text": null}',
-    ])
+    llm = FakeLLMClient(
+        [
+            '{"route": "tool_error", "sms_text": null}',
+            '{"route": "fallback", "sms_text": null}',
+        ]
+    )
     router = IntentRouter(llm)
 
     decision = router.route("hola")

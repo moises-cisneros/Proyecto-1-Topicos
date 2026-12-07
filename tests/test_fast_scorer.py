@@ -40,7 +40,9 @@ def _assert_scorer_matches_pipeline(pipe, text: str) -> None:
 
     assert label == pipe.predict([text])[0]
     assert classes == list(pipe.classes_)
-    np.testing.assert_allclose(probabilities, pipe.predict_proba([text])[0], rtol=0, atol=1e-9)
+    np.testing.assert_allclose(
+        probabilities, pipe.predict_proba([text])[0], rtol=0, atol=1e-9
+    )
 
 
 @pytest.mark.parametrize("text", _EDGE_TEXTS)
@@ -64,7 +66,9 @@ def test_fast_scorer_matches_sklearn_on_real_model_and_dataset():
     for text in messages:
         label, probabilities, _ = scorer.score(text)
         assert label == real_pipeline.predict([text])[0]
-        np.testing.assert_allclose(probabilities, real_pipeline.predict_proba([text])[0], rtol=0, atol=1e-9)
+        np.testing.assert_allclose(
+            probabilities, real_pipeline.predict_proba([text])[0], rtol=0, atol=1e-9
+        )
 
 
 def test_cached_scorer_is_rebuilt_when_pipeline_is_refitted():
@@ -73,11 +77,15 @@ def test_cached_scorer_is_rebuilt_when_pipeline_is_refitted():
     text = "Reclama tu premio gratis ahora"
     _predict_label_and_probabilities(pipe, text)  # llena la cache con el primer ajuste
 
-    pipe.fit(_TRAIN_TEXTS, ["ham"] * 4 + ["spam"] * 4)  # etiquetas invertidas: cambian los coeficientes
+    pipe.fit(
+        _TRAIN_TEXTS, ["ham"] * 4 + ["spam"] * 4
+    )  # etiquetas invertidas: cambian los coeficientes
     label, probabilities, _ = _predict_label_and_probabilities(pipe, text)
 
     assert label == pipe.predict([text])[0]
-    np.testing.assert_allclose(probabilities, pipe.predict_proba([text])[0], rtol=0, atol=1e-9)
+    np.testing.assert_allclose(
+        probabilities, pipe.predict_proba([text])[0], rtol=0, atol=1e-9
+    )
 
 
 def test_build_fast_scorer_returns_none_for_unsupported_pipelines():

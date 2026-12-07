@@ -16,7 +16,7 @@ router = APIRouter()
 )
 async def debug_nlp_pipeline(message: MessageInput, request: Request):
     """Retorna la traza secuencial de las 5 fases de transformación y top características TF-IDF.
-    
+
     Permite auditar paso a paso cómo el mensaje crudo fue transformado por cada capa:
     1. original: Texto crudo sin alteraciones.
     2. normalized: Sustitución de URLs, teléfonos y números por tokens sintéticos.

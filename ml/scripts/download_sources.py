@@ -45,7 +45,9 @@ def load_sources_config(config_path: Path = DEFAULT_CONFIG_PATH) -> dict[str, An
     return data
 
 
-def _resolve_download_url(source_entry: dict[str, Any], base_url: str | None) -> str | None:
+def _resolve_download_url(
+    source_entry: dict[str, Any], base_url: str | None
+) -> str | None:
     url = source_entry.get("url")
     if not url:
         return None
@@ -56,7 +58,9 @@ def _resolve_download_url(source_entry: dict[str, Any], base_url: str | None) ->
     return str(url)
 
 
-def download_file(url: str, dest_path: Path, timeout: int = DEFAULT_TIMEOUT_SECONDS) -> Path:
+def download_file(
+    url: str, dest_path: Path, timeout: int = DEFAULT_TIMEOUT_SECONDS
+) -> Path:
     """Download a single file atomically to dest_path."""
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     req = Request(url, headers={"User-Agent": "sms-sentinel-downloader/1.0"})
@@ -136,7 +140,9 @@ def download_all_sources(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Download and verify Spanish SMS sources.")
+    parser = argparse.ArgumentParser(
+        description="Download and verify Spanish SMS sources."
+    )
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG_PATH)
     parser.add_argument("--output-root", type=Path, default=None)
     parser.add_argument("--base-url", type=str, default=None)

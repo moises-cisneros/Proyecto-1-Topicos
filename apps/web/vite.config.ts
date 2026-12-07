@@ -10,7 +10,9 @@ export default defineConfig(({ mode, command }) => {
 
   // The backend target for the '/api' proxy comes from API_PROXY_TARGET; without it no proxy is configured.
   if (!env.API_PROXY_TARGET && command === 'serve') {
-    console.warn('[vite] API_PROXY_TARGET no está definida en .env: las llamadas a /api no tendrán proxy y fallarán.');
+    console.warn(
+      '[vite] API_PROXY_TARGET no está definida en .env: las llamadas a /api no tendrán proxy y fallarán.',
+    );
   }
   const proxy = env.API_PROXY_TARGET
     ? {

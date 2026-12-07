@@ -80,7 +80,10 @@ def test_build_default_app_wires_service_and_routes(monkeypatch):
     assert health.status_code == 200
     assert health.json()["status"] == "UP"
 
-    chat = client.post("/agent/chat", json={"message": "¿Cuál es la capital de Francia?", "history": []})
+    chat = client.post(
+        "/agent/chat",
+        json={"message": "¿Cuál es la capital de Francia?", "history": []},
+    )
     assert chat.status_code == 200
     assert chat.json()["route"] == "out_of_scope"
 

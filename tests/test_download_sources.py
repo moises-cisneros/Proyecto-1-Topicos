@@ -3,11 +3,11 @@
 
 from __future__ import annotations
 
+import json
+import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-import json
 from pathlib import Path
-import threading
 
 import pytest
 
@@ -49,7 +49,9 @@ def local_source_server(tmp_path: Path):
         server.server_close()
 
 
-def _write_test_config(config_path: Path, imc_sha: str | None = None, min_rows: int = 2) -> None:
+def _write_test_config(
+    config_path: Path, imc_sha: str | None = None, min_rows: int = 2
+) -> None:
     payload = {
         "version": "1.0",
         "random_state": 42,
@@ -104,8 +106,12 @@ def test_download_sources_reproducible_against_local_http_server(
     run1_dir = tmp_path / "clean_run_1"
     run2_dir = tmp_path / "clean_run_2"
 
-    res1 = download_all_sources(config_path=config_path, output_root=run1_dir, base_url=base_url)
-    res2 = download_all_sources(config_path=config_path, output_root=run2_dir, base_url=base_url)
+    res1 = download_all_sources(
+        config_path=config_path, output_root=run1_dir, base_url=base_url
+    )
+    res2 = download_all_sources(
+        config_path=config_path, output_root=run2_dir, base_url=base_url
+    )
 
     assert set(res1.keys()) == {"imc25", "tanaos"}
     assert res1["imc25"]["rows"] == 2

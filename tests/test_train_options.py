@@ -51,7 +51,9 @@ def _write_small_dataset(tmp_path: Path) -> tuple[Path, Path]:
 
 def test_class_weight_reaches_logistic_regression_estimator():
     """Verifica que class_weight='balanced' llega al clasificador LogisticRegression."""
-    pipe = _build_lr_pipeline(C=10.0, random_state=42, morphology="stemming", class_weight="balanced")
+    pipe = _build_lr_pipeline(
+        C=10.0, random_state=42, morphology="stemming", class_weight="balanced"
+    )
     clf = pipe.named_steps["classifier"]
     assert clf.class_weight == "balanced"
 
@@ -66,17 +68,25 @@ def test_threshold_affects_evaluate_model_predictions():
     ]
     labels = ["spam", "spam", "ham", "ham"]
 
-    pipe = build_sms_pipeline(classifier_type="logistic_regression", C=1.0, random_state=42)
+    pipe = build_sms_pipeline(
+        classifier_type="logistic_regression", C=1.0, random_state=42
+    )
     pipe.fit(texts, labels)
 
     low_thr = evaluate_model(pipe, texts, labels, model_name="LowThr", threshold=0.01)
     high_thr = evaluate_model(pipe, texts, labels, model_name="HighThr", threshold=0.99)
 
-    assert low_thr["confusion_matrix"]["tp"] + low_thr["confusion_matrix"]["fp"] == len(texts)
-    assert high_thr["confusion_matrix"]["tn"] + high_thr["confusion_matrix"]["fn"] == len(texts)
+    assert low_thr["confusion_matrix"]["tp"] + low_thr["confusion_matrix"]["fp"] == len(
+        texts
+    )
+    assert high_thr["confusion_matrix"]["tn"] + high_thr["confusion_matrix"][
+        "fn"
+    ] == len(texts)
 
 
-def test_train_and_evaluate_records_class_weight_and_threshold_in_metrics_json(tmp_path: Path):
+def test_train_and_evaluate_records_class_weight_and_threshold_in_metrics_json(
+    tmp_path: Path,
+):
     """Valida que class_weight y threshold quedan registrados en metrics.json y generan artefactos."""
     train_csv, test_csv = _write_small_dataset(tmp_path)
     model_out = tmp_path / "model.joblib"
@@ -102,7 +112,10 @@ def test_train_and_evaluate_records_class_weight_and_threshold_in_metrics_json(t
     assert data["training_config"]["threshold"] == 0.35
 
     loaded_pipe = joblib.load(model_out)
-    assert loaded_pipe.predict(["URGENTE gana premio http://banco.com"])[0] in {"ham", "spam"}
+    assert loaded_pipe.predict(["URGENTE gana premio http://banco.com"])[0] in {
+        "ham",
+        "spam",
+    }
 
 
 def test_train_invalid_options_raise_value_error(tmp_path: Path):

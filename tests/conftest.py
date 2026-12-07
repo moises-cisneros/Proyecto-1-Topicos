@@ -19,8 +19,9 @@ os.environ.setdefault("PREDICT_BASE_URL", "http://predict.test")
 
 try:
     import pipeline
-    import pipeline.nlp
     import pipeline.models
+    import pipeline.nlp
+
     sys.modules["src"] = pipeline
     sys.modules["src.nlp"] = pipeline.nlp
     sys.modules["src.models"] = pipeline.models

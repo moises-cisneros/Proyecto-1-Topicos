@@ -2,7 +2,13 @@
 
 import pandas as pd
 
-from ml.scripts.data_cleaning import TOKEN_NUM, TOKEN_TEL, TOKEN_URL, clean_dataframe, clean_text
+from ml.scripts.data_cleaning import (
+    TOKEN_NUM,
+    TOKEN_TEL,
+    TOKEN_URL,
+    clean_dataframe,
+    clean_text,
+)
 
 
 def test_clean_text_decodes_html_entities():
@@ -11,7 +17,9 @@ def test_clean_text_decodes_html_entities():
 
 
 def test_clean_text_maps_imc25_markers():
-    raw = "Visita <URL> o llama al <PHONE_NUMBER> antes del <DATE_TIME> por <NUMBER> EUR."
+    raw = (
+        "Visita <URL> o llama al <PHONE_NUMBER> antes del <DATE_TIME> por <NUMBER> EUR."
+    )
     cleaned = clean_text(raw)
     assert TOKEN_URL in cleaned
     assert TOKEN_TEL in cleaned

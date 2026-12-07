@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 import pandas as pd
 
 from ml.scripts.data_schema import COLUMNS
 
 NAME = "sms_spanish"
-DEFAULT_RAW_PATH = Path(__file__).resolve().parents[2] / "data" / "raw" / "sms_spanish.csv"
+DEFAULT_RAW_PATH = (
+    Path(__file__).resolve().parents[2] / "data" / "raw" / "sms_spanish.csv"
+)
 
 
-def load(raw_path: Optional[Path | str] = None) -> pd.DataFrame:
+def load(raw_path: Path | str | None = None) -> pd.DataFrame:
     """Load the raw Spanish SMS corpus and map it to the standard data schema."""
     path = Path(raw_path) if raw_path is not None else DEFAULT_RAW_PATH
     if not path.exists():

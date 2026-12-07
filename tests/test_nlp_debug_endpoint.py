@@ -5,8 +5,8 @@ secuencial (original -> normalizado -> tokens -> sin stopwords con whitelist -> 
 la extracción y ordenamiento de las top características TF-IDF y el manejo estricto de errores HTTP 422 y 503.
 """
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from api.main import app
 from pipeline.nlp.pipeline_builder import explain_text
@@ -93,7 +93,9 @@ def test_nlp_debug_success_with_phishing_message(client: TestClient):
         assert item["weight"] > 0
         weights.append(item["weight"])
 
-    assert weights == sorted(weights, reverse=True), "Los pesos deben estar ordenados descendentemente"
+    assert weights == sorted(weights, reverse=True), (
+        "Los pesos deben estar ordenados descendentemente"
+    )
 
 
 def test_nlp_debug_success_with_benign_message(client: TestClient):
@@ -160,8 +162,12 @@ def test_nlp_debug_service_unavailable_503(client: TestClient):
 def test_explain_text_unit_function():
     """Prueba unitaria directa sobre la función explain_text con y sin pipeline."""
     # 1. Invocación estándar
-    result = explain_text("URGENTE: Oferta especial en http://promo.com gana $500", top_n=3)
-    assert result["original"] == "URGENTE: Oferta especial en http://promo.com gana $500"
+    result = explain_text(
+        "URGENTE: Oferta especial en http://promo.com gana $500", top_n=3
+    )
+    assert (
+        result["original"] == "URGENTE: Oferta especial en http://promo.com gana $500"
+    )
     assert "TOKEN_URL" in result["normalized"]
     assert "TOKEN_NUM" in result["normalized"]
     assert isinstance(result["tokens"], list)

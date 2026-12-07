@@ -4,8 +4,11 @@ SMS Sentinel - Generador y Ejecutor de Notebook 01_eda.ipynb
 Genera el notebook interactivo con analisis estadistico, visualizaciones
 y conclusiones de NLP, y lo valida estructuralmente.
 """
+
 import os
+
 import nbformat as nbf
+
 
 def create_eda_notebook():
     nb = nbf.v4.new_notebook()
@@ -14,7 +17,8 @@ def create_eda_notebook():
     cells = []
 
     # Celda 1: Markdown - Introduccion
-    cells.append(nbf.v4.new_markdown_cell("""# SMS Sentinel — Análisis Exploratorio de Datos (EDA)
+    cells.append(
+        nbf.v4.new_markdown_cell("""# SMS Sentinel — Análisis Exploratorio de Datos (EDA)
 ## Detección de Spam y Phishing en SMS en Español
 
 **Proyecto:** SMS Sentinel  
@@ -29,10 +33,12 @@ def create_eda_notebook():
 2. **Balance de Clases:** Cuantificar el desbalance inherente entre mensajes legítimos (`ham`) y fraudulentos (`spam`).
 3. **Distribución de Longitudes:** Comparar distribuciones de longitud de caracteres y cantidad de palabras entre clases.
 4. **Vocabulario y Detonantes de Phishing:** Identificar los términos más frecuentes y patrones sintácticos de urgencia o enlaces.
-5. **Aislamiento de Particiones:** Validar la estratificación 80/20 (`train.csv` vs `test.csv`) sin fuga de datos (*data leakage*)."""))
+5. **Aislamiento de Particiones:** Validar la estratificación 80/20 (`train.csv` vs `test.csv`) sin fuga de datos (*data leakage*).""")
+    )
 
     # Celda 2: Code - Imports y configuracion
-    cells.append(nbf.v4.new_code_cell("""import os
+    cells.append(
+        nbf.v4.new_code_cell("""import os
 import re
 from collections import Counter
 import pandas as pd
@@ -50,30 +56,38 @@ COLOR_HAM = '#4361ee'    # Azul confianza
 COLOR_SPAM = '#ef233c'   # Rojo alerta
 PALETTE = {'ham': COLOR_HAM, 'spam': COLOR_SPAM}
 
-print("Librerías importadas y estilo visual configurado.")"""))
+print("Librerías importadas y estilo visual configurado.")""")
+    )
 
     # Celda 3: Markdown - Carga de Datos Crudos
-    cells.append(nbf.v4.new_markdown_cell("""## 1. Carga y Auditoría del Dataset Crudo
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 1. Carga y Auditoría del Dataset Crudo
 
-Cargamos `ml/data/raw/sms_spanish.csv` y comprobamos dimensiones, tipos de datos y valores nulos."""))
+Cargamos `ml/data/raw/sms_spanish.csv` y comprobamos dimensiones, tipos de datos y valores nulos.""")
+    )
 
     # Celda 4: Code - Carga y resumen
-    cells.append(nbf.v4.new_code_cell("""raw_path = "../data/raw/sms_spanish.csv" if os.path.exists("../data/raw/sms_spanish.csv") else "ml/data/raw/sms_spanish.csv"
+    cells.append(
+        nbf.v4.new_code_cell("""raw_path = "../data/raw/sms_spanish.csv" if os.path.exists("../data/raw/sms_spanish.csv") else "ml/data/raw/sms_spanish.csv"
 df = pd.read_csv(raw_path)
 
 print(f"Dimensiones del dataset: {df.shape[0]} filas, {df.shape[1]} columnas")
 print("\\nTipos de datos y nulos:")
 print(df.info())
 print("\\nPrimeros registros:")
-df.head()"""))
+df.head()""")
+    )
 
     # Celda 5: Markdown - Analisis de Desbalance de Clases
-    cells.append(nbf.v4.new_markdown_cell("""## 2. Análisis de Balance de Clases
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 2. Análisis de Balance de Clases
 
-La distribución de clases en problemas de spam y ciberseguridad es naturalmente asimétrica. Cuantificamos la proporción exacta de mensajes legítimos (`ham`) versus mensajes no deseados / fraudulentos (`spam`)."""))
+La distribución de clases en problemas de spam y ciberseguridad es naturalmente asimétrica. Cuantificamos la proporción exacta de mensajes legítimos (`ham`) versus mensajes no deseados / fraudulentos (`spam`).""")
+    )
 
     # Celda 6: Code - Distribucion y graficos de clases
-    cells.append(nbf.v4.new_code_cell("""class_counts = df['label'].value_counts()
+    cells.append(
+        nbf.v4.new_code_cell("""class_counts = df['label'].value_counts()
 class_percentages = df['label'].value_counts(normalize=True) * 100
 
 summary_df = pd.DataFrame({
@@ -106,25 +120,31 @@ axes[1].pie(
 axes[1].set_title("Proporción Relativa de Clases", fontsize=12, fontweight='bold', pad=10)
 
 plt.tight_layout()
-plt.show()"""))
+plt.show()""")
+    )
 
     # Celda 7: Markdown - Estadisticas de Longitud
-    cells.append(nbf.v4.new_markdown_cell("""## 3. Análisis de Longitud: Caracteres y Cantidad de Palabras
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 3. Análisis de Longitud: Caracteres y Cantidad de Palabras
 
-Analizamos si la longitud del texto y el volumen de palabras constituyen señales discriminantes primarias para separar spam de ham."""))
+Analizamos si la longitud del texto y el volumen de palabras constituyen señales discriminantes primarias para separar spam de ham.""")
+    )
 
     # Celda 8: Code - Longitudes y resumen estadistico
-    cells.append(nbf.v4.new_code_cell("""df['char_length'] = df['text'].astype(str).apply(len)
+    cells.append(
+        nbf.v4.new_code_cell("""df['char_length'] = df['text'].astype(str).apply(len)
 df['word_count'] = df['text'].astype(str).apply(lambda x: len(x.split()))
 
 print("--- Estadísticas de Longitud de Caracteres por Clase ---")
 print(df.groupby('label')['char_length'].describe().round(2))
 
 print("\\n--- Estadísticas de Cantidad de Palabras por Clase ---")
-print(df.groupby('label')['word_count'].describe().round(2))"""))
+print(df.groupby('label')['word_count'].describe().round(2))""")
+    )
 
     # Celda 9: Code - Graficos de distribucion de longitud
-    cells.append(nbf.v4.new_code_cell("""fig, axes = plt.subplots(2, 2, figsize=(14, 9))
+    cells.append(
+        nbf.v4.new_code_cell("""fig, axes = plt.subplots(2, 2, figsize=(14, 9))
 
 # Distribucion de caracteres (Histograma KDE)
 sns.histplot(data=df, x='char_length', hue='label', palette=PALETTE, kde=True, bins=40, ax=axes[0, 0], alpha=0.5)
@@ -151,20 +171,26 @@ axes[1, 1].set_xlabel("Clase")
 axes[1, 1].set_ylabel("Palabras")
 
 plt.tight_layout()
-plt.show()"""))
+plt.show()""")
+    )
 
     # Celda 10: Markdown - Interpretacion de longitudes
-    cells.append(nbf.v4.new_markdown_cell("""### Hallazgo Clave de Longitud:
+    cells.append(
+        nbf.v4.new_markdown_cell("""### Hallazgo Clave de Longitud:
 * **Mensajes Legítimos (`ham`):** Tienen una mediana de caracteres notablemente menor (~50 caracteres) y menor variabilidad de longitud, con alta concentración en respuestas breves informales (*"ok"*, *"ya llego"*, *"hola"*).
-* **Mensajes de Spam / Phishing (`spam`):** Tienen una mediana mucho mayor (~140-160 caracteres), maximizando la cuota estándar de 160 caracteres de un SMS comercial para incluir llamadas a la acción (*call to action*), ofertas, URLs acortadas o números de contacto."""))
+* **Mensajes de Spam / Phishing (`spam`):** Tienen una mediana mucho mayor (~140-160 caracteres), maximizando la cuota estándar de 160 caracteres de un SMS comercial para incluir llamadas a la acción (*call to action*), ofertas, URLs acortadas o números de contacto.""")
+    )
 
     # Celda 11: Markdown - Frecuencia de Terminos y Vocabulario
-    cells.append(nbf.v4.new_markdown_cell("""## 4. Análisis de Vocabulario y Términos Más Frecuentes
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 4. Análisis de Vocabulario y Términos Más Frecuentes
 
-Examinamos los términos crudos más repetidos en ambas clases para justificar las reglas del pipeline de NLP (normalización, enmascaramiento con tokens sintéticos y stop words con whitelist)."""))
+Examinamos los términos crudos más repetidos en ambas clases para justificar las reglas del pipeline de NLP (normalización, enmascaramiento con tokens sintéticos y stop words con whitelist).""")
+    )
 
     # Celda 12: Code - Top terminos por clase
-    cells.append(nbf.v4.new_code_cell("""def get_top_terms(texts, n=20):
+    cells.append(
+        nbf.v4.new_code_cell("""def get_top_terms(texts, n=20):
     words = []
     for t in texts:
         tokens = re.findall(r'\\b\\w+\\b', str(t).lower())
@@ -185,15 +211,19 @@ axes[1].set_title("Top 20 Términos en Mensajes Fraudulentos (Spam)", fontsize=1
 axes[1].set_xlabel("Frecuencia")
 
 plt.tight_layout()
-plt.show()"""))
+plt.show()""")
+    )
 
     # Celda 13: Markdown - Deteccion de URLs y Numeros
-    cells.append(nbf.v4.new_markdown_cell("""## 5. Detección de Señales Críticas: URLs, Números y Teléfonos
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 5. Detección de Señales Críticas: URLs, Números y Teléfonos
 
-Comprobamos la presencia de enlaces web (`http/https/www`), cadenas numéricas y menciones de monedas o teléfonos en ambas clases."""))
+Comprobamos la presencia de enlaces web (`http/https/www`), cadenas numéricas y menciones de monedas o teléfonos en ambas clases.""")
+    )
 
     # Celda 14: Code - Analisis de URLs y Numeros
-    cells.append(nbf.v4.new_code_cell("""url_regex = re.compile(r'https?://\\S+|www\\.\\S+|\\b\\w+\\.(?:com|org|net|xyz|me|info|es|io|tk|co)\\b', re.IGNORECASE)
+    cells.append(
+        nbf.v4.new_code_cell("""url_regex = re.compile(r'https?://\\S+|www\\.\\S+|\\b\\w+\\.(?:com|org|net|xyz|me|info|es|io|tk|co)\\b', re.IGNORECASE)
 num_regex = re.compile(r'\\b\\d+\\b')
 
 df['has_url'] = df['text'].apply(lambda x: 1 if url_regex.search(str(x)) else 0)
@@ -215,18 +245,22 @@ ax.set_title("Prevalencia de URLs y Números según Clase (%)", fontsize=12, fon
 ax.set_ylabel("Porcentaje de Mensajes (%)")
 ax.set_xlabel("Clase")
 plt.tight_layout()
-plt.show()"""))
+plt.show()""")
+    )
 
     # Celda 15: Markdown - Validacion de Particiones Train/Test
-    cells.append(nbf.v4.new_markdown_cell("""## 6. Validación de Particiones: Estratificación y Ausencia de Data Leakage
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 6. Validación de Particiones: Estratificación y Ausencia de Data Leakage
 
 Verificamos que `ml/data/processed/train.csv` (80%) y `ml/data/processed/test.csv` (20%):
 1. Cumplan con la proporción exacta de división estratificada.
 2. Preserven idéntica proporción de `ham` y `spam`.
-3. No compartan índices ni provoquen fuga hacia el conjunto holdout de prueba."""))
+3. No compartan índices ni provoquen fuga hacia el conjunto holdout de prueba.""")
+    )
 
     # Celda 16: Code - Validacion de particiones
-    cells.append(nbf.v4.new_code_cell("""train_path = "../data/processed/train.csv" if os.path.exists("../data/processed/train.csv") else "ml/data/processed/train.csv"
+    cells.append(
+        nbf.v4.new_code_cell("""train_path = "../data/processed/train.csv" if os.path.exists("../data/processed/train.csv") else "ml/data/processed/train.csv"
 test_path = "../data/processed/test.csv" if os.path.exists("../data/processed/test.csv") else "ml/data/processed/test.csv"
 
 train_df = pd.read_csv(train_path)
@@ -250,10 +284,12 @@ print(f"\\nDiferencia absoluta de proporción (Ham): {diff_ham:.4%}")
 print(f"Diferencia absoluta de proporción (Spam): {diff_spam:.4%}")
 assert diff_ham < 0.01, "Error: La estratificación difiere en más del 1% entre train y test."
 assert diff_spam < 0.01, "Error: La estratificación difiere en más del 1% entre train y test."
-print("[OK] Partición estratificada validada rigurosamente.")"""))
+print("[OK] Partición estratificada validada rigurosamente.")""")
+    )
 
     # Celda 17: Markdown - Conclusiones de Arquitectura NLP
-    cells.append(nbf.v4.new_markdown_cell("""## 7. Conclusiones y Requisitos para el Pipeline de NLP (Capa 2)
+    cells.append(
+        nbf.v4.new_markdown_cell("""## 7. Conclusiones y Requisitos para el Pipeline de NLP (Capa 2)
 
 A partir de la evidencia empírica obtenida en este EDA, se establecen los siguientes requisitos de diseño arquitectónico:
 
@@ -265,7 +301,8 @@ A partir de la evidencia empírica obtenida en este EDA, se establecen los sigui
    * **Decisión:** Implementar un diccionario de stopwords con lista blanca explícita para el idioma español.
 3. **Métrica de Evaluación de Modelos:**
    * Dado el desbalance de clases (86.6% ham / 13.4% spam), la métrica `Accuracy` resulta engañosa (un modelo trivial que siempre predice `ham` obtendría 86.6% de precisión).
-   * **Decisión:** La métrica de optimización y benchmark principal será **F1-Score (Spam)** y **Macro F1-Score**, complementado con matrices de confusión y análisis de falsos positivos."""))
+   * **Decisión:** La métrica de optimización y benchmark principal será **F1-Score (Spam)** y **Macro F1-Score**, complementado con matrices de confusión y análisis de falsos positivos.""")
+    )
 
     nb.cells = cells
 
@@ -274,6 +311,7 @@ A partir de la evidencia empírica obtenida en este EDA, se establecen los sigui
         nbf.write(nb, f)
 
     print(f"[OK] Notebook creado exitosamente en: {output_path}")
+
 
 if __name__ == "__main__":
     create_eda_notebook()

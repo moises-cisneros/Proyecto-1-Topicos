@@ -33,7 +33,6 @@ interface BatchAnalyzerProps {
   onInspectMessage?: (text: string) => void;
 }
 
-
 export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }) => {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -122,7 +121,12 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
         const axErr = err as {
           response?: {
             status?: number;
-            data?: { detail?: string | Array<{ msg?: string; loc?: (string | number)[] }> | Record<string, unknown> };
+            data?: {
+              detail?:
+                | string
+                | Array<{ msg?: string; loc?: (string | number)[] }>
+                | Record<string, unknown>;
+            };
           };
           message?: string;
         };
@@ -155,7 +159,9 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
         const standardErr = err as { message: string };
         setError(standardErr.message || 'No fue posible conectar con el servidor.');
       } else {
-        setError('El servicio de procesamiento masivo no está disponible temporalmente. Intente nuevamente.');
+        setError(
+          'El servicio de procesamiento masivo no está disponible temporalmente. Intente nuevamente.',
+        );
       }
     } finally {
       setLoading(false);
@@ -164,7 +170,16 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
 
   const handleExportCSV = () => {
     if (!batchResult) return;
-    const headers = ['id', 'texto', 'clasificacion', 'probabilidad_spam', 'probabilidad_ham', 'nivel_riesgo', 'tokens_detectados', 'latencia_ms'];
+    const headers = [
+      'id',
+      'texto',
+      'clasificacion',
+      'probabilidad_spam',
+      'probabilidad_ham',
+      'nivel_riesgo',
+      'tokens_detectados',
+      'latencia_ms',
+    ];
     const rows = batchResult.predictions.map((p, idx) => [
       idx + 1,
       `"${(p.text || '').replace(/"/g, '""')}"`,
@@ -199,22 +214,25 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
   };
 
   // Filtrado de predicciones
-  const filteredPredictions = (batchResult?.predictions || []).filter((item: PredictionResponse) => {
-    const textMatch = (item.text || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.detected_tokens.some((t) => t.toLowerCase().includes(searchTerm.toLowerCase()));
+  const filteredPredictions = (batchResult?.predictions || []).filter(
+    (item: PredictionResponse) => {
+      const textMatch =
+        (item.text || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        item.detected_tokens.some((t) => t.toLowerCase().includes(searchTerm.toLowerCase()));
 
-    if (!textMatch) return false;
+      if (!textMatch) return false;
 
-    if (filterType === 'spam') return item.label === 'spam';
-    if (filterType === 'ham') return item.label === 'ham';
-    if (filterType === 'critical') return item.risk_level === 'CRÍTICO';
-    return true;
-  });
+      if (filterType === 'spam') return item.label === 'spam';
+      if (filterType === 'ham') return item.label === 'ham';
+      if (filterType === 'critical') return item.risk_level === 'CRÍTICO';
+      return true;
+    },
+  );
 
   const totalPages = Math.ceil(filteredPredictions.length / pageSize) || 1;
   const paginatedPredictions = filteredPredictions.slice(
     (currentPage - 1) * pageSize,
-    currentPage * pageSize
+    currentPage * pageSize,
   );
 
   return (
@@ -251,7 +269,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
           label="Archivo CSV"
         />
         <p className="text-xs text-text-secondary text-center">
-          Admite columnas: <code className="text-primary">text</code>, <code className="text-primary">text_es</code>, <code className="text-primary">mensaje</code> o <code className="text-primary">sms</code> (hasta 1.000 filas por lote)
+          Admite columnas: <code className="text-primary">text</code>,{' '}
+          <code className="text-primary">text_es</code>,{' '}
+          <code className="text-primary">mensaje</code> o <code className="text-primary">sms</code>{' '}
+          (hasta 1.000 filas por lote)
         </p>
 
         {error && (
@@ -329,7 +350,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
                   type="button"
                   variant={filterType === 'all' ? 'primary' : 'secondary'}
                   size="sm"
-                  onClick={() => { setFilterType('all'); setCurrentPage(1); }}
+                  onClick={() => {
+                    setFilterType('all');
+                    setCurrentPage(1);
+                  }}
                 >
                   Todos ({batchResult.predictions.length})
                 </Button>
@@ -337,7 +361,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
                   type="button"
                   variant={filterType === 'spam' ? 'danger' : 'secondary'}
                   size="sm"
-                  onClick={() => { setFilterType('spam'); setCurrentPage(1); }}
+                  onClick={() => {
+                    setFilterType('spam');
+                    setCurrentPage(1);
+                  }}
                 >
                   Spam ({batchResult.summary.spam_count})
                 </Button>
@@ -345,7 +372,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
                   type="button"
                   variant={filterType === 'ham' ? 'primary' : 'secondary'}
                   size="sm"
-                  onClick={() => { setFilterType('ham'); setCurrentPage(1); }}
+                  onClick={() => {
+                    setFilterType('ham');
+                    setCurrentPage(1);
+                  }}
                 >
                   Ham ({batchResult.summary.ham_count})
                 </Button>
@@ -353,7 +383,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
                   type="button"
                   variant={filterType === 'critical' ? 'danger' : 'secondary'}
                   size="sm"
-                  onClick={() => { setFilterType('critical'); setCurrentPage(1); }}
+                  onClick={() => {
+                    setFilterType('critical');
+                    setCurrentPage(1);
+                  }}
                 >
                   Riesgo Crítico
                 </Button>
@@ -366,7 +399,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
                   <Input
                     type="text"
                     value={searchTerm}
-                    onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      setCurrentPage(1);
+                    }}
                     placeholder="Buscar en el lote..."
                     aria-label="Buscar en el lote"
                     className="h-8 pl-8 text-xs"
@@ -423,7 +459,10 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
                         <TableCell className="text-muted-foreground">
                           {(currentPage - 1) * pageSize + idx + 1}
                         </TableCell>
-                        <TableCell className="font-sans max-w-md truncate text-foreground" title={row.text}>
+                        <TableCell
+                          className="font-sans max-w-md truncate text-foreground"
+                          title={row.text}
+                        >
                           {row.text || '(Texto procesado)'}
                         </TableCell>
                         <TableCell className="text-center">
@@ -473,7 +512,8 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
             {totalPages > 1 && (
               <div className="flex items-center justify-between border-t border-border pt-3 text-xs font-mono">
                 <span className="text-text-secondary">
-                  Mostrando página {currentPage} de {totalPages} ({filteredPredictions.length} registros)
+                  Mostrando página {currentPage} de {totalPages} ({filteredPredictions.length}{' '}
+                  registros)
                 </span>
                 <div className="flex items-center gap-2">
                   <Button

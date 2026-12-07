@@ -21,11 +21,7 @@ export interface ChatMessageProps {
 }
 
 /** Burbuja de mensaje del usuario (derecha, primary) o del asistente (izquierda, card). */
-export function ChatMessage({
-  message,
-  onInspectPreprocessing,
-  onRetry,
-}: ChatMessageProps) {
+export function ChatMessage({ message, onInspectPreprocessing, onRetry }: ChatMessageProps) {
   if (message.role === 'user') {
     return (
       <div className="flex justify-end">

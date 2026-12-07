@@ -1,5 +1,13 @@
 import { Card } from './card';
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './table';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from './table';
 
 export interface ConfusionMatrixProps {
   /** Verdaderos negativos (legitimo predicho legitimo). */

@@ -27,7 +27,9 @@ def load_app(main_module: str):
 
 
 def render(app) -> str:
-    return json.dumps(app.openapi(), indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    return (
+        json.dumps(app.openapi(), indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    )
 
 
 def main() -> int:

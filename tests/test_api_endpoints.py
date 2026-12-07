@@ -5,8 +5,9 @@ respuestas HTTP 422 ante entradas inválidas y tiempos de latencia.
 """
 
 import io
-from fastapi.testclient import TestClient
+
 import pytest
+from fastapi.testclient import TestClient
 
 from api.main import app
 
@@ -42,7 +43,9 @@ def test_health_endpoint(client: TestClient):
 
 def test_predict_ham_message(client: TestClient):
     """Verifica la clasificación correcta de un mensaje legítimo (ham)."""
-    payload = {"text": "Hola mamá, llego a cenar a las ocho de la noche, compra pan por favor."}
+    payload = {
+        "text": "Hola mamá, llego a cenar a las ocho de la noche, compra pan por favor."
+    }
     response = client.post("/predict", json=payload)
     assert response.status_code == 200
     data = response.json()
@@ -116,8 +119,14 @@ def test_batch_predict_json(client: TestClient):
     assert summary["ham_count"] >= 1
     assert summary["total"] == summary["spam_count"] + summary["ham_count"]
     assert len(data["predictions"]) == 3
-    assert data["predictions"][0]["text"] == "Nos vemos en la facultad mañana para estudiar."
-    assert data["predictions"][1]["text"] == "GANA 5000 EUROS YA! Haz clic en http://premio-facil.es ahora."
+    assert (
+        data["predictions"][0]["text"]
+        == "Nos vemos en la facultad mañana para estudiar."
+    )
+    assert (
+        data["predictions"][1]["text"]
+        == "GANA 5000 EUROS YA! Haz clic en http://premio-facil.es ahora."
+    )
     assert data["total_latency_ms"] > 0
 
 
@@ -135,7 +144,13 @@ def test_batch_predict_csv_upload(client: TestClient):
         "Premio exclusivo de 1000 dólares en http://ganadores.com reclama ya\n"
         "Te llamo más tarde cuando termine la clase\n"
     )
-    files = {"file": ("mensajes_prueba.csv", io.BytesIO(csv_content.encode("utf-8")), "text/csv")}
+    files = {
+        "file": (
+            "mensajes_prueba.csv",
+            io.BytesIO(csv_content.encode("utf-8")),
+            "text/csv",
+        )
+    }
     response = client.post("/predict/batch/csv", files=files)
     assert response.status_code == 200
     data = response.json()
@@ -144,7 +159,10 @@ def test_batch_predict_csv_upload(client: TestClient):
     assert data["summary"]["ham_count"] >= 1
     assert len(data["predictions"]) == 3
     assert data["predictions"][0]["text"] == "Hola amigo cómo estás"
-    assert data["predictions"][1]["text"] == "Premio exclusivo de 1000 dólares en http://ganadores.com reclama ya"
+    assert (
+        data["predictions"][1]["text"]
+        == "Premio exclusivo de 1000 dólares en http://ganadores.com reclama ya"
+    )
 
 
 def test_batch_predict_csv_invalid_extension_422(client: TestClient):
@@ -174,4 +192,6 @@ def test_predict_latency_performance(client: TestClient):
         assert response.status_code == 200
         latencies.append(response.json()["latency_ms"])
     avg_latency = sum(latencies) / len(latencies)
-    assert avg_latency < 20.0, f"Latencia promedio ({avg_latency} ms) excede el umbral objetivo."
+    assert avg_latency < 20.0, (
+        f"Latencia promedio ({avg_latency} ms) excede el umbral objetivo."
+    )

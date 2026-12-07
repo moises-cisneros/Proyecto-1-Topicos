@@ -18,11 +18,9 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-import pytest
 
 from pipeline.models.train import train_and_evaluate
-from pipeline.nlp.normalizer import normalize_text
-from pipeline.nlp.pipeline_builder import build_sms_pipeline, explain_text
+from pipeline.nlp.pipeline_builder import build_sms_pipeline
 from pipeline.nlp.stopwords_es import filter_stopwords, get_spanish_stopwords
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -39,12 +37,18 @@ def test_lexicon_stopword_sensitivity():
 
     # Ensayo de sensibilidad: si eliminamos 'cuenta' de stopwords (o la agregamos a whitelist)
     stopwords_modified = custom_stopwords - {"cuenta"}
-    tokens_modified = filter_stopwords(sample_text.split(), stopwords=stopwords_modified)
+    tokens_modified = filter_stopwords(
+        sample_text.split(), stopwords=stopwords_modified
+    )
     assert "cuenta" in tokens_modified
 
     # Verificar que el pipeline absorbe parámetros léxicos sin romper el contrato
-    pipeline_unigram = build_sms_pipeline(classifier_type="multinomial_nb", ngram_range=(1, 1))
-    X_toy = pd.Series(["Urgente cuenta bloqueada", "Hola como estas amigo", "Gana dinero ya llama"])
+    pipeline_unigram = build_sms_pipeline(
+        classifier_type="multinomial_nb", ngram_range=(1, 1)
+    )
+    X_toy = pd.Series(
+        ["Urgente cuenta bloqueada", "Hola como estas amigo", "Gana dinero ya llama"]
+    )
     y_toy = pd.Series(["spam", "ham", "spam"])
     pipeline_unigram.fit(X_toy, y_toy)
 
@@ -54,19 +58,25 @@ def test_lexicon_stopword_sensitivity():
 
 def test_ngram_range_sensitivity():
     """Valida que la alternancia entre unigramas (1,1) y bigramas (1,2) altera la dimensionalidad del vectorizador."""
-    X_sample = pd.Series([
-        "Urgente transferencia retenida llame al 900800700",
-        "Hola que tal como te va el dia de hoy",
-        "Felicidades has ganado un premio exclusivo entra al enlace",
-        "Nos vemos en la estacion a las cinco de la tarde",
-    ])
+    X_sample = pd.Series(
+        [
+            "Urgente transferencia retenida llame al 900800700",
+            "Hola que tal como te va el dia de hoy",
+            "Felicidades has ganado un premio exclusivo entra al enlace",
+            "Nos vemos en la estacion a las cinco de la tarde",
+        ]
+    )
     y_sample = pd.Series(["spam", "ham", "spam", "ham"])
 
-    pipe_unigrams = build_sms_pipeline(classifier_type="multinomial_nb", ngram_range=(1, 1))
+    pipe_unigrams = build_sms_pipeline(
+        classifier_type="multinomial_nb", ngram_range=(1, 1)
+    )
     pipe_unigrams.fit(X_sample, y_sample)
     vocab_unigrams = pipe_unigrams.named_steps["tfidf"].vocabulary_
 
-    pipe_bigrams = build_sms_pipeline(classifier_type="multinomial_nb", ngram_range=(1, 2))
+    pipe_bigrams = build_sms_pipeline(
+        classifier_type="multinomial_nb", ngram_range=(1, 2)
+    )
     pipe_bigrams.fit(X_sample, y_sample)
     vocab_bigrams = pipe_bigrams.named_steps["tfidf"].vocabulary_
 
@@ -97,8 +107,13 @@ def test_model_swapping_in_pipeline():
 
 def test_threshold_sensitivity_tuning():
     """Valida la calibración de umbrales para clasificación de riesgo (LOW, MEDIUM, CRÍTICO)."""
+
     # Función de calibración de riesgo estandarizada en la API
-    def classify_risk(spam_prob: float, threshold_critical: float = 0.50, threshold_medium: float = 0.35) -> str:
+    def classify_risk(
+        spam_prob: float,
+        threshold_critical: float = 0.50,
+        threshold_medium: float = 0.35,
+    ) -> str:
         if spam_prob >= threshold_critical:
             return "CRÍTICO"
         elif spam_prob >= threshold_medium:
@@ -120,7 +135,7 @@ def test_retraining_speed_under_two_minutes(tmp_path):
     metrics_tmp = tmp_path / "test_metrics.json"
 
     t0 = time.time()
-    result = train_and_evaluate(
+    train_and_evaluate(
         output_model_path=str(model_tmp),
         output_metrics_path=str(metrics_tmp),
         skip_tuning=True,  # Modo rápido para reconfiguraciones en vivo
@@ -156,19 +171,33 @@ def test_docker_compose_configuration_integrity():
     content = compose_path.read_text(encoding="utf-8")
 
     # Validar presencia de los 3 servicios fundamentales
-    assert re.search(r"^\s*db:", content, re.MULTILINE), "Servicio 'db' no configurado en docker-compose"
-    assert re.search(r"^\s*api:", content, re.MULTILINE), "Servicio 'api' no configurado en docker-compose"
-    assert re.search(r"^\s*web:", content, re.MULTILINE), "Servicio 'web' no configurado en docker-compose"
+    assert re.search(r"^\s*db:", content, re.MULTILINE), (
+        "Servicio 'db' no configurado en docker-compose"
+    )
+    assert re.search(r"^\s*api:", content, re.MULTILINE), (
+        "Servicio 'api' no configurado en docker-compose"
+    )
+    assert re.search(r"^\s*web:", content, re.MULTILINE), (
+        "Servicio 'web' no configurado en docker-compose"
+    )
 
     # Verificar mapeo de puertos no estándar aislados
-    assert "5439:5432" in content or "${DB_PORT:-5439}:5432" in content, "Puerto no estándar 5439 no mapeado para db"
-    assert "8090:8000" in content or "${API_PORT:-8090}:8000" in content, "Puerto no estándar 8090 no mapeado para api"
-    assert "3090:80" in content or "${WEB_PORT:-3090}:80" in content, "Puerto no estándar 3090 no mapeado para web"
+    assert "5439:5432" in content or "${DB_PORT:-5439}:5432" in content, (
+        "Puerto no estándar 5439 no mapeado para db"
+    )
+    assert "8090:8000" in content or "${API_PORT:-8090}:8000" in content, (
+        "Puerto no estándar 8090 no mapeado para api"
+    )
+    assert "3090:80" in content or "${WEB_PORT:-3090}:80" in content, (
+        "Puerto no estándar 3090 no mapeado para web"
+    )
 
     # Verificar healthcheck y redes compartidas
     assert "pg_isready" in content, "Healthcheck de base de datos no configurado"
     assert "sms_network" in content, "Red bridge compartida sms_network no configurada"
-    assert "postgres_data" in content, "Volumen postgres_data para persistencia no configurado"
+    assert "postgres_data" in content, (
+        "Volumen postgres_data para persistencia no configurado"
+    )
 
 
 def test_root_package_json_scripts():
@@ -176,11 +205,13 @@ def test_root_package_json_scripts():
     pkg_path = _PROJECT_ROOT / "package.json"
     assert pkg_path.exists(), "package.json raíz no encontrado"
 
-    with open(pkg_path, "r", encoding="utf-8") as f:
+    with open(pkg_path, encoding="utf-8") as f:
         pkg_data = json.load(f)
 
     scripts = pkg_data.get("scripts", {})
     required_scripts = ["dev", "build", "ml:train", "docker:up", "docker:down"]
 
     for script_name in required_scripts:
-        assert script_name in scripts, f"Script '{script_name}' no declarado en package.json"
+        assert script_name in scripts, (
+            f"Script '{script_name}' no declarado en package.json"
+        )

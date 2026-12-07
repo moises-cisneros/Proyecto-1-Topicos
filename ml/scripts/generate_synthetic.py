@@ -9,8 +9,8 @@ and legitimate counterweight (ham) SMS messages conforming to data_schema.py.
 from __future__ import annotations
 
 import argparse
-from pathlib import Path
 import random
+from pathlib import Path
 
 import pandas as pd
 
@@ -97,11 +97,40 @@ SPAM_URLS = [
     "https://premios-bolivia-hoy.com/canje",
 ]
 PHONES = ["800-104422", "700-99112", "800-172233", "600-883344"]
-PEOPLE = ["Carlos", "Mariana", "Diego", "Valeria", "Lucia", "Mateo", "Camila", "Rodrigo", "Sofia", "Andres"]
-MERCHANTS = ["Farmacorp", "Hipermaxi", "Ketal", "Cine Center", "Libreria Central", "Cafe Typica"]
-CLINICS = ["Clinica Foianini", "Hospital Obrero", "Centro Medico Sur", "Clinica Alemana"]
+PEOPLE = [
+    "Carlos",
+    "Mariana",
+    "Diego",
+    "Valeria",
+    "Lucia",
+    "Mateo",
+    "Camila",
+    "Rodrigo",
+    "Sofia",
+    "Andres",
+]
+MERCHANTS = [
+    "Farmacorp",
+    "Hipermaxi",
+    "Ketal",
+    "Cine Center",
+    "Libreria Central",
+    "Cafe Typica",
+]
+CLINICS = [
+    "Clinica Foianini",
+    "Hospital Obrero",
+    "Centro Medico Sur",
+    "Clinica Alemana",
+]
 UTILITIES = ["CRE", "SAGUAPAC", "ELFEC", "EPSAS", "DELAPAZ"]
-SUBJECTS = ["Topicos", "Base de Datos", "Redes", "Ingenieria de Software", "Estadistica"]
+SUBJECTS = [
+    "Topicos",
+    "Base de Datos",
+    "Redes",
+    "Ingenieria de Software",
+    "Estadistica",
+]
 PLACES = ["el Prado", "Equipetrol", "Sopocachi", "la Plaza Principal", "la U"]
 DAYS = ["lunes", "martes", "miercoles", "jueves", "viernes"]
 HOURS = ["09:00", "10:30", "14:00", "15:30", "17:00", "19:30"]
@@ -187,10 +216,18 @@ def generate_synthetic_dataset(
     seen_texts: set[str] = set()
 
     spam_rows = _generate_class_rows(
-        SPAM_TEMPLATES, label="spam", target_count=per_class, rng=rng, seen_texts=seen_texts
+        SPAM_TEMPLATES,
+        label="spam",
+        target_count=per_class,
+        rng=rng,
+        seen_texts=seen_texts,
     )
     ham_rows = _generate_class_rows(
-        HAM_TEMPLATES, label="ham", target_count=per_class, rng=rng, seen_texts=seen_texts
+        HAM_TEMPLATES,
+        label="ham",
+        target_count=per_class,
+        rng=rng,
+        seen_texts=seen_texts,
     )
 
     combined = spam_rows + ham_rows
@@ -212,7 +249,9 @@ def write_synthetic_dataset(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Generate synthetic Bolivian/LATAM SMS corpus.")
+    parser = argparse.ArgumentParser(
+        description="Generate synthetic Bolivian/LATAM SMS corpus."
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
     parser.add_argument("--per-class", type=int, default=DEFAULT_PER_CLASS)
     parser.add_argument("--random-state", type=int, default=DEFAULT_RANDOM_STATE)
@@ -223,7 +262,9 @@ def main(argv: list[str] | None = None) -> int:
         per_class=args.per_class,
         random_state=args.random_state,
     )
-    print(f"[OK] Generated {len(df)} synthetic messages at {args.output} (seed={args.random_state})")
+    print(
+        f"[OK] Generated {len(df)} synthetic messages at {args.output} (seed={args.random_state})"
+    )
     return 0
 
 

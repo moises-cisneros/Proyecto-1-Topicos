@@ -55,7 +55,9 @@ class AgentChatRequest(BaseModel):
     """Input of POST /agent/chat."""
 
     message: str = Field(..., min_length=1, max_length=MAX_MESSAGE_CHARS)
-    history: list[HistoryTurn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
+    history: list[HistoryTurn] = Field(
+        default_factory=list, max_length=MAX_HISTORY_TURNS
+    )
 
 
 class AgentChatResponse(BaseModel):

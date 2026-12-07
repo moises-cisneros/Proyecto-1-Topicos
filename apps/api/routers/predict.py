@@ -3,7 +3,6 @@
 import io
 import logging
 import time
-from typing import Optional
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
@@ -11,7 +10,13 @@ from sqlalchemy.orm import Session
 
 from api.database import get_db
 from api.models_db import MessageAudit
-from api.schemas import BatchInput, BatchResponse, BatchSummary, MessageInput, PredictionResponse
+from api.schemas import (
+    BatchInput,
+    BatchResponse,
+    BatchSummary,
+    MessageInput,
+    PredictionResponse,
+)
 from api.services.inference import run_single_inference
 
 logger = logging.getLogger("sms_sentinel.api")
@@ -43,7 +48,7 @@ def _build_audit_record(message_text: str, pred: PredictionResponse) -> MessageA
 
 
 def _persist_audits(
-    db: Optional[Session],
+    db: Session | None,
     items: list[tuple[str, PredictionResponse]],
     error_context: str,
 ) -> None:
@@ -96,12 +101,14 @@ def _summarize_batch(
 async def predict_single(
     message: MessageInput,
     request: Request,
-    db: Optional[Session] = Depends(get_db),
+    db: Session | None = Depends(get_db),
 ):
     """Clasifica un mensaje SMS individual devolviendo etiqueta, probabilidades y riesgo."""
     pipeline = _get_pipeline_or_503(request)
     pred = run_single_inference(pipeline, message.text)
-    _persist_audits(db, [(message.text, pred)], "Fallo al persistir registro de auditoría")
+    _persist_audits(
+        db, [(message.text, pred)], "Fallo al persistir registro de auditoría"
+    )
     return pred
 
 
@@ -114,7 +121,7 @@ async def predict_single(
 async def predict_batch_json(
     batch: BatchInput,
     request: Request,
-    db: Optional[Session] = Depends(get_db),
+    db: Session | None = Depends(get_db),
 ):
     """Clasifica una colección de mensajes SMS enviados en formato JSON."""
     pipeline = _get_pipeline_or_503(request)
@@ -149,7 +156,7 @@ async def predict_batch_json(
 async def predict_batch_csv(
     request: Request,
     file: UploadFile = File(...),
-    db: Optional[Session] = Depends(get_db),
+    db: Session | None = Depends(get_db),
 ):
     """Procesa y clasifica un archivo CSV que contiene mensajes SMS."""
     pipeline = _get_pipeline_or_503(request)
@@ -167,7 +174,7 @@ async def predict_batch_csv(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Error al analizar el archivo CSV: {str(exc)}",
-        )
+        ) from exc
 
     target_col = None
     for candidate in ["text", "text_es", "sms", "mensaje", "content"]:

@@ -22,4 +22,6 @@ def load(raw_path: Path = DEFAULT_RAW_PATH) -> pd.DataFrame:
             f"IMC25 raw file not found at {path}. Run: python -m ml.scripts.download_sources --source imc25"
         )
     df = pd.read_csv(path)
-    return normalize_source_dataframe(df, source_name=NAME, origin=ORIGIN, default_country="ES")
+    return normalize_source_dataframe(
+        df, source_name=NAME, origin=ORIGIN, default_country="ES"
+    )

@@ -32,8 +32,12 @@ def test_evaluate_challenge_returns_metrics_for_both_splits():
     assert set(results["splits"].keys()) == {"challenge_dev", "challenge_final"}
 
     for split_name, metrics in results["splits"].items():
-        assert 0.0 <= metrics["spam_recall"] <= 1.0, f"spam_recall fuera de rango en {split_name}"
-        assert 0.0 <= metrics["false_positive_rate"] <= 1.0, f"FPR fuera de rango en {split_name}"
+        assert 0.0 <= metrics["spam_recall"] <= 1.0, (
+            f"spam_recall fuera de rango en {split_name}"
+        )
+        assert 0.0 <= metrics["false_positive_rate"] <= 1.0, (
+            f"FPR fuera de rango en {split_name}"
+        )
         cm = metrics["confusion_matrix"]
         assert cm["tn"] + cm["fp"] + cm["fn"] + cm["tp"] == metrics["total_samples"]
 
@@ -56,7 +60,15 @@ def test_evaluate_challenge_cli_text_output():
 
 def test_evaluate_challenge_cli_json_and_split_filter():
     proc = subprocess.run(
-        [sys.executable, str(SCRIPT_PATH), "--split", "dev", "--threshold", "0.4", "--json"],
+        [
+            sys.executable,
+            str(SCRIPT_PATH),
+            "--split",
+            "dev",
+            "--threshold",
+            "0.4",
+            "--json",
+        ],
         cwd=str(ROOT),
         env=_subprocess_env(),
         capture_output=True,

@@ -19,11 +19,14 @@ describe('RouteBadge', () => {
     { route: 'fallback', text: /respaldo/i },
   ];
 
-  it.each(routes)('renderiza la insignia de la ruta $route sin usar estilo threat', ({ route, text }) => {
-    const { container } = render(<RouteBadge route={route} />);
-    expect(screen.getByText(text)).toBeInTheDocument();
-    expect(container.firstChild).not.toHaveClass('bg-threat-fill');
-  });
+  it.each(routes)(
+    'renderiza la insignia de la ruta $route sin usar estilo threat',
+    ({ route, text }) => {
+      const { container } = render(<RouteBadge route={route} />);
+      expect(screen.getByText(text)).toBeInTheDocument();
+      expect(container.firstChild).not.toHaveClass('bg-threat-fill');
+    },
+  );
 });
 
 describe('AgentNotice', () => {
@@ -142,13 +145,7 @@ describe('RunTrace', () => {
 describe('ChatComposer', () => {
   it('pasa el contador a threat-text y deshabilita Enviar al superar 1000 caracteres', () => {
     const oversized = 'x'.repeat(1001);
-    render(
-      <ChatComposer
-        value={oversized}
-        onChange={vi.fn()}
-        onSend={vi.fn()}
-      />,
-    );
+    render(<ChatComposer value={oversized} onChange={vi.fn()} onSend={vi.fn()} />);
 
     const counter = screen.getByTestId('composer-counter');
     expect(counter).toHaveTextContent('1001 / 1000');
@@ -160,13 +157,7 @@ describe('ChatComposer', () => {
     const user = userEvent.setup();
     const onSend = vi.fn();
 
-    render(
-      <ChatComposer
-        value="Analiza este mensaje"
-        onChange={vi.fn()}
-        onSend={onSend}
-      />,
-    );
+    render(<ChatComposer value="Analiza este mensaje" onChange={vi.fn()} onSend={onSend} />);
 
     const textarea = screen.getByRole('textbox');
     await user.type(textarea, '{Shift>}{Enter}{/Shift}');

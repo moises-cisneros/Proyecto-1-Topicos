@@ -1,7 +1,7 @@
 """SMS Sentinel - FastAPI microservice for the conversational security agent."""
 
-from datetime import datetime, timezone
-from typing import Callable
+from collections.abc import Callable
+from datetime import UTC, datetime
 
 import httpx
 from fastapi import FastAPI, HTTPException, status
@@ -47,17 +47,21 @@ def create_app(
         allow_headers=["*"],
     )
 
-    @application.get("/health", response_model=AgentHealthResponse, status_code=status.HTTP_200_OK)
+    @application.get(
+        "/health", response_model=AgentHealthResponse, status_code=status.HTTP_200_OK
+    )
     def agent_health() -> AgentHealthResponse:
         predict_reachable = health_checker()
         return AgentHealthResponse(
             status="UP" if predict_reachable else "DEGRADED",
             model=resolved_config.llm_model,
             version="1.0.0",
-            timestamp=datetime.now(timezone.utc).isoformat(),
+            timestamp=datetime.now(UTC).isoformat(),
         )
 
-    @application.post("/agent/chat", response_model=AgentChatResponse, status_code=status.HTTP_200_OK)
+    @application.post(
+        "/agent/chat", response_model=AgentChatResponse, status_code=status.HTTP_200_OK
+    )
     def agent_chat(request: AgentChatRequest) -> AgentChatResponse:
         if service is None:
             raise HTTPException(

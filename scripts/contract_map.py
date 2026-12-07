@@ -60,23 +60,107 @@ class Endpoint:
 
 
 ENDPOINTS = [
-    Endpoint("api", "GET", "/health", "health_check", "HealthResponse", "checkHealth", "HealthResponse", "implemented"),
-    Endpoint("api", "POST", "/predict", "predict_single", "PredictionResponse", "predictMessage", "PredictionResponse", "implemented"),
-    Endpoint("api", "POST", "/predict/batch", "predict_batch_json", "BatchResponse", "predictBatchJson", "BatchResponse", "implemented"),
-    Endpoint("api", "POST", "/predict/batch/csv", "predict_batch_csv", "BatchResponse", "predictBatchCsv", "BatchResponse", "implemented"),
-    Endpoint("api", "POST", "/nlp/debug", "debug_nlp_pipeline", "NLPDebugResponse", "debugNLP", "NLPDebugResponse", "implemented"),
-    Endpoint("api", "GET", "/history", "get_history", "HistoryResponse", "getHistory", "HistoryResponse", "implemented"),
-    Endpoint("api", "GET", "/metrics", "get_metrics", "MetricsResponse", "getMetrics", "MetricsResponse", "implemented"),
     Endpoint(
-        "agent", "POST", "/agent/chat", "agent_chat", "AgentChatResponse", "sendAgentMessage", "AgentChatResponse", "implemented",
-        request_model="AgentChatRequest", web_request_type="AgentChatRequest",
+        "api",
+        "GET",
+        "/health",
+        "health_check",
+        "HealthResponse",
+        "checkHealth",
+        "HealthResponse",
+        "implemented",
     ),
-    Endpoint("agent", "GET", "/health", "agent_health", "AgentHealthResponse", None, None, "implemented"),
+    Endpoint(
+        "api",
+        "POST",
+        "/predict",
+        "predict_single",
+        "PredictionResponse",
+        "predictMessage",
+        "PredictionResponse",
+        "implemented",
+    ),
+    Endpoint(
+        "api",
+        "POST",
+        "/predict/batch",
+        "predict_batch_json",
+        "BatchResponse",
+        "predictBatchJson",
+        "BatchResponse",
+        "implemented",
+    ),
+    Endpoint(
+        "api",
+        "POST",
+        "/predict/batch/csv",
+        "predict_batch_csv",
+        "BatchResponse",
+        "predictBatchCsv",
+        "BatchResponse",
+        "implemented",
+    ),
+    Endpoint(
+        "api",
+        "POST",
+        "/nlp/debug",
+        "debug_nlp_pipeline",
+        "NLPDebugResponse",
+        "debugNLP",
+        "NLPDebugResponse",
+        "implemented",
+    ),
+    Endpoint(
+        "api",
+        "GET",
+        "/history",
+        "get_history",
+        "HistoryResponse",
+        "getHistory",
+        "HistoryResponse",
+        "implemented",
+    ),
+    Endpoint(
+        "api",
+        "GET",
+        "/metrics",
+        "get_metrics",
+        "MetricsResponse",
+        "getMetrics",
+        "MetricsResponse",
+        "implemented",
+    ),
+    Endpoint(
+        "agent",
+        "POST",
+        "/agent/chat",
+        "agent_chat",
+        "AgentChatResponse",
+        "sendAgentMessage",
+        "AgentChatResponse",
+        "implemented",
+        request_model="AgentChatRequest",
+        web_request_type="AgentChatRequest",
+    ),
+    Endpoint(
+        "agent",
+        "GET",
+        "/health",
+        "agent_health",
+        "AgentHealthResponse",
+        None,
+        None,
+        "implemented",
+    ),
 ]
 
 # Agent types shared with the web that are not the direct model of an endpoint.
 # (python model, web type)
-AGENT_TYPE_PAIRS = [("Verdict", "Verdict"), ("ToolCall", "ToolCall"), ("HistoryTurn", "HistoryTurn")]
+AGENT_TYPE_PAIRS = [
+    ("Verdict", "Verdict"),
+    ("ToolCall", "ToolCall"),
+    ("HistoryTurn", "HistoryTurn"),
+]
 
 # Environment variables of the contract: must exist in .env.example and docker-compose.yml.
 ENV_VARS = [

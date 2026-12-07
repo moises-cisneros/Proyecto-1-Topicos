@@ -87,7 +87,9 @@ def test_llm_client_omits_response_format_when_json_mode_disabled():
         transport=httpx.MockTransport(handler),
     )
 
-    reply = client.complete(messages=[{"role": "user", "content": "Hola"}], json_mode=True)
+    reply = client.complete(
+        messages=[{"role": "user", "content": "Hola"}], json_mode=True
+    )
 
     assert reply == '{"route": "question"}'
     body = json.loads(captured_requests[0].content.decode("utf-8"))
@@ -123,7 +125,9 @@ def test_llm_client_retries_once_on_invalid_json_in_json_mode():
         transport=httpx.MockTransport(handler),
     )
 
-    reply = client.complete(messages=[{"role": "user", "content": "Analiza esto"}], json_mode=True)
+    reply = client.complete(
+        messages=[{"role": "user", "content": "Analiza esto"}], json_mode=True
+    )
     assert reply == '{"route": "analyze"}'
     assert attempts == 2
 
@@ -144,7 +148,9 @@ def test_llm_client_raises_after_single_retry_on_persistent_invalid_json():
     )
 
     with pytest.raises(LLMClientError):
-        client.complete(messages=[{"role": "user", "content": "Analiza"}], json_mode=True)
+        client.complete(
+            messages=[{"role": "user", "content": "Analiza"}], json_mode=True
+        )
     assert attempts == 2
 
 
@@ -175,9 +181,8 @@ def test_llm_client_raises_on_http_5xx_without_leaking_key(caplog):
         transport=httpx.MockTransport(handler),
     )
 
-    with caplog.at_level(logging.DEBUG):
-        with pytest.raises(LLMClientError) as exc_info:
-            client.complete(messages=[{"role": "user", "content": "Hola"}], json_mode=False)
+    with caplog.at_level(logging.DEBUG), pytest.raises(LLMClientError) as exc_info:
+        client.complete(messages=[{"role": "user", "content": "Hola"}], json_mode=False)
 
     assert "super-secret-key" not in str(exc_info.value)
     assert "super-secret-key" not in repr(client)
@@ -238,7 +243,9 @@ def test_config_requires_model_from_env(monkeypatch):
 
 def test_load_dotenv_file_ignores_keys_outside_allowlist(monkeypatch, tmp_path):
     env_file = tmp_path / ".env"
-    env_file.write_text("LLM_MODEL=file-model\nUNRELATED_SECRET=leak\n", encoding="utf-8")
+    env_file.write_text(
+        "LLM_MODEL=file-model\nUNRELATED_SECRET=leak\n", encoding="utf-8"
+    )
     monkeypatch.delenv("LLM_MODEL", raising=False)
     monkeypatch.delenv("UNRELATED_SECRET", raising=False)
 

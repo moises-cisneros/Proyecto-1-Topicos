@@ -5,6 +5,12 @@ Estructura del paquete:
 - pipeline.models: Entrenamiento determinista, validación cruzada estratificada, benchmarking y serialización joblib.
 """
 
+from pipeline.models import (
+    evaluate_model,
+    format_metrics_table,
+    perform_qualitative_error_analysis,
+    train_and_evaluate,
+)
 from pipeline.nlp import (
     DEFAULT_WHITELIST,
     NEGATION_WHITELIST,
@@ -29,12 +35,6 @@ from pipeline.nlp import (
     preprocess_text,
     stem_tokens,
     tokenize_text,
-)
-from pipeline.models import (
-    evaluate_model,
-    format_metrics_table,
-    perform_qualitative_error_analysis,
-    train_and_evaluate,
 )
 
 __version__ = "1.0.0"

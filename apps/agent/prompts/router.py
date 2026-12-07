@@ -32,7 +32,9 @@ def build_router_messages(
     history: Sequence[HistoryTurn] | None = None,
 ) -> list[dict[str, str]]:
     """Build the message list for the intent router LLM call."""
-    messages: list[dict[str, str]] = [{"role": "system", "content": ROUTER_SYSTEM_PROMPT}]
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": ROUTER_SYSTEM_PROMPT}
+    ]
     messages.extend(history_to_messages(history))
     messages.append({"role": "user", "content": user_message})
     return messages

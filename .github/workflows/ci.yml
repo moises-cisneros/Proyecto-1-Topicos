@@ -44,6 +44,12 @@ jobs:
         run: |
           python -m py_compile $(git ls-files '*.py')
 
+      - name: Lint y formato de Python (Ruff)
+        run: |
+          pip install "ruff==0.17.5"
+          ruff check .
+          ruff format --check .
+
       - name: Ejecución de pruebas automatizadas (sin claves LLM)
         run: |
           # Excluidos: test_compiled_dist_artifacts (lo cubre el job web con pnpm build)
@@ -82,6 +88,8 @@ jobs:
       - name: Instalar dependencias, probar y compilar web
         run: |
           pnpm install --frozen-lockfile
+          pnpm lint
+          pnpm format:check
           pnpm test
           pnpm build
 

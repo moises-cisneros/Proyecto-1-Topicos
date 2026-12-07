@@ -59,22 +59,55 @@ def _compute_metrics_from_predictions(
         },
         "class_metrics": {
             "ham": {
-                "precision": round(float(precision_score(y_true, y_pred, pos_label="ham", zero_division=0)), 4),
-                "recall": round(float(recall_score(y_true, y_pred, pos_label="ham", zero_division=0)), 4),
-                "f1_score": round(float(f1_score(y_true, y_pred, pos_label="ham", zero_division=0)), 4),
+                "precision": round(
+                    float(
+                        precision_score(
+                            y_true, y_pred, pos_label="ham", zero_division=0
+                        )
+                    ),
+                    4,
+                ),
+                "recall": round(
+                    float(
+                        recall_score(y_true, y_pred, pos_label="ham", zero_division=0)
+                    ),
+                    4,
+                ),
+                "f1_score": round(
+                    float(f1_score(y_true, y_pred, pos_label="ham", zero_division=0)), 4
+                ),
                 "support": tn + fp,
             },
             "spam": {
-                "precision": round(float(precision_score(y_true, y_pred, pos_label="spam", zero_division=0)), 4),
-                "recall": round(float(recall_score(y_true, y_pred, pos_label="spam", zero_division=0)), 4),
-                "f1_score": round(float(f1_score(y_true, y_pred, pos_label="spam", zero_division=0)), 4),
+                "precision": round(
+                    float(
+                        precision_score(
+                            y_true, y_pred, pos_label="spam", zero_division=0
+                        )
+                    ),
+                    4,
+                ),
+                "recall": round(
+                    float(
+                        recall_score(y_true, y_pred, pos_label="spam", zero_division=0)
+                    ),
+                    4,
+                ),
+                "f1_score": round(
+                    float(f1_score(y_true, y_pred, pos_label="spam", zero_division=0)),
+                    4,
+                ),
                 "support": tp + fn,
             },
         },
         "aggregate_metrics": {
             "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
-            "f1_macro": round(float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 4),
-            "f1_weighted": round(float(f1_score(y_true, y_pred, average="weighted", zero_division=0)), 4),
+            "f1_macro": round(
+                float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 4
+            ),
+            "f1_weighted": round(
+                float(f1_score(y_true, y_pred, average="weighted", zero_division=0)), 4
+            ),
         },
     }
 
@@ -91,7 +124,9 @@ def evaluate_split(
 
     df = pd.read_csv(csv_path)
     if "text" not in df.columns or "label" not in df.columns:
-        raise ValueError(f"El archivo {csv_path} debe contener las columnas 'text' y 'label'.")
+        raise ValueError(
+            f"El archivo {csv_path} debe contener las columnas 'text' y 'label'."
+        )
 
     texts = df["text"].astype(str)
     labels = df["label"].astype(str).str.strip().str.lower()
@@ -100,12 +135,16 @@ def evaluate_split(
         raw_metrics = evaluate_model(pipeline, texts, labels, model_name=split_name)
     else:
         if not 0.0 <= threshold <= 1.0:
-            raise ValueError(f"El umbral debe estar entre 0.0 y 1.0, recibido: {threshold}")
+            raise ValueError(
+                f"El umbral debe estar entre 0.0 y 1.0, recibido: {threshold}"
+            )
         probs = pipeline.predict_proba(texts)
         classes = list(pipeline.classes_)
         spam_idx = classes.index("spam")
         y_pred = np.where(probs[:, spam_idx] >= threshold, "spam", "ham")
-        raw_metrics = _compute_metrics_from_predictions(np.array(labels), y_pred, split_name)
+        raw_metrics = _compute_metrics_from_predictions(
+            np.array(labels), y_pred, split_name
+        )
 
     return {
         "split": split_name,
@@ -129,7 +168,9 @@ def evaluate_challenge(
 ) -> dict[str, Any]:
     """Carga el modelo .joblib y evalúa los conjuntos de desafío solicitados."""
     if not model_path.exists():
-        raise FileNotFoundError(f"No se encontró el modelo serializado en: {model_path}")
+        raise FileNotFoundError(
+            f"No se encontró el modelo serializado en: {model_path}"
+        )
 
     selected_splits = ["dev", "final"] if splits is None else splits
     pipeline = joblib.load(model_path)
@@ -137,7 +178,9 @@ def evaluate_challenge(
     split_results: dict[str, Any] = {}
     for key in selected_splits:
         if key not in SPLIT_FILES:
-            raise ValueError(f"Split inválido '{key}'. Valores permitidos: {sorted(SPLIT_FILES)}")
+            raise ValueError(
+                f"Split inválido '{key}'. Valores permitidos: {sorted(SPLIT_FILES)}"
+            )
         split_name = f"challenge_{key}"
         split_results[split_name] = evaluate_split(
             pipeline=pipeline,

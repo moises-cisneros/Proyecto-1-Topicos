@@ -1,9 +1,9 @@
 """Intent router for the SMS Sentinel agent."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
 import json
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from agent.ports import LLMClient
 from agent.prompts.router import ROUTER_RETRY_PROMPT, build_router_messages

@@ -16,9 +16,7 @@ interface NLPStepViewerProps {
 }
 
 const DEFAULT_SAMPLE =
-  sampleData.default_forensic_sample ||
-  (sampleData.samples && sampleData.samples[0]?.text) ||
-  '';
+  sampleData.default_forensic_sample || (sampleData.samples && sampleData.samples[0]?.text) || '';
 
 export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => {
   const [loading, setLoading] = useState<boolean>(false);
@@ -76,7 +74,9 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
             <Badge variant="neutral">Normalizado</Badge>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Las entidades de ataque (URLs, números telefónicos de contacto e importes) se reemplazan por tokens sintéticos para preservar el patrón semántico sin sobredimensionar el vocabulario.
+            Las entidades de ataque (URLs, números telefónicos de contacto e importes) se reemplazan
+            por tokens sintéticos para preservar el patrón semántico sin sobredimensionar el
+            vocabulario.
           </p>
           <Card variant="subtle" className="p-3 text-xs leading-relaxed text-foreground break-all">
             {data.normalized}
@@ -96,12 +96,17 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
             <Badge variant="neutral">{data.tokens.length} Tokens</Badge>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Segmentación con delimitación estricta de palabras que evita fracturas en tokens sintéticos protegidos.
+            Segmentación con delimitación estricta de palabras que evita fracturas en tokens
+            sintéticos protegidos.
           </p>
           <Card variant="subtle" className="flex flex-wrap gap-1.5 p-3 max-h-48 overflow-y-auto">
             {data.tokens.map((token, i) =>
               token.startsWith('TOKEN_') ? (
-                <TokenChip key={`${token}-${i}`} token={token} className="border-threat-border bg-threat-fill text-threat-text font-bold" />
+                <TokenChip
+                  key={`${token}-${i}`}
+                  token={token}
+                  className="border-threat-border bg-threat-fill text-threat-text font-bold"
+                />
               ) : (
                 <TokenChip key={`${token}-${i}`} token={token} />
               ),
@@ -122,7 +127,8 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
             <Badge variant="neutral">{data.no_stopwords.length} Términos</Badge>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Depuración de conectores vacíos en español, preservando explícitamente negaciones y disparadores léxicos de urgencia bancaria.
+            Depuración de conectores vacíos en español, preservando explícitamente negaciones y
+            disparadores léxicos de urgencia bancaria.
           </p>
           <Card variant="subtle" className="flex flex-wrap gap-1.5 p-3 max-h-48 overflow-y-auto">
             {data.no_stopwords.map((word, i) => (
@@ -140,13 +146,12 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
       content: (
         <div className="space-y-3 font-mono text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-text-secondary font-semibold">
-              Raíces Léxicas Procesadas
-            </span>
+            <span className="text-text-secondary font-semibold">Raíces Léxicas Procesadas</span>
             <Badge variant="neutral">Lematización / Stemming</Badge>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Reducción morfológica determinista mediante Snowball Stemmer para consolidar variantes morfológicas y sufijos en raíces unificadas.
+            Reducción morfológica determinista mediante Snowball Stemmer para consolidar variantes
+            morfológicas y sufijos en raíces unificadas.
           </p>
           <Card variant="subtle" className="flex flex-wrap gap-1.5 p-3 max-h-48 overflow-y-auto">
             {data.stemmed_or_lemmatized.map((stem, i) => (
@@ -170,11 +175,14 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
             <Badge variant="neutral">Top Coeficientes</Badge>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Términos con mayor peso estadístico TF-IDF sublineal que definen el sesgo del clasificador hacia amenaza o legitimidad.
+            Términos con mayor peso estadístico TF-IDF sublineal que definen el sesgo del
+            clasificador hacia amenaza o legitimidad.
           </p>
           <Card variant="subtle" className="space-y-2 p-3">
             {data.tfidf_top_features.length === 0 ? (
-              <p className="text-muted-foreground italic">No se registraron pesos significativos para este patrón.</p>
+              <p className="text-muted-foreground italic">
+                No se registraron pesos significativos para este patrón.
+              </p>
             ) : (
               data.tfidf_top_features.map((feat, i) => {
                 const pct = Math.min(100, Math.round(feat.weight * 100));
@@ -184,10 +192,7 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
                       {feat.feature}
                     </span>
                     <div className="flex-1 bg-card border border-border h-3.5 rounded overflow-hidden">
-                      <div
-                        className="bg-primary h-full"
-                        style={{ width: `${pct}%` }}
-                      />
+                      <div className="bg-primary h-full" style={{ width: `${pct}%` }} />
                     </div>
                     <span className="w-14 text-right text-text-secondary font-mono">
                       {feat.weight.toFixed(4)}
@@ -209,11 +214,7 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
           icon={<Shield className="text-primary" />}
           message="Inspector Forense de Señales Lingüísticas: analice un mensaje en el escáner superior para examinar el vector de ataque, enmascaramiento de entidades y ponderaciones léxicas en tiempo real."
           action={
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fetchDebugInfo(DEFAULT_SAMPLE)}
-            >
+            <Button variant="outline" size="sm" onClick={() => fetchDebugInfo(DEFAULT_SAMPLE)}>
               Cargar Muestra Forense
             </Button>
           }
@@ -223,7 +224,11 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
 
     if (loading) {
       return (
-        <div className="space-y-3" aria-busy="true" aria-label="Extrayendo indicadores forenses y pesos del modelo">
+        <div
+          className="space-y-3"
+          aria-busy="true"
+          aria-label="Extrayendo indicadores forenses y pesos del modelo"
+        >
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-28 w-full" />
         </div>
@@ -260,7 +265,11 @@ export const NLPStepViewer: React.FC<NLPStepViewerProps> = ({ currentText }) => 
           <Button
             variant="outline"
             size="sm"
-            onClick={() => (currentText?.trim() ? fetchDebugInfo(currentText.trim()) : fetchDebugInfo(DEFAULT_SAMPLE))}
+            onClick={() =>
+              currentText?.trim()
+                ? fetchDebugInfo(currentText.trim())
+                : fetchDebugInfo(DEFAULT_SAMPLE)
+            }
           >
             Actualizar
           </Button>

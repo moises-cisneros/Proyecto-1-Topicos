@@ -1,7 +1,6 @@
 """Router de consulta de historial de auditoría paginado en PostgreSQL."""
 
 import logging
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func
@@ -22,9 +21,13 @@ router = APIRouter()
     status_code=status.HTTP_200_OK,
 )
 async def get_history(
-    limit: int = Query(50, ge=1, le=500, description="Cantidad máxima de registros a retornar"),
-    offset: int = Query(0, ge=0, description="Número de registros a omitir (desplazamiento)"),
-    db: Optional[Session] = Depends(get_db),
+    limit: int = Query(
+        50, ge=1, le=500, description="Cantidad máxima de registros a retornar"
+    ),
+    offset: int = Query(
+        0, ge=0, description="Número de registros a omitir (desplazamiento)"
+    ),
+    db: Session | None = Depends(get_db),
 ):
     """Retorna el historial paginado de mensajes evaluados ordenados por fecha descendente."""
     if db is None:

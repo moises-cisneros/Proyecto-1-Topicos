@@ -1,7 +1,7 @@
 """Integration tests comparing ClassifyToolRunner against in-memory POST /predict."""
 
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
 
 from agent.tools.registry import ClassifyToolRunner
 from api.main import app
@@ -21,7 +21,9 @@ def api_client():
         "Hola mamá, llego a cenar a las ocho de la noche, compra pan por favor.",
     ],
 )
-def test_classify_tool_matches_predict_endpoint_field_by_field(api_client: TestClient, sms_text: str):
+def test_classify_tool_matches_predict_endpoint_field_by_field(
+    api_client: TestClient, sms_text: str
+):
     """Verify ClassifyToolRunner verdict matches real in-memory POST /predict field by field."""
     health = api_client.get("/health")
     assert health.status_code == 200

@@ -4,10 +4,7 @@ Verifica enmascaramiento de entidades (URLs, teléfonos, números), preservació
 whitelist en stop words, tokenización boundary-safe, stemming en español y trazabilidad.
 """
 
-import pytest
-
 from pipeline.nlp.normalizer import (
-    SYNTHETIC_TOKENS,
     TOKEN_NUM,
     TOKEN_TEL,
     TOKEN_URL,
@@ -18,9 +15,6 @@ from pipeline.nlp.normalizer import (
     normalize_text,
 )
 from pipeline.nlp.stopwords_es import (
-    DEFAULT_WHITELIST,
-    NEGATION_WHITELIST,
-    URGENCY_WHITELIST,
     filter_stopwords,
     get_spanish_stopwords,
 )
@@ -32,7 +26,6 @@ from pipeline.nlp.tokenizer import (
     tokenize_text,
 )
 
-
 # ============================================================================
 # 1. Pruebas de Enmascaramiento Regex y Normalización
 # ============================================================================
@@ -41,12 +34,15 @@ from pipeline.nlp.tokenizer import (
 def test_url_masking_varieties() -> None:
     """Verifica enmascaramiento de URLs HTTP, HTTPS, WWW y dominios cortos."""
     test_cases = [
-        ("Visite http://banco.com/login inmediatamente.", f"Visite  {TOKEN_URL}  inmediatamente."),
+        (
+            "Visite http://banco.com/login inmediatamente.",
+            f"Visite  {TOKEN_URL}  inmediatamente.",
+        ),
         ("Ingrese a https://secure-bank.es/auth?id=99.", f"Ingrese a  {TOKEN_URL} ."),
         ("Oferta en www.tienda-online.org/promo!", f"Oferta en  {TOKEN_URL} !"),
         ("Canjee en bit.ly/promo2026 ya.", f"Canjee en  {TOKEN_URL}  ya."),
     ]
-    for raw, expected in test_cases:
+    for raw, _expected in test_cases:
         masked = mask_urls(raw)
         assert TOKEN_URL in masked
         # La puntuación terminal no debe ser devorada por el token
@@ -134,7 +130,9 @@ def test_number_masking_and_currency() -> None:
 
 def test_mask_entities_order_preservation() -> None:
     """Verifica que números dentro de URLs o teléfonos no se fragmenten erróneamente."""
-    text = "Visita https://promo123.com/ref999 o llama al +34 912 345 678 para ganar $100."
+    text = (
+        "Visita https://promo123.com/ref999 o llama al +34 912 345 678 para ganar $100."
+    )
     masked = mask_entities(text)
     assert TOKEN_URL in masked
     assert TOKEN_TEL in masked
@@ -183,7 +181,16 @@ def test_stopwords_whitelist_retention() -> None:
         assert neg not in stopwords, f"La negación '{neg}' no debe ser stopword"
 
     # Triggers de urgencia y phishing
-    for urg in ["urgente", "bloqueo", "bloqueada", "ya", "ahora", "cuenta", "alerta", "premio"]:
+    for urg in [
+        "urgente",
+        "bloqueo",
+        "bloqueada",
+        "ya",
+        "ahora",
+        "cuenta",
+        "alerta",
+        "premio",
+    ]:
         assert urg not in stopwords, f"El detonante '{urg}' no debe ser stopword"
 
     # Palabras gramaticales vacías comunes sí deben ser stopwords
@@ -193,7 +200,17 @@ def test_stopwords_whitelist_retention() -> None:
 
 def test_filter_stopwords_keeps_synthetic_tokens() -> None:
     """Verifica que el filtrado de stopwords nunca elimine los tokens sintéticos."""
-    tokens = ["urgente", "de", "la", TOKEN_URL, "para", "el", TOKEN_TEL, "sin", TOKEN_NUM]
+    tokens = [
+        "urgente",
+        "de",
+        "la",
+        TOKEN_URL,
+        "para",
+        "el",
+        TOKEN_TEL,
+        "sin",
+        TOKEN_NUM,
+    ]
     filtered = filter_stopwords(tokens)
 
     assert TOKEN_URL in filtered
@@ -277,13 +294,23 @@ def test_preprocess_text_full_cycle() -> None:
     assert TOKEN_NUM in processed
     assert TOKEN_TEL in processed
     assert TOKEN_URL in processed
-    assert "ahor" in processed or "ahora" in processed  # 'ahora' preservada en whitelist
+    assert (
+        "ahor" in processed or "ahora" in processed
+    )  # 'ahora' preservada en whitelist
     assert "llamando" not in processed  # fue reducida a raíz 'llam'
 
 
 def test_lemmatization_preserves_synthetic_tokens() -> None:
     """Verifica que la lematización canónica reduzca a lemas y preserve tokens sintéticos."""
-    tokens = ["bloqueada", "cuentas", "ganadores", "llamadas", TOKEN_URL, TOKEN_TEL, TOKEN_NUM]
+    tokens = [
+        "bloqueada",
+        "cuentas",
+        "ganadores",
+        "llamadas",
+        TOKEN_URL,
+        TOKEN_TEL,
+        TOKEN_NUM,
+    ]
     lemmas = lemmatize_tokens(tokens)
 
     # Tokens sintéticos preservados

@@ -38,3 +38,4 @@ Este repositorio contiene el sistema **SMS Sentinel (Detección de Spam y Phishi
 * **Suite Python (sin llamadas a LLM reales):** `pytest -m "not real_llm"` (incluye `tests/agent/` y `tests/test_contracts.py`).
 * **Frontend Web:** `pnpm --filter sms-sentinel-web test` y `pnpm build`.
 * **Consistencia y Contribuciones:** `python scripts/check_docs.py` y `python scripts/verify_contributions.py`.
+* **Formato y Lint:** `pnpm format` antes de commitear y `pnpm lint` sin errores (Ruff para Python; Prettier y ESLint para la web). El CI ejecuta `pnpm format:check` y `pnpm lint`.

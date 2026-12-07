@@ -4,10 +4,11 @@ Define la entidad MessageAudit para el registro inmutable de consultas evaluadas
 el detector de Spam y Phishing en SMS Sentinel.
 """
 
-from datetime import datetime, timezone
-from typing import Any, List
+from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import Column, DateTime, Float, Integer, JSON, String, Text, func
+from sqlalchemy import JSON, Column, DateTime, Float, Integer, String, func
+
 from api.database import Base
 
 
@@ -19,7 +20,7 @@ class MessageAudit(Base):
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     created_at = Column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         server_default=func.now(),
         nullable=False,
         index=True,
@@ -45,4 +46,3 @@ class MessageAudit(Base):
             "detected_tokens": self.detected_tokens or [],
             "latency_ms": self.latency_ms,
         }
-

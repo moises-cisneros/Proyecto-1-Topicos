@@ -23,7 +23,9 @@ describe('MessageAnalyzer', () => {
     expect(screen.getByLabelText('Mensaje SMS a Examinar:')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Cargar Legítimo' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar Amenaza' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ejecutar Diagnóstico de Amenaza' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ejecutar Diagnóstico de Amenaza' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('A LA ESPERA')).toBeInTheDocument();
   });
 
@@ -35,7 +37,10 @@ describe('MessageAnalyzer', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Por favor, ingrese un mensaje de texto para ejecutar el análisis.',
     );
-    expect(screen.getByLabelText('Mensaje SMS a Examinar:')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Mensaje SMS a Examinar:')).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
   });
 
   it('analiza un mensaje y muestra el veredicto de amenaza, probabilidad, riesgo y tokens', async () => {

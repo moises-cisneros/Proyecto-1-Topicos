@@ -13,10 +13,9 @@ Cumple con:
 
 import argparse
 import json
-import os
 import time
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 import joblib
 import numpy as np
@@ -26,7 +25,14 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 # Localización de la raíz del proyecto
 _CURRENT_FILE = Path(__file__).resolve()
-_PROJECT_ROOT = next((p for p in _CURRENT_FILE.parents if (p / "package.json").exists() or (p / ".git").exists()), _CURRENT_FILE.parent.parent.parent.parent)
+_PROJECT_ROOT = next(
+    (
+        p
+        for p in _CURRENT_FILE.parents
+        if (p / "package.json").exists() or (p / ".git").exists()
+    ),
+    _CURRENT_FILE.parent.parent.parent.parent,
+)
 
 from pipeline.models.evaluate import (
     cross_validate_model,
@@ -57,24 +63,30 @@ def load_datasets(
     # Validar presencia de columnas obligatorias
     for df, name in [(df_train, "train"), (df_test, "test")]:
         if "text" not in df.columns or "label" not in df.columns:
-            raise ValueError(f"El dataset {name} debe contener las columnas 'text' y 'label'.")
+            raise ValueError(
+                f"El dataset {name} debe contener las columnas 'text' y 'label'."
+            )
 
     return df_train, df_test
 
 
-def _normalize_class_weight(class_weight: Optional[str]) -> Optional[str]:
+def _normalize_class_weight(class_weight: str | None) -> str | None:
     """Valida y normaliza el parámetro class_weight para LogisticRegression."""
     if class_weight is None or class_weight == "none":
         return None
     if class_weight == "balanced":
         return "balanced"
-    raise ValueError(f"Valor inválido para class_weight: '{class_weight}'. Valores permitidos: 'balanced', 'none' o None.")
+    raise ValueError(
+        f"Valor inválido para class_weight: '{class_weight}'. Valores permitidos: 'balanced', 'none' o None."
+    )
 
 
 def _validate_threshold(threshold: float) -> float:
     """Valida que el umbral de decisión esté en [0.0, 1.0]."""
     if not 0.0 <= threshold <= 1.0:
-        raise ValueError(f"El umbral de decisión debe estar entre 0.0 y 1.0, recibido: {threshold}")
+        raise ValueError(
+            f"El umbral de decisión debe estar entre 0.0 y 1.0, recibido: {threshold}"
+        )
     return float(threshold)
 
 
@@ -82,7 +94,7 @@ def _build_lr_pipeline(
     C: float,
     random_state: int,
     morphology: str,
-    class_weight: Optional[str] = None,
+    class_weight: str | None = None,
 ):
     """Construye el pipeline de LogisticRegression aplicando class_weight opcional."""
     lr_estimator = LogisticRegression(
@@ -104,9 +116,9 @@ def tune_hyperparameters(
     cv_folds: int = 5,
     random_state: int = 42,
     morphology: str = "stemming",
-    nb_alphas: Optional[list[float]] = None,
-    lr_c_values: Optional[list[float]] = None,
-    class_weight: Optional[str] = None,
+    nb_alphas: list[float] | None = None,
+    lr_c_values: list[float] | None = None,
+    class_weight: str | None = None,
 ) -> dict[str, Any]:
     """Ejecuta Stratified Cross Validation para optimizar Naive Bayes y Logistic Regression."""
     normalized_class_weight = _normalize_class_weight(class_weight)
@@ -117,8 +129,12 @@ def tune_hyperparameters(
             f"Se requieren al menos 2 muestras por clase para CV (mínimo observado: {min_class_count})."
         )
 
-    skf = StratifiedKFold(n_splits=effective_folds, shuffle=True, random_state=random_state)
-    print(f"[*] Ejecutando Stratified {effective_folds}-Fold CV sobre {len(X_train)} muestras con morfología '{morphology}'...")
+    skf = StratifiedKFold(
+        n_splits=effective_folds, shuffle=True, random_state=random_state
+    )
+    print(
+        f"[*] Ejecutando Stratified {effective_folds}-Fold CV sobre {len(X_train)} muestras con morfología '{morphology}'..."
+    )
 
     # 1. Optimizar MultinomialNB
     nb_grid_values = nb_alphas if nb_alphas is not None else [0.01, 0.1, 0.5, 1.0, 2.0]
@@ -129,8 +145,12 @@ def tune_hyperparameters(
     nb_std_results: dict[str, float] = {}
 
     for alpha in nb_grid_values:
-        pipe = build_sms_pipeline(classifier_type="multinomial_nb", alpha=alpha, morphology=morphology)
-        scores = cross_val_score(pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1)
+        pipe = build_sms_pipeline(
+            classifier_type="multinomial_nb", alpha=alpha, morphology=morphology
+        )
+        scores = cross_val_score(
+            pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1
+        )
         mean_score = float(np.mean(scores))
         std_score = float(np.std(scores, ddof=0))
         nb_results[str(alpha)] = round(mean_score, 4)
@@ -140,10 +160,14 @@ def tune_hyperparameters(
             best_nb_f1_std = std_score
             best_nb_alpha = alpha
 
-    print(f"    [+] MultinomialNB óptimo: alpha={best_nb_alpha} (F1-Macro CV: {best_nb_f1:.4f} ± {best_nb_f1_std:.4f})")
+    print(
+        f"    [+] MultinomialNB óptimo: alpha={best_nb_alpha} (F1-Macro CV: {best_nb_f1:.4f} ± {best_nb_f1_std:.4f})"
+    )
 
     # 2. Optimizar LogisticRegression
-    lr_grid_values = lr_c_values if lr_c_values is not None else [0.01, 0.1, 1.0, 10.0, 50.0]
+    lr_grid_values = (
+        lr_c_values if lr_c_values is not None else [0.01, 0.1, 1.0, 10.0, 50.0]
+    )
     best_lr_c = lr_grid_values[0]
     best_lr_f1 = -1.0
     best_lr_f1_std = 0.0
@@ -157,7 +181,9 @@ def tune_hyperparameters(
             morphology=morphology,
             class_weight=normalized_class_weight,
         )
-        scores = cross_val_score(pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1)
+        scores = cross_val_score(
+            pipe, X_train, y_train, cv=skf, scoring="f1_macro", n_jobs=-1
+        )
         mean_score = float(np.mean(scores))
         std_score = float(np.std(scores, ddof=0))
         lr_results[str(c_val)] = round(mean_score, 4)
@@ -167,7 +193,9 @@ def tune_hyperparameters(
             best_lr_f1_std = std_score
             best_lr_c = c_val
 
-    print(f"    [+] LogisticRegression óptimo: C={best_lr_c} (F1-Macro CV: {best_lr_f1:.4f} ± {best_lr_f1_std:.4f})")
+    print(
+        f"    [+] LogisticRegression óptimo: C={best_lr_c} (F1-Macro CV: {best_lr_f1:.4f} ± {best_lr_f1_std:.4f})"
+    )
 
     return {
         "best_nb_alpha": best_nb_alpha,
@@ -192,7 +220,7 @@ def train_and_evaluate(
     random_state: int = 42,
     skip_tuning: bool = False,
     morphology: str = "stemming",
-    class_weight: Optional[str] = None,
+    class_weight: str | None = None,
     threshold: float = 0.5,
 ) -> dict[str, Any]:
     """Pipeline completo de entrenamiento, evaluación comparativa y serialización."""
@@ -212,12 +240,18 @@ def train_and_evaluate(
     X_test, y_test = df_test["text"], df_test["label"]
 
     print(f"[*] Datos cargados: {len(X_train)} train | {len(X_test)} test (Holdout)")
-    print(f"    Distribución Train: ham={sum(y_train == 'ham')}, spam={sum(y_train == 'spam')}")
-    print(f"    Distribución Test:  ham={sum(y_test == 'ham')}, spam={sum(y_test == 'spam')}")
+    print(
+        f"    Distribución Train: ham={sum(y_train == 'ham')}, spam={sum(y_train == 'spam')}"
+    )
+    print(
+        f"    Distribución Test:  ham={sum(y_test == 'ham')}, spam={sum(y_test == 'spam')}"
+    )
 
     # 2. Sintonía de hiperparámetros (en modo rápido evalúa CV real sobre hiperparámetros base sin grid completo)
     if skip_tuning:
-        print("[*] Modo Rápido activado: ejecutando CV estratificada real sobre hiperparámetros base (alpha=0.1, C=50.0).")
+        print(
+            "[*] Modo Rápido activado: ejecutando CV estratificada real sobre hiperparámetros base (alpha=0.1, C=50.0)."
+        )
         tuning = tune_hyperparameters(
             X_train,
             y_train,
@@ -242,8 +276,12 @@ def train_and_evaluate(
 
     # 3. Construir los 3 pipelines comparativos
     pipelines = {
-        "Baseline (Dummy Most Frequent)": build_sms_pipeline(classifier_type="dummy", morphology=morphology),
-        "Multinomial Naive Bayes": build_sms_pipeline(classifier_type="multinomial_nb", alpha=best_alpha, morphology=morphology),
+        "Baseline (Dummy Most Frequent)": build_sms_pipeline(
+            classifier_type="dummy", morphology=morphology
+        ),
+        "Multinomial Naive Bayes": build_sms_pipeline(
+            classifier_type="multinomial_nb", alpha=best_alpha, morphology=morphology
+        ),
         "Logistic Regression (Challenger)": _build_lr_pipeline(
             C=best_c,
             random_state=random_state,
@@ -255,7 +293,9 @@ def train_and_evaluate(
     eval_results = []
     trained_pipelines = {}
 
-    print("\n[*] Entrenando pipelines sobre la partición completa de entrenamiento y evaluando en Holdout...")
+    print(
+        "\n[*] Entrenando pipelines sobre la partición completa de entrenamiento y evaluando en Holdout..."
+    )
     for model_name, pipe in pipelines.items():
         t0 = time.time()
         pipe.fit(X_train, y_train)
@@ -263,10 +303,14 @@ def train_and_evaluate(
         trained_pipelines[model_name] = pipe
 
         model_threshold = None if "Dummy" in model_name else validated_threshold
-        res = evaluate_model(pipe, X_test, y_test, model_name=model_name, threshold=model_threshold)
+        res = evaluate_model(
+            pipe, X_test, y_test, model_name=model_name, threshold=model_threshold
+        )
         res["training_duration_seconds"] = round(fit_duration, 3)
         eval_results.append(res)
-        print(f"    -> [{model_name}] F1-Macro: {res['aggregate_metrics']['f1_macro']} | FPR: {res['rates']['false_positive_rate']}")
+        print(
+            f"    -> [{model_name}] F1-Macro: {res['aggregate_metrics']['f1_macro']} | FPR: {res['rates']['false_positive_rate']}"
+        )
 
     # 4. Mostrar tabla comparativa
     df_comparison = format_metrics_table(eval_results)
@@ -282,7 +326,10 @@ def train_and_evaluate(
     nb_eval = next(r for r in eval_results if "Naive Bayes" in r["model_name"])
     lr_eval = next(r for r in eval_results if "Logistic Regression" in r["model_name"])
 
-    if nb_eval["aggregate_metrics"]["f1_macro"] >= lr_eval["aggregate_metrics"]["f1_macro"]:
+    if (
+        nb_eval["aggregate_metrics"]["f1_macro"]
+        >= lr_eval["aggregate_metrics"]["f1_macro"]
+    ):
         winner_name = "Multinomial Naive Bayes"
         winner_eval = nb_eval
     else:
@@ -291,7 +338,9 @@ def train_and_evaluate(
 
     winner_pipeline = trained_pipelines[winner_name]
     print(f"\n[+] Modelo Ganador Seleccionado: {winner_name}")
-    print(f"    F1-Macro: {winner_eval['aggregate_metrics']['f1_macro']} | Precisión Spam: {winner_eval['class_metrics']['spam']['precision']}")
+    print(
+        f"    F1-Macro: {winner_eval['aggregate_metrics']['f1_macro']} | Precisión Spam: {winner_eval['class_metrics']['spam']['precision']}"
+    )
 
     # 5b. Validación cruzada estratificada completa del modelo entregado
     cv_results = cross_validate_model(
@@ -313,13 +362,17 @@ def train_and_evaluate(
         threshold=validated_threshold,
     )
     print(f"\n[*] Análisis Cualitativo de Errores ({winner_name}):")
-    print(f"    Falsos Positivos totales en test: {error_analysis['total_false_positives']}")
+    print(
+        f"    Falsos Positivos totales en test: {error_analysis['total_false_positives']}"
+    )
     for i, fp in enumerate(error_analysis["false_positives"], 1):
-        print(f"      FP #{i}: \"{fp['text'][:60]}...\" -> Causa: {fp['diagnosis']}")
+        print(f'      FP #{i}: "{fp["text"][:60]}..." -> Causa: {fp["diagnosis"]}')
 
-    print(f"    Falsos Negativos totales en test: {error_analysis['total_false_negatives']}")
+    print(
+        f"    Falsos Negativos totales en test: {error_analysis['total_false_negatives']}"
+    )
     for i, fn in enumerate(error_analysis["false_negatives"], 1):
-        print(f"      FN #{i}: \"{fn['text'][:60]}...\" -> Causa: {fn['diagnosis']}")
+        print(f'      FN #{i}: "{fn["text"][:60]}..." -> Causa: {fn["diagnosis"]}')
 
     # 7. Serialización de artefactos
     model_p = Path(output_model_path)
@@ -372,15 +425,30 @@ def train_and_evaluate(
         metrics_display = metrics_out
     print(f"[+] Métricas de evaluación exportadas a: {metrics_display}")
 
-    print(f"\n[OK] Pipeline entrenado, validado y serializado exitosamente en {metrics_payload['total_execution_time_seconds']}s.")
+    print(
+        f"\n[OK] Pipeline entrenado, validado y serializado exitosamente en {metrics_payload['total_execution_time_seconds']}s."
+    )
     return metrics_payload
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Entrenamiento y serialización de modelos para SMS Sentinel")
-    parser.add_argument("--cv", type=int, default=5, help="Particiones de validación cruzada estratificada (default: 5)")
-    parser.add_argument("--seed", type=int, default=42, help="Semilla aleatoria (default: 42)")
-    parser.add_argument("--fast", action="store_true", help="Modo rápido para ensayos de reconfiguración y sensibilidad en vivo (< 5 segundos)")
+    parser = argparse.ArgumentParser(
+        description="Entrenamiento y serialización de modelos para SMS Sentinel"
+    )
+    parser.add_argument(
+        "--cv",
+        type=int,
+        default=5,
+        help="Particiones de validación cruzada estratificada (default: 5)",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=42, help="Semilla aleatoria (default: 42)"
+    )
+    parser.add_argument(
+        "--fast",
+        action="store_true",
+        help="Modo rápido para ensayos de reconfiguración y sensibilidad en vivo (< 5 segundos)",
+    )
     parser.add_argument(
         "--morphology",
         type=str,
@@ -411,4 +479,3 @@ if __name__ == "__main__":
         class_weight=args.class_weight,
         threshold=args.threshold,
     )
-

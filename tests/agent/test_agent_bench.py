@@ -1,7 +1,7 @@
 """Unit and manual real-LLM integration tests for the HU-24 model comparison benchmark."""
 
-from datetime import datetime, timezone
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -22,7 +22,6 @@ from agent.bench.compare_models import (
 from agent.llm_client import LLMClientError
 from agent.ports import LLMClient
 from agent.schemas import AgentRoute
-
 
 BENCH_ENV = {
     "BENCH_REMOTE_MODELS": "remote-a, remote-b",
@@ -82,7 +81,9 @@ def test_evaluate_model_perfect_responses():
     expected_by_msg = {c.user_message: _valid_json_for_case(c) for c in BENCHMARK_CASES}
 
     def factory(_spec: ModelSpec) -> LLMClient:
-        return _ScriptedRouterClient(lambda msgs, _n: expected_by_msg[msgs[-1]["content"]])
+        return _ScriptedRouterClient(
+            lambda msgs, _n: expected_by_msg[msgs[-1]["content"]]
+        )
 
     result = evaluate_model(spec, factory)
     assert result.status == "measured"
@@ -90,7 +91,10 @@ def test_evaluate_model_perfect_responses():
     assert result.route_accuracy == pytest.approx(1.0)
     assert result.first_try_json_rate == pytest.approx(1.0)
     assert result.latency_p50_ms is not None and result.latency_p50_ms >= 0.0
-    assert result.latency_p95_ms is not None and result.latency_p95_ms >= result.latency_p50_ms
+    assert (
+        result.latency_p95_ms is not None
+        and result.latency_p95_ms >= result.latency_p50_ms
+    )
 
 
 def test_evaluate_model_handles_retry_wrong_route_and_errors():
@@ -175,7 +179,9 @@ def test_select_default_model_prefers_accuracy_then_p95_latency():
 
 def test_select_default_model_returns_none_when_all_not_measured():
     results = [
-        ModelBenchmarkResult(spec=m, status="not_measured", reason="No disponible", total_cases=20)
+        ModelBenchmarkResult(
+            spec=m, status="not_measured", reason="No disponible", total_cases=20
+        )
         for m in BENCHMARK_MODELS
     ]
     assert select_default_model(results) is None
@@ -245,7 +251,7 @@ def test_run_benchmark_partial_local_availability_and_no_secret_in_markdown():
     md = render_comparison_markdown(
         results,
         select_default_model(results),
-        generated_at=datetime(2026, 12, 6, 8, 0, 0, tzinfo=timezone.utc),
+        generated_at=datetime(2026, 12, 6, 8, 0, 0, tzinfo=UTC),
     )
     assert secret_token not in md
     assert "LLM_MODEL=local-a" in md

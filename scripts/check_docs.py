@@ -82,7 +82,9 @@ def _check_doc_paths(repo_root: Path) -> list[str]:
             errors.append(f"Missing documentation file: {rel}")
             continue
         in_fence = False
-        for line_no, line in enumerate(doc_path.read_text(encoding="utf-8").splitlines(), start=1):
+        for line_no, line in enumerate(
+            doc_path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
             if line.strip().startswith("```"):
                 in_fence = not in_fence
                 continue
@@ -146,7 +148,9 @@ def check_docs(repo_root: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Check documentation consistency.")
-    parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="Repository root.")
+    parser.add_argument(
+        "--root", type=Path, default=DEFAULT_ROOT, help="Repository root."
+    )
     args = parser.parse_args(argv)
 
     errors = check_docs(args.root.resolve())

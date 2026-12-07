@@ -5,7 +5,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AgentChat } from '@/components/agent/AgentChat';
 import { agentClient } from '@/services/agentApi';
-import { AGENT_MAX_CHARS, type AgentChatRequest, type AgentChatResponse } from '@/services/agentTypes';
+import {
+  AGENT_MAX_CHARS,
+  type AgentChatRequest,
+  type AgentChatResponse,
+} from '@/services/agentTypes';
 
 let server: http.Server;
 let baseUrl: string;

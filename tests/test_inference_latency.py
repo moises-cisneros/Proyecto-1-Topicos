@@ -68,7 +68,9 @@ def _p99(latencies: list[float]) -> float:
 
 
 def test_best_case_median_latency_is_under_two_milliseconds(real_pipeline, messages):
-    best_median = min(statistics.median(_latencies(real_pipeline, messages)) for _ in range(ROUNDS))
+    best_median = min(
+        statistics.median(_latencies(real_pipeline, messages)) for _ in range(ROUNDS)
+    )
 
     assert best_median < BEST_CASE_MS
 
@@ -85,7 +87,12 @@ def test_very_long_message_stays_within_worst_case_reference(real_pipeline, mess
         run_single_inference(real_pipeline, long_text)
 
     best_median = min(
-        statistics.median([run_single_inference(real_pipeline, long_text).latency_ms for _ in range(50)])
+        statistics.median(
+            [
+                run_single_inference(real_pipeline, long_text).latency_ms
+                for _ in range(50)
+            ]
+        )
         for _ in range(ROUNDS)
     )
 

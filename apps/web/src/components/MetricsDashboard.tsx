@@ -40,7 +40,7 @@ export const MetricsDashboard: React.FC = () => {
       const savedIdx = localStorage.getItem('sms_sentinel_metrics_model_idx');
       if (savedIdx === null) {
         const winnerIdx = data.benchmark_summary.findIndex((m) =>
-          m.model_name.toLowerCase().includes('logistic')
+          m.model_name.toLowerCase().includes('logistic'),
         );
         if (winnerIdx !== -1) {
           setSelectedModelIdx(winnerIdx);
@@ -59,7 +59,11 @@ export const MetricsDashboard: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="space-y-6" aria-busy="true" aria-label="Cargando métricas y benchmarks de modelos">
+      <div
+        className="space-y-6"
+        aria-busy="true"
+        aria-label="Cargando métricas y benchmarks de modelos"
+      >
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-24 w-full" />
@@ -102,7 +106,8 @@ export const MetricsDashboard: React.FC = () => {
             </h2>
           </div>
           <p className="text-xs text-text-secondary mt-1">
-            Evaluación sobre conjunto holdout independiente (1.115 SMS) con 5-Fold Stratified Cross-Validation.
+            Evaluación sobre conjunto holdout independiente (1.115 SMS) con 5-Fold Stratified
+            Cross-Validation.
           </p>
         </div>
 
@@ -187,11 +192,15 @@ export const MetricsDashboard: React.FC = () => {
               {/* Ham */}
               <Card variant="subtle" className="p-3 font-mono text-xs space-y-1">
                 <div className="flex justify-between font-bold text-safe-text">
-                  <span>Clase HAM (Legítimos - Support {selectedModel.class_metrics.ham.support})</span>
+                  <span>
+                    Clase HAM (Legítimos - Support {selectedModel.class_metrics.ham.support})
+                  </span>
                   <span>F1: {(selectedModel.class_metrics.ham.f1_score * 100).toFixed(2)}%</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-text-secondary">
-                  <span>Precisión: {(selectedModel.class_metrics.ham.precision * 100).toFixed(2)}%</span>
+                  <span>
+                    Precisión: {(selectedModel.class_metrics.ham.precision * 100).toFixed(2)}%
+                  </span>
                   <span>Recall: {(selectedModel.class_metrics.ham.recall * 100).toFixed(2)}%</span>
                 </div>
               </Card>
@@ -199,11 +208,15 @@ export const MetricsDashboard: React.FC = () => {
               {/* Spam */}
               <Card variant="subtle" className="p-3 font-mono text-xs space-y-1">
                 <div className="flex justify-between font-bold text-threat-text">
-                  <span>Clase SPAM (Phishing - Support {selectedModel.class_metrics.spam.support})</span>
+                  <span>
+                    Clase SPAM (Phishing - Support {selectedModel.class_metrics.spam.support})
+                  </span>
                   <span>F1: {(selectedModel.class_metrics.spam.f1_score * 100).toFixed(2)}%</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-text-secondary">
-                  <span>Precisión: {(selectedModel.class_metrics.spam.precision * 100).toFixed(2)}%</span>
+                  <span>
+                    Precisión: {(selectedModel.class_metrics.spam.precision * 100).toFixed(2)}%
+                  </span>
                   <span>Recall: {(selectedModel.class_metrics.spam.recall * 100).toFixed(2)}%</span>
                 </div>
               </Card>
@@ -211,7 +224,9 @@ export const MetricsDashboard: React.FC = () => {
           </div>
 
           <div className="border-t border-border pt-3 mt-4 text-xs font-mono text-muted-foreground flex justify-between">
-            <span>Exactitud (Accuracy): {(selectedModel.aggregate_metrics.accuracy * 100).toFixed(2)}%</span>
+            <span>
+              Exactitud (Accuracy): {(selectedModel.aggregate_metrics.accuracy * 100).toFixed(2)}%
+            </span>
             <span>Tiempo Entrenamiento: {selectedModel.training_duration_seconds}s</span>
           </div>
         </Card>

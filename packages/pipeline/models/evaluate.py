@@ -7,13 +7,13 @@ Implementa los estándares técnicos de benchmarking para SMS Sentinel:
 - Análisis cualitativo programático de muestras mal clasificadas (FP y FN) con diagnóstico técnico.
 """
 
-from typing import Any, Optional
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import (
     accuracy_score,
-    classification_report,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -26,14 +26,22 @@ from sklearn.pipeline import Pipeline
 def _predict_with_threshold(
     pipeline: Pipeline,
     X: pd.Series | list[str],
-    threshold: Optional[float] = None,
+    threshold: float | None = None,
 ) -> np.ndarray:
     """Genera predicciones aplicando un umbral de probabilidad sobre la clase 'spam' si se especifica."""
     if threshold is not None:
         if not 0.0 <= threshold <= 1.0:
-            raise ValueError(f"El umbral debe estar entre 0.0 y 1.0, recibido: {threshold}")
-        classifier = pipeline.named_steps.get("classifier") if hasattr(pipeline, "named_steps") else None
-        if hasattr(pipeline, "predict_proba") and (classifier is None or hasattr(classifier, "predict_proba")):
+            raise ValueError(
+                f"El umbral debe estar entre 0.0 y 1.0, recibido: {threshold}"
+            )
+        classifier = (
+            pipeline.named_steps.get("classifier")
+            if hasattr(pipeline, "named_steps")
+            else None
+        )
+        if hasattr(pipeline, "predict_proba") and (
+            classifier is None or hasattr(classifier, "predict_proba")
+        ):
             classes = list(pipeline.classes_)
             if "spam" in classes:
                 probs = pipeline.predict_proba(X)
@@ -47,12 +55,12 @@ def evaluate_model(
     X_test: pd.Series | list[str],
     y_test: pd.Series | list[str],
     model_name: str = "Model",
-    threshold: Optional[float] = None,
+    threshold: float | None = None,
 ) -> dict[str, Any]:
     """Evalúa un pipeline entrenado sobre el conjunto de test holdout.
-    
+
     Calcula matriz de confusión, métricas a nivel de clase y métricas agregadas.
-    
+
     Retorna:
         Diccionario serializable con las métricas detalladas.
     """
@@ -68,18 +76,28 @@ def evaluate_model(
     fpr = float(fp / (fp + tn)) if (fp + tn) > 0 else 0.0
 
     # Métricas por clase
-    precision_ham = float(precision_score(y_test_arr, y_pred, pos_label="ham", zero_division=0))
-    recall_ham = float(recall_score(y_test_arr, y_pred, pos_label="ham", zero_division=0))
+    precision_ham = float(
+        precision_score(y_test_arr, y_pred, pos_label="ham", zero_division=0)
+    )
+    recall_ham = float(
+        recall_score(y_test_arr, y_pred, pos_label="ham", zero_division=0)
+    )
     f1_ham = float(f1_score(y_test_arr, y_pred, pos_label="ham", zero_division=0))
 
-    precision_spam = float(precision_score(y_test_arr, y_pred, pos_label="spam", zero_division=0))
-    recall_spam = float(recall_score(y_test_arr, y_pred, pos_label="spam", zero_division=0))
+    precision_spam = float(
+        precision_score(y_test_arr, y_pred, pos_label="spam", zero_division=0)
+    )
+    recall_spam = float(
+        recall_score(y_test_arr, y_pred, pos_label="spam", zero_division=0)
+    )
     f1_spam = float(f1_score(y_test_arr, y_pred, pos_label="spam", zero_division=0))
 
     # Métricas globales
     acc = float(accuracy_score(y_test_arr, y_pred))
     f1_macro = float(f1_score(y_test_arr, y_pred, average="macro", zero_division=0))
-    f1_weighted = float(f1_score(y_test_arr, y_pred, average="weighted", zero_division=0))
+    f1_weighted = float(
+        f1_score(y_test_arr, y_pred, average="weighted", zero_division=0)
+    )
 
     return {
         "model_name": model_name,
@@ -92,7 +110,9 @@ def evaluate_model(
         },
         "rates": {
             "false_positive_rate": round(fpr, 5),
-            "false_negative_rate": round(float(fn / (fn + tp)) if (fn + tp) > 0 else 0.0, 5),
+            "false_negative_rate": round(
+                float(fn / (fn + tp)) if (fn + tp) > 0 else 0.0, 5
+            ),
         },
         "class_metrics": {
             "ham": {
@@ -121,14 +141,14 @@ def perform_qualitative_error_analysis(
     X_test: pd.Series | list[str],
     y_test: pd.Series | list[str],
     max_samples: int = 5,
-    threshold: Optional[float] = None,
+    threshold: float | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """Extrae y diagnostica cualitativamente falsos positivos y falsos negativos.
-    
+
     Analiza:
     - Falsos Positivos (legítimos clasificados como spam).
     - Falsos Negativos (spam/phishing clasificados como ham).
-    
+
     Provee una categorización técnica de la causa probable.
     """
     X_list = list(X_test)
@@ -150,24 +170,28 @@ def perform_qualitative_error_analysis(
 
         if true_lbl == "ham" and pred_lbl == "spam":
             diagnosis = _diagnose_false_positive(text)
-            false_positives.append({
-                "sample_index": idx,
-                "text": text,
-                "true_label": true_lbl,
-                "predicted_label": pred_lbl,
-                "spam_probability": round(prob_spam, 4),
-                "diagnosis": diagnosis,
-            })
+            false_positives.append(
+                {
+                    "sample_index": idx,
+                    "text": text,
+                    "true_label": true_lbl,
+                    "predicted_label": pred_lbl,
+                    "spam_probability": round(prob_spam, 4),
+                    "diagnosis": diagnosis,
+                }
+            )
         elif true_lbl == "spam" and pred_lbl == "ham":
             diagnosis = _diagnose_false_negative(text)
-            false_negatives.append({
-                "sample_index": idx,
-                "text": text,
-                "true_label": true_lbl,
-                "predicted_label": pred_lbl,
-                "spam_probability": round(prob_spam, 4),
-                "diagnosis": diagnosis,
-            })
+            false_negatives.append(
+                {
+                    "sample_index": idx,
+                    "text": text,
+                    "true_label": true_lbl,
+                    "predicted_label": pred_lbl,
+                    "spam_probability": round(prob_spam, 4),
+                    "diagnosis": diagnosis,
+                }
+            )
 
     return {
         "false_positives": false_positives[:max_samples],
@@ -180,7 +204,18 @@ def perform_qualitative_error_analysis(
 def _diagnose_false_positive(text: str) -> str:
     """Diagnóstico heurístico para falsos positivos."""
     lower = text.lower()
-    if any(k in lower for k in ["urgente", "premio", "cuenta", "aviso", "banco", "transferencia", "ahora"]):
+    if any(
+        k in lower
+        for k in [
+            "urgente",
+            "premio",
+            "cuenta",
+            "aviso",
+            "banco",
+            "transferencia",
+            "ahora",
+        ]
+    ):
         return "Presencia de términos de urgencia o financieros en contexto legítimo (ambigüedad léxica)."
     if any(k in lower for k in ["http", "www", ".com", ".es"]):
         return "Presencia de enlace URL o web compartida en comunicación personal legítima."
@@ -207,18 +242,20 @@ def format_metrics_table(evaluation_results: list[dict[str, Any]]) -> pd.DataFra
     for res in evaluation_results:
         cm = res["confusion_matrix"]
         cm_str = f"TN:{cm['tn']} FP:{cm['fp']} FN:{cm['fn']} TP:{cm['tp']}"
-        rows.append({
-            "Modelo": res["model_name"],
-            "Accuracy": res["aggregate_metrics"]["accuracy"],
-            "F1-Macro": res["aggregate_metrics"]["f1_macro"],
-            "F1-Weighted": res["aggregate_metrics"]["f1_weighted"],
-            "Ham F1": res["class_metrics"]["ham"]["f1_score"],
-            "Spam Precision": res["class_metrics"]["spam"]["precision"],
-            "Spam Recall": res["class_metrics"]["spam"]["recall"],
-            "Spam F1": res["class_metrics"]["spam"]["f1_score"],
-            "FPR (FP/N)": res["rates"]["false_positive_rate"],
-            "Matriz Confusión": cm_str,
-        })
+        rows.append(
+            {
+                "Modelo": res["model_name"],
+                "Accuracy": res["aggregate_metrics"]["accuracy"],
+                "F1-Macro": res["aggregate_metrics"]["f1_macro"],
+                "F1-Weighted": res["aggregate_metrics"]["f1_weighted"],
+                "Ham F1": res["class_metrics"]["ham"]["f1_score"],
+                "Spam Precision": res["class_metrics"]["spam"]["precision"],
+                "Spam Recall": res["class_metrics"]["spam"]["recall"],
+                "Spam F1": res["class_metrics"]["spam"]["f1_score"],
+                "FPR (FP/N)": res["rates"]["false_positive_rate"],
+                "Matriz Confusión": cm_str,
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -229,7 +266,7 @@ def cross_validate_model(
     cv_folds: int = 5,
     random_state: int = 42,
     model_name: str = "Model",
-    threshold: Optional[float] = None,
+    threshold: float | None = None,
 ) -> dict[str, Any]:
     """Ejecuta validación cruzada estratificada y calcula media y desviación estándar por métrica."""
     X_series = pd.Series(list(X))
@@ -242,7 +279,9 @@ def cross_validate_model(
             f"Se requieren al menos 2 muestras por clase para validación cruzada (mínimo observado: {min_class_count})."
         )
 
-    skf = StratifiedKFold(n_splits=effective_folds, shuffle=True, random_state=random_state)
+    skf = StratifiedKFold(
+        n_splits=effective_folds, shuffle=True, random_state=random_state
+    )
     fold_metrics: dict[str, list[float]] = {
         "accuracy": [],
         "f1_macro": [],
@@ -291,4 +330,3 @@ def cross_validate_model(
         "model_name": model_name,
         "metrics": summary,
     }
-

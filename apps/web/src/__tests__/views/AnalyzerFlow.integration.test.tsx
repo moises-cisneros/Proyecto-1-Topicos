@@ -27,7 +27,16 @@ describe('Flujo integrado Analizador -> Resultado -> Inspector NLP', () => {
       benchmark_summary: [
         {
           model_name: 'LogisticRegression',
-          confusion_matrix: { tn: 958, fp: 7, fn: 12, tp: 138, matrix: [[958, 7], [12, 138]] },
+          confusion_matrix: {
+            tn: 958,
+            fp: 7,
+            fn: 12,
+            tp: 138,
+            matrix: [
+              [958, 7],
+              [12, 138],
+            ],
+          },
           rates: { false_positive_rate: 0.0073, false_negative_rate: 0.08 },
           class_metrics: {
             ham: { precision: 0.988, recall: 0.993, f1_score: 0.99, support: 965 },
@@ -80,7 +89,9 @@ describe('Flujo integrado Analizador -> Resultado -> Inspector NLP', () => {
 
     await waitFor(() => {
       expect(api.debugNLP).toHaveBeenCalledWith(smsText);
-      expect(screen.getByText('su tarjeta fue suspendida verifique en TOKEN_URL')).toBeInTheDocument();
+      expect(
+        screen.getByText('su tarjeta fue suspendida verifique en TOKEN_URL'),
+      ).toBeInTheDocument();
     });
 
     const tokensTab = screen.getByRole('tab', { name: '02. Tokens' });

@@ -7,7 +7,7 @@ y un inspector paso a paso de transformaciones intermedias.
 
 import re
 from functools import lru_cache
-from typing import Any, Final, Literal, Optional
+from typing import Any, Final, Literal
 
 from pipeline.nlp.normalizer import (
     SYNTHETIC_TOKENS,
@@ -16,7 +16,7 @@ from pipeline.nlp.normalizer import (
     TOKEN_URL,
     normalize_text,
 )
-from pipeline.nlp.stopwords_es import filter_stopwords, get_spanish_stopwords
+from pipeline.nlp.stopwords_es import filter_stopwords
 
 # Patrón boundary-safe que extrae palabras respetando tokens sintéticos con guiones bajos
 _TOKEN_PATTERN: Final[re.Pattern] = re.compile(
@@ -25,13 +25,15 @@ _TOKEN_PATTERN: Final[re.Pattern] = re.compile(
 )
 
 # Instancia singleton de SnowballStemmer para evitar instanciaciones repetitivas por token/documento
-_CACHED_SNOWBALL_STEMMER: Optional[Any] = None
+_CACHED_SNOWBALL_STEMMER: Any | None = None
 
-def _get_default_stemmer() -> Optional[Any]:
+
+def _get_default_stemmer() -> Any | None:
     global _CACHED_SNOWBALL_STEMMER
     if _CACHED_SNOWBALL_STEMMER is None:
         try:
             from nltk.stem import SnowballStemmer
+
             _CACHED_SNOWBALL_STEMMER = SnowballStemmer("spanish")
         except Exception:
             _CACHED_SNOWBALL_STEMMER = None
@@ -47,11 +49,11 @@ def _stem_with_default(token: str) -> str:
 
 def tokenize_text(text: str, apply_normalizer: bool = False) -> list[str]:
     """Tokeniza el texto preservando la integridad de tokens sintéticos.
-    
+
     Parámetros:
         text: Cadena de entrada (normalizada o cruda).
         apply_normalizer: Si es True, ejecuta primero normalize_text().
-    
+
     Retorna:
         Lista de tokens limpios respetando las fronteras léxicas.
     """
@@ -75,17 +77,17 @@ def tokenize_text(text: str, apply_normalizer: bool = False) -> list[str]:
 
 def stem_tokens(
     tokens: list[str],
-    stemmer: Optional[Any] = None,
+    stemmer: Any | None = None,
 ) -> list[str]:
     """Aplica reducción morfológica (stemming) en español sobre los tokens.
-    
+
     Los tokens sintéticos (TOKEN_URL, TOKEN_TEL, TOKEN_NUM) se preservan intactos
     y jamás sufren recortes de sufijos.
-    
+
     Parámetros:
         tokens: Lista de tokens.
         stemmer: Instancia de stemmer (por defecto SnowballStemmer('spanish')).
-    
+
     Retorna:
         Lista de tokens con sus raíces morfológicas reducidas.
     """
@@ -195,15 +197,15 @@ _SPANISH_LEMMA_MAP: Final[dict[str, str]] = {
 
 def lemmatize_tokens(tokens: list[str]) -> list[str]:
     """Aplica lematización canónica morfológica en español sobre los tokens.
-    
+
     A diferencia de stemming (recorte algorítmico de sufijos que puede generar
     pseudo-raíces no gramaticales como 'bloque' o 'gan'), la lematización devuelve
     la forma léxica canónica de diccionario ('bloquear', 'ganar', 'cuenta').
     Los tokens sintéticos (TOKEN_URL, TOKEN_TEL, TOKEN_NUM) se preservan intactos.
-    
+
     Parámetros:
         tokens: Lista de tokens filtrados.
-        
+
     Retorna:
         Lista de tokens reducidos a su lema canónico en español.
     """
@@ -240,12 +242,12 @@ def preprocess_text(
     text: str,
     stem: bool = True,
     morphology: Literal["stemming", "lemmatization", "none"] = "stemming",
-    stopwords: Optional[set[str]] = None,
+    stopwords: set[str] | None = None,
 ) -> str:
     """Ejecuta el ciclo completo de preprocesamiento y devuelve el texto procesado.
-    
+
     Apto para uso directo como preprocessor en scikit-learn o inferencia directa.
-    
+
     Secuencia:
         1. Normalización y enmascaramiento regex.
         2. Tokenización boundary-safe.
@@ -278,12 +280,12 @@ def preprocess_text(
 
 def inspect_nlp_pipeline(
     text: str,
-    stemmer: Optional[Any] = None,
-    vectorizer: Optional[Any] = None,
-    stopwords: Optional[set[str]] = None,
+    stemmer: Any | None = None,
+    vectorizer: Any | None = None,
+    stopwords: set[str] | None = None,
 ) -> dict[str, Any]:
     """Genera la traza completa de inspección paso a paso para un mensaje de entrada.
-    
+
     Provee las 6 fases de visualización requeridas por la especificación de explicabilidad:
         1. raw_text: Texto original recibido.
         2. normalized_text: Texto tras regex y enmascaramiento sintético.

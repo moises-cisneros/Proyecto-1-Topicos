@@ -25,7 +25,9 @@ def test_web_examples_and_bug22_predict_risk_levels(client: TestClient):
     payload = json.loads(SAMPLES_PATH.read_text(encoding="utf-8"))
 
     # 1. Ejemplo forense por defecto (spam crítico)
-    res_default = client.post("/predict", json={"text": payload["default_forensic_sample"]})
+    res_default = client.post(
+        "/predict", json={"text": payload["default_forensic_sample"]}
+    )
     assert res_default.status_code == 200
     data_default = res_default.json()
     assert data_default["label"] == "spam"
@@ -40,8 +42,12 @@ def test_web_examples_and_bug22_predict_risk_levels(client: TestClient):
         data = res.json()
         expected_label = sample["type"]
         expected_risk = "CRÍTICO" if expected_label == "spam" else "BAJO"
-        assert data["label"] == expected_label, f"Etiqueta inesperada para {sample['id']}: {data}"
-        assert data["risk_level"] == expected_risk, f"Riesgo inesperado para {sample['id']}: {data}"
+        assert data["label"] == expected_label, (
+            f"Etiqueta inesperada para {sample['id']}: {data}"
+        )
+        assert data["risk_level"] == expected_risk, (
+            f"Riesgo inesperado para {sample['id']}: {data}"
+        )
 
     # 3. Mensaje del BUG #22
     res_bug = client.post("/predict", json={"text": BUG_22_TEXT})

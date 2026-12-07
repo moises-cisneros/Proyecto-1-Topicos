@@ -11,7 +11,12 @@ export interface ProbabilityBarProps {
 }
 
 /** Barra horizontal de 8 px con relleno solido y marca del umbral (DESIGN.md 5.2). */
-export function ProbabilityBar({ value, threshold, label = 'Probabilidad', className }: ProbabilityBarProps) {
+export function ProbabilityBar({
+  value,
+  threshold,
+  label = 'Probabilidad',
+  className,
+}: ProbabilityBarProps) {
   const clamped = Math.min(1, Math.max(0, value));
   const overThreshold = threshold !== undefined && clamped >= threshold;
 
@@ -32,7 +37,9 @@ export function ProbabilityBar({ value, threshold, label = 'Probabilidad', class
           />
         )}
       </div>
-      <span className="w-14 shrink-0 text-right font-mono text-xs">{(clamped * 100).toFixed(1)}%</span>
+      <span className="w-14 shrink-0 text-right font-mono text-xs">
+        {(clamped * 100).toFixed(1)}%
+      </span>
     </div>
   );
 }

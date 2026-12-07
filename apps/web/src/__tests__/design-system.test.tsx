@@ -25,7 +25,10 @@ describe('ProbabilityBar', () => {
   it('muestra la probabilidad con un decimal y expone el valor accesible', () => {
     render(<ProbabilityBar value={0.875} threshold={0.5} />);
     expect(screen.getByText('87.5%')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: 'Probabilidad' })).toHaveAttribute('aria-valuenow', '87.5');
+    expect(screen.getByRole('progressbar', { name: 'Probabilidad' })).toHaveAttribute(
+      'aria-valuenow',
+      '87.5',
+    );
   });
 
   it('dibuja la marca del umbral en su posicion', () => {
@@ -107,7 +110,10 @@ describe('StepTabs', () => {
 
   it('numera las pestañas y muestra el primer paso', () => {
     render(<StepTabs steps={steps} />);
-    expect(screen.getByRole('tab', { name: '01. Normalización' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '01. Normalización' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByRole('tab', { name: '02. Tokens' })).toBeInTheDocument();
     expect(screen.getByText('contenido uno')).toBeInTheDocument();
   });
@@ -117,7 +123,10 @@ describe('StepTabs', () => {
     render(<StepTabs steps={steps} />);
     screen.getByRole('tab', { name: '01. Normalización' }).focus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: '02. Tokens' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: '02. Tokens' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByText('contenido dos')).toBeInTheDocument();
   });
 });
@@ -140,7 +149,9 @@ describe('FileDropzone', () => {
   });
 
   it('estado de error: anuncia el mensaje', () => {
-    const { container } = render(<FileDropzone onFileSelect={() => {}} error="Solo se admite CSV" />);
+    const { container } = render(
+      <FileDropzone onFileSelect={() => {}} error="Solo se admite CSV" />,
+    );
     expect(screen.getByRole('alert')).toHaveTextContent('Solo se admite CSV');
     expect(container.firstElementChild).toHaveAttribute('data-state', 'error');
   });
@@ -175,7 +186,13 @@ describe('ThemeToggle', () => {
 
 describe('EmptyState', () => {
   it('muestra icono, frase y accion sugerida', () => {
-    render(<EmptyState icon={<Inbox data-testid="icon" />} message="Sin registros" action={<button>Analizar</button>} />);
+    render(
+      <EmptyState
+        icon={<Inbox data-testid="icon" />}
+        message="Sin registros"
+        action={<button>Analizar</button>}
+      />,
+    );
     expect(screen.getByTestId('icon')).toBeInTheDocument();
     expect(screen.getByText('Sin registros')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Analizar' })).toBeInTheDocument();
@@ -185,7 +202,10 @@ describe('EmptyState', () => {
 describe('Progress', () => {
   it('expone el avance y la etiqueta de porcentaje', () => {
     render(<Progress value={40} showLabel aria-label="Avance del lote" />);
-    expect(screen.getByRole('progressbar', { name: 'Avance del lote' })).toHaveAttribute('aria-valuenow', '40');
+    expect(screen.getByRole('progressbar', { name: 'Avance del lote' })).toHaveAttribute(
+      'aria-valuenow',
+      '40',
+    );
     expect(screen.getByText('40%')).toBeInTheDocument();
   });
 

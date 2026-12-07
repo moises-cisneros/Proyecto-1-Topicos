@@ -1,8 +1,8 @@
 """Integration tests for the 5-case agent matrix using simulated LLM and real API/.joblib/DB."""
 
-from fastapi.testclient import TestClient
 import httpx
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -64,7 +64,9 @@ def _make_agent_client(
     return TestClient(app)
 
 
-def test_matrix_case_1_valid_sms_matches_real_predict_endpoint(api_client: TestClient, test_db):
+def test_matrix_case_1_valid_sms_matches_real_predict_endpoint(
+    api_client: TestClient, test_db
+):
     sms_text = (
         "URGENTE: Su cuenta bancaria ha sido bloqueada. "
         "Ingrese a http://banco-alerta.com o llame al 900123456"
@@ -102,7 +104,9 @@ def test_matrix_case_1_valid_sms_matches_real_predict_endpoint(api_client: TestC
     assert data["tool_calls"][0]["status"] == "ok"
 
     with test_db() as session:
-        row = session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        row = (
+            session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        )
         assert row is not None
         assert row.route == "analyze"
         assert row.error is None
@@ -110,7 +114,9 @@ def test_matrix_case_1_valid_sms_matches_real_predict_endpoint(api_client: TestC
         assert row.verdict["label"] == expected_verdict["label"]
 
 
-def test_matrix_case_2_question_route_without_tool_call(api_client: TestClient, test_db):
+def test_matrix_case_2_question_route_without_tool_call(
+    api_client: TestClient, test_db
+):
     agent_client = _make_agent_client(
         llm_responses=[
             '{"route": "question", "sms_text": null}',
@@ -122,7 +128,10 @@ def test_matrix_case_2_question_route_without_tool_call(api_client: TestClient, 
 
     response = agent_client.post(
         "/agent/chat",
-        json={"message": "¿Qué es el smishing y cómo puedo identificarlo?", "history": []},
+        json={
+            "message": "¿Qué es el smishing y cómo puedo identificarlo?",
+            "history": [],
+        },
     )
     assert response.status_code == 200
     data = response.json()
@@ -133,7 +142,9 @@ def test_matrix_case_2_question_route_without_tool_call(api_client: TestClient, 
     assert "smishing" in data["reply"].lower()
 
     with test_db() as session:
-        row = session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        row = (
+            session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        )
         assert row is not None
         assert row.route == "question"
         assert row.verdict is None
@@ -160,7 +171,9 @@ def test_matrix_case_3_missing_info_route(api_client: TestClient, test_db):
     assert data["tool_calls"] == []
 
     with test_db() as session:
-        row = session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        row = (
+            session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        )
         assert row is not None
         assert row.route == "missing_info"
         assert row.error is None
@@ -186,7 +199,9 @@ def test_matrix_case_4_out_of_scope_route(api_client: TestClient, test_db):
     assert data["tool_calls"] == []
 
     with test_db() as session:
-        row = session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        row = (
+            session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+        )
         assert row is not None
         assert row.route == "out_of_scope"
         assert row.error is None
@@ -217,7 +232,10 @@ def test_matrix_case_5_predict_service_down_records_tool_error(test_db):
 
         response = agent_client.post(
             "/agent/chat",
-            json={"message": "Analiza este SMS: Ganaste un premio en http://bit.ly/123", "history": []},
+            json={
+                "message": "Analiza este SMS: Ganaste un premio en http://bit.ly/123",
+                "history": [],
+            },
         )
         assert response.status_code == 200
         data = response.json()
@@ -230,7 +248,11 @@ def test_matrix_case_5_predict_service_down_records_tool_error(test_db):
         assert data["tool_calls"][0]["result"] is None
 
         with test_db() as session:
-            row = session.query(AgentRunModel).filter_by(run_id=data["run_id"]).one_or_none()
+            row = (
+                session.query(AgentRunModel)
+                .filter_by(run_id=data["run_id"])
+                .one_or_none()
+            )
             assert row is not None
             assert row.route == "tool_error"
             assert row.verdict is None
@@ -257,4 +279,3 @@ def test_matrix_live_real_llm(monkeypatch):
     )
     assert len(evidence["cases"]) == 5
     assert evidence["all_passed"] is True
-

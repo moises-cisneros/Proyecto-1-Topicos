@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,7 +105,9 @@ class _ScriptedLLM:
         return self._responses[idx]
 
 
-def _format_case_result(case: dict[str, Any], payload: dict[str, Any], elapsed_ms: int) -> dict[str, Any]:
+def _format_case_result(
+    case: dict[str, Any], payload: dict[str, Any], elapsed_ms: int
+) -> dict[str, Any]:
     route = payload.get("route")
     verdict = payload.get("verdict")
     tool_calls = payload.get("tool_calls", [])
@@ -113,7 +115,12 @@ def _format_case_result(case: dict[str, Any], payload: dict[str, Any], elapsed_m
     if case["expected_route"] == "analyze":
         passed = passed and verdict is not None and len(tool_calls) == 1
     elif case["expected_route"] == "tool_error":
-        passed = passed and verdict is None and len(tool_calls) == 1 and tool_calls[0].get("status") != "ok"
+        passed = (
+            passed
+            and verdict is None
+            and len(tool_calls) == 1
+            and tool_calls[0].get("status") != "ok"
+        )
     else:
         passed = passed and verdict is None and len(tool_calls) == 0
 
@@ -168,7 +175,9 @@ def run_inprocess_matrix() -> dict[str, Any]:
             try:
                 for case in MATRIX_CASES:
                     is_failure_case = case["expected_route"] == "tool_error"
-                    runner = ClassifyToolRunner(client=stopped_client if is_failure_case else api_client)
+                    runner = ClassifyToolRunner(
+                        client=stopped_client if is_failure_case else api_client
+                    )
                     agent_app = build_default_app(
                         config=config,
                         llm_client=_ScriptedLLM(case["simulated_llm_responses"]),
@@ -192,7 +201,7 @@ def run_inprocess_matrix() -> dict[str, Any]:
         engine.dispose()
 
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "mode": "inprocess",
         "agent_url": "inprocess://agent.main:app",
         "all_passed": all(item["passed"] for item in results),
@@ -227,7 +236,7 @@ def run_live_matrix(
                     subprocess.run(start_predict_cmd, shell=True, check=True)
 
     return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "mode": "live",
         "agent_url": agent_url,
         "all_passed": all(item["passed"] for item in results),
@@ -236,7 +245,9 @@ def run_live_matrix(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run the 5-case SMS Sentinel agent matrix.")
+    parser = argparse.ArgumentParser(
+        description="Run the 5-case SMS Sentinel agent matrix."
+    )
     parser.add_argument(
         "--mode",
         choices=("live", "inprocess"),
@@ -248,14 +259,26 @@ def main() -> int:
         default=os.getenv("AGENT_BASE_URL"),
         help="Base URL of the agent service (defaults to the AGENT_BASE_URL environment variable).",
     )
-    parser.add_argument("--stop-predict-cmd", default=None, help="Command to stop predict service for case 5.")
-    parser.add_argument("--start-predict-cmd", default=None, help="Command to restart predict service after case 5.")
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output JSON evidence path.")
+    parser.add_argument(
+        "--stop-predict-cmd",
+        default=None,
+        help="Command to stop predict service for case 5.",
+    )
+    parser.add_argument(
+        "--start-predict-cmd",
+        default=None,
+        help="Command to restart predict service after case 5.",
+    )
+    parser.add_argument(
+        "--output", type=Path, default=DEFAULT_OUTPUT, help="Output JSON evidence path."
+    )
     args = parser.parse_args()
 
     if args.mode == "live":
         if not args.agent_url:
-            parser.error("--agent-url or the AGENT_BASE_URL environment variable is required in live mode.")
+            parser.error(
+                "--agent-url or the AGENT_BASE_URL environment variable is required in live mode."
+            )
         evidence = run_live_matrix(
             agent_url=args.agent_url,
             stop_predict_cmd=args.stop_predict_cmd,
@@ -265,8 +288,12 @@ def main() -> int:
         evidence = run_inprocess_matrix()
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[ok] Wrote {len(evidence['cases'])} cases to {args.output} (all_passed={evidence['all_passed']})")
+    args.output.write_text(
+        json.dumps(evidence, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print(
+        f"[ok] Wrote {len(evidence['cases'])} cases to {args.output} (all_passed={evidence['all_passed']})"
+    )
     return 0 if evidence["all_passed"] else 1
 
 

@@ -48,7 +48,9 @@ def test_informe_metrics_match_metrics_json():
     ]
 
     for token in expected_tokens:
-        assert token in informe, f"Falta '{token}' de metrics.json en docs/informe_tecnico.md"
+        assert token in informe, (
+            f"Falta '{token}' de metrics.json en docs/informe_tecnico.md"
+        )
 
     # Verificar también Baseline y Multinomial NB en la tabla comparativa
     by_name = {entry["model_name"]: entry for entry in metrics["benchmark_summary"]}
@@ -64,7 +66,9 @@ def test_informe_metrics_match_metrics_json():
         f"{nb['class_metrics']['spam']['recall'] * 100:.2f}%",
         f"{nb['class_metrics']['spam']['f1_score']:.4f}",
     ]:
-        assert token in informe, f"Falta '{token}' de benchmark_summary en docs/informe_tecnico.md"
+        assert token in informe, (
+            f"Falta '{token}' de benchmark_summary en docs/informe_tecnico.md"
+        )
 
 
 def test_presentacion_metrics_match_metrics_json():
@@ -89,7 +93,9 @@ def test_presentacion_metrics_match_metrics_json():
     ]
 
     for token in expected_tokens:
-        assert token in presentacion, f"Falta '{token}' de metrics.json en docs/presentacion.md"
+        assert token in presentacion, (
+            f"Falta '{token}' de metrics.json en docs/presentacion.md"
+        )
 
 
 def test_informe_does_not_claim_no_duplicates():

@@ -5,7 +5,13 @@ from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel, Field
 
-from agent.schemas import AgentChatRequest, AgentChatResponse, AgentRoute, ToolCall, Verdict
+from agent.schemas import (
+    AgentChatRequest,
+    AgentChatResponse,
+    AgentRoute,
+    ToolCall,
+    Verdict,
+)
 
 
 class AgentRunRecord(BaseModel):
@@ -34,7 +40,9 @@ class LLMClient(Protocol):
 class ToolRunner(Protocol):
     """Runs one registered tool and returns its record."""
 
-    def run(self, name: str, arguments: dict[str, Any], user_message: str) -> ToolCall: ...
+    def run(
+        self, name: str, arguments: dict[str, Any], user_message: str
+    ) -> ToolCall: ...
 
 
 @runtime_checkable

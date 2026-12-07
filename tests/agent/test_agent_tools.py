@@ -12,7 +12,6 @@ from agent.schemas import ToolCall, Verdict
 from agent.tools.classify import classify_message
 from agent.tools.registry import ALLOWED_TOOLS, ClassifyToolRunner
 
-
 SAMPLE_PREDICT_RESPONSE = {
     "label": "spam",
     "spam_probability": 0.9712,
@@ -26,7 +25,9 @@ SAMPLE_PREDICT_RESPONSE = {
 
 def make_mock_client(handler) -> httpx.Client:
     """Create an in-memory httpx.Client backed by MockTransport (no network)."""
-    return httpx.Client(transport=httpx.MockTransport(handler), base_url="http://testserver")
+    return httpx.Client(
+        transport=httpx.MockTransport(handler), base_url="http://testserver"
+    )
 
 
 def test_classify_message_success_builds_exact_verdict():
@@ -49,7 +50,9 @@ def test_classify_message_success_builds_exact_verdict():
     assert isinstance(call, ToolCall)
     assert call.name == "classify_message"
     assert call.status == "ok"
-    assert call.arguments == {"message_to_analyze": "Gana un premio en http://premio.com"}
+    assert call.arguments == {
+        "message_to_analyze": "Gana un premio en http://premio.com"
+    }
     assert call.latency_ms >= 0
     assert call.result == Verdict(
         label="spam",
@@ -85,7 +88,9 @@ def test_classify_message_timeout_returns_controlled_timeout():
         (200, {"unexpected": "shape"}),
     ],
 )
-def test_classify_message_http_or_schema_error_returns_controlled_error(status_code, payload):
+def test_classify_message_http_or_schema_error_returns_controlled_error(
+    status_code, payload
+):
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(status_code, json=payload)
 
@@ -108,12 +113,16 @@ def test_classify_message_connection_error_returns_controlled_error():
 
 
 def test_classify_tool_runner_satisfies_protocol():
-    runner = ClassifyToolRunner(client=make_mock_client(lambda r: httpx.Response(200, json=SAMPLE_PREDICT_RESPONSE)))
+    runner = ClassifyToolRunner(
+        client=make_mock_client(
+            lambda r: httpx.Response(200, json=SAMPLE_PREDICT_RESPONSE)
+        )
+    )
     assert isinstance(runner, ToolRunner)
     expected = list(inspect.signature(ToolRunner.run).parameters)[1:]
     actual = list(inspect.signature(runner.run).parameters)
     assert actual == expected
-    assert ALLOWED_TOOLS == frozenset({"classify_message"})
+    assert frozenset({"classify_message"}) == ALLOWED_TOOLS
 
 
 def test_runner_rejects_non_whitelisted_tool_and_logs_attempt(caplog):
@@ -199,7 +208,9 @@ def test_runner_allows_literal_substring_and_enforces_max_two_calls():
     assert api_calls == 3
 
 
-def test_classify_message_returns_error_status_when_predict_url_not_configured(monkeypatch):
+def test_classify_message_returns_error_status_when_predict_url_not_configured(
+    monkeypatch,
+):
     monkeypatch.delenv("PREDICT_BASE_URL", raising=False)
 
     result = classify_message("Mensaje de prueba")

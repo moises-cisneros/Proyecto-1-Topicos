@@ -1,9 +1,8 @@
 """Unit tests for agent_runs persistence, JSON logging, truncation and key redaction."""
 
-from datetime import datetime, timezone
 import io
 import json
-import logging
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import create_engine
@@ -11,9 +10,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from agent.limits import MAX_MESSAGE_CHARS
+from agent.logging_config import configure_agent_logging
 from agent.ports import AgentRunRecord, RunRecorder
 from agent.schemas import AgentRoute, ToolCall, Verdict
-from agent.logging_config import configure_agent_logging
 from agent.storage.models import AgentBase, AgentRunModel
 from agent.storage.repository import DbRunRecorder
 
@@ -37,7 +36,7 @@ def sqlite_session_factory():
 def _build_sample_run(**overrides) -> AgentRunRecord:
     defaults = {
         "run_id": "run-unit-001",
-        "created_at": datetime(2026, 1, 15, 12, 0, 0, tzinfo=timezone.utc),
+        "created_at": datetime(2026, 1, 15, 12, 0, 0, tzinfo=UTC),
         "user_message": "Urgente: su cuenta ha sido bloqueada, entre a http://phish.test",
         "route": AgentRoute.ANALYZE,
         "reply": "El mensaje presenta señales de phishing.",

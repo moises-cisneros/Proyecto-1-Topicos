@@ -1,10 +1,16 @@
 """Test doubles for the agent ports. Each one satisfies the signature of its Protocol."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from agent.ports import AgentRunRecord
-from agent.schemas import AgentChatRequest, AgentChatResponse, AgentRoute, ToolCall, Verdict
+from agent.schemas import (
+    AgentChatRequest,
+    AgentChatResponse,
+    AgentRoute,
+    ToolCall,
+    Verdict,
+)
 
 
 class FakeLLMClient:
@@ -25,8 +31,12 @@ class FakeToolRunner:
 
     def __init__(self, verdict: Verdict | None = None, status: str = "ok"):
         self.verdict = verdict or Verdict(
-            label="spam", spam_probability=0.97, ham_probability=0.03, risk_level="CRÍTICO",
-            detected_tokens=["premio"], text="",
+            label="spam",
+            spam_probability=0.97,
+            ham_probability=0.03,
+            risk_level="CRÍTICO",
+            detected_tokens=["premio"],
+            text="",
         )
         self.status = status
         self.calls: list[tuple[str, dict[str, Any], str]] = []
@@ -34,7 +44,13 @@ class FakeToolRunner:
     def run(self, name: str, arguments: dict[str, Any], user_message: str) -> ToolCall:
         self.calls.append((name, arguments, user_message))
         result = self.verdict if self.status == "ok" else None
-        return ToolCall(name="classify_message", arguments=arguments, status=self.status, result=result, latency_ms=1)
+        return ToolCall(
+            name="classify_message",
+            arguments=arguments,
+            status=self.status,
+            result=result,
+            latency_ms=1,
+        )
 
 
 class InMemoryRunRecorder:
@@ -69,6 +85,9 @@ class FakeAgentService:
 
 def sample_record() -> AgentRunRecord:
     return AgentRunRecord(
-        run_id="fake-run", created_at=datetime.now(timezone.utc), user_message="hola",
-        route=AgentRoute.FALLBACK, reply="hola",
+        run_id="fake-run",
+        created_at=datetime.now(UTC),
+        user_message="hola",
+        route=AgentRoute.FALLBACK,
+        reply="hola",
     )

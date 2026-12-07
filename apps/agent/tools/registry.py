@@ -37,7 +37,9 @@ class ClassifyToolRunner:
 
     def _reject(self, name: str, arguments: Any, reason: str) -> ToolCall:
         safe_args = dict(arguments) if isinstance(arguments, dict) else {}
-        self.rejected_attempts.append({"name": name, "arguments": safe_args, "reason": reason})
+        self.rejected_attempts.append(
+            {"name": name, "arguments": safe_args, "reason": reason}
+        )
         logger.warning("Rejected tool call '%s': %s", name, reason)
         if name == "classify_message":
             return ToolCall(
@@ -61,7 +63,9 @@ class ClassifyToolRunner:
             return self._reject(name, arguments, "tool is not in ALLOWED_TOOLS")
 
         if self._call_count >= self.max_calls:
-            return self._reject(name, arguments, f"max tool calls ({self.max_calls}) exceeded")
+            return self._reject(
+                name, arguments, f"max tool calls ({self.max_calls}) exceeded"
+            )
 
         self._call_count += 1
 
@@ -70,7 +74,9 @@ class ClassifyToolRunner:
 
         message_to_analyze = arguments.get("message_to_analyze")
         if not isinstance(message_to_analyze, str) or not message_to_analyze.strip():
-            return self._reject(name, arguments, "message_to_analyze must be a non-empty string")
+            return self._reject(
+                name, arguments, "message_to_analyze must be a non-empty string"
+            )
 
         if message_to_analyze not in user_message:
             return self._reject(

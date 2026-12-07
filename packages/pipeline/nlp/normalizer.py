@@ -95,7 +95,7 @@ def mask_numbers(text: str) -> str:
 
 def mask_entities(text: str) -> str:
     """Aplica secuencialmente el enmascaramiento de URLs, teléfonos y números.
-    
+
     El orden estricto (URL -> Teléfono -> Número) evita que los componentes numéricos
     de URLs o teléfonos sean fragmentados prematuramente.
     """
@@ -110,12 +110,12 @@ def mask_entities(text: str) -> str:
 
 def normalize_text(text: str, keep_accents: bool = True) -> str:
     """Normaliza texto aplicando enmascaramiento de entidades, minúsculas y limpieza de ruido.
-    
+
     Parámetros:
         text: Cadena de texto de entrada.
         keep_accents: Si es True, preserva acentos gráficos en español (á, é, í, ó, ú, ü, ñ).
                       Si es False, descompone diacríticos a caracteres ASCII base.
-    
+
     Retorna:
         Texto normalizado con tokens sintéticos en mayúsculas (TOKEN_URL, TOKEN_TEL, TOKEN_NUM)
         y palabras en minúsculas sin símbolos espurios.
@@ -141,8 +141,11 @@ def normalize_text(text: str, keep_accents: bool = True) -> str:
     else:
         # Opcional: remover tildes si el vectorizador o configuración lo requiere
         import unicodedata
+
         nfkd = unicodedata.normalize("NFKD", lowered)
-        stripped = "".join(c for c in nfkd if not unicodedata.combining(c) or c in ("\u0303",))  # preservar eñe si posible
+        stripped = "".join(
+            c for c in nfkd if not unicodedata.combining(c) or c in ("\u0303",)
+        )  # preservar eñe si posible
         cleaned = re.sub(r"[^a-zñ0-9\s\x00]", " ", stripped)
 
     # 5. Restaurar tokens sintéticos canónicos en mayúsculas

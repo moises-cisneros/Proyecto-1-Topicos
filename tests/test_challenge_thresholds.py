@@ -37,7 +37,9 @@ def test_holdout_test_fpr_within_tolerance():
     """La tasa de falsos positivos en test no debe subir más de 1 punto porcentual frente a la línea base."""
     metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
     winner_fpr = float(metrics["winner_metrics"]["rates"]["false_positive_rate"])
-    spam_precision = float(metrics["winner_metrics"]["class_metrics"]["spam"]["precision"])
+    spam_precision = float(
+        metrics["winner_metrics"]["class_metrics"]["spam"]["precision"]
+    )
 
     assert winner_fpr <= BASELINE_TEST_FPR + MAX_FPR_INCREASE
     assert spam_precision >= 0.94

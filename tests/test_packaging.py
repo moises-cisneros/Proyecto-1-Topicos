@@ -1,10 +1,10 @@
 """Pruebas de empaquetado instalable para el paquete `pipeline` (HU-10)."""
 
-from pathlib import Path
 import os
 import subprocess
 import sys
 import tomllib
+from pathlib import Path
 
 import joblib
 from sklearn.pipeline import Pipeline

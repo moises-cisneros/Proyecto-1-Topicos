@@ -13,7 +13,11 @@ export function ToolCallItem({ toolCall }: ToolCallItemProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="rounded-md border border-border bg-subtle">
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className="rounded-md border border-border bg-subtle"
+    >
       <CollapsibleTrigger asChild>
         <button
           type="button"
@@ -28,12 +32,8 @@ export function ToolCallItem({ toolCall }: ToolCallItemProps) {
             {toolCall.name}
           </span>
           <span className="flex items-center gap-2">
-            <Badge variant={toolCall.status === 'ok' ? 'safe' : 'neutral'}>
-              {toolCall.status}
-            </Badge>
-            <span className="font-mono text-text-muted">
-              {toolCall.latency_ms.toFixed(1)} ms
-            </span>
+            <Badge variant={toolCall.status === 'ok' ? 'safe' : 'neutral'}>{toolCall.status}</Badge>
+            <span className="font-mono text-text-muted">{toolCall.latency_ms.toFixed(1)} ms</span>
           </span>
         </button>
       </CollapsibleTrigger>

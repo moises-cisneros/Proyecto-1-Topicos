@@ -23,22 +23,30 @@ def test_raw_dataset_exists_and_populated():
     """Verifica que el dataset crudo exista y contenga el volumen minimo esperado."""
     assert os.path.exists(RAW_DATA_PATH), f"No existe el archivo crudo: {RAW_DATA_PATH}"
     df = pd.read_csv(RAW_DATA_PATH)
-    assert len(df) >= 5000, f"Se esperaban al menos 5000 registros, encontrados: {len(df)}"
+    assert len(df) >= 5000, (
+        f"Se esperaban al menos 5000 registros, encontrados: {len(df)}"
+    )
 
 
 def test_raw_dataset_schema():
     """Verifica que el esquema crudo contenga exactamente las columnas 'label' y 'text'."""
     df = pd.read_csv(RAW_DATA_PATH)
     expected_cols = {"label", "text"}
-    assert set(df.columns) == expected_cols, f"Columnas esperadas: {expected_cols}, obtenidas: {set(df.columns)}"
+    assert set(df.columns) == expected_cols, (
+        f"Columnas esperadas: {expected_cols}, obtenidas: {set(df.columns)}"
+    )
 
 
 def test_raw_dataset_no_nulls():
     """Verifica la ausencia total de valores nulos o vacios en el dataset crudo."""
     df = pd.read_csv(RAW_DATA_PATH)
     null_counts = df.isnull().sum()
-    assert null_counts["label"] == 0, f"Existen {null_counts['label']} nulos en la columna 'label'"
-    assert null_counts["text"] == 0, f"Existen {null_counts['text']} nulos en la columna 'text'"
+    assert null_counts["label"] == 0, (
+        f"Existen {null_counts['label']} nulos en la columna 'label'"
+    )
+    assert null_counts["text"] == 0, (
+        f"Existen {null_counts['text']} nulos en la columna 'text'"
+    )
 
     empty_texts = df["text"].astype(str).str.strip().eq("").sum()
     assert empty_texts == 0, f"Se encontraron {empty_texts} textos en blanco"
@@ -48,13 +56,19 @@ def test_raw_dataset_labels_valid():
     """Verifica que las etiquetas crudas sean exclusivamente binarias: 'ham' o 'spam'."""
     df = pd.read_csv(RAW_DATA_PATH)
     unique_labels = set(df["label"].unique())
-    assert unique_labels == {"ham", "spam"}, f"Etiquetas invalidas detectadas: {unique_labels}"
+    assert unique_labels == {"ham", "spam"}, (
+        f"Etiquetas invalidas detectadas: {unique_labels}"
+    )
 
 
 def test_processed_splits_exist():
     """Verifica que los archivos particionados train.csv y test.csv existan."""
-    assert os.path.exists(TRAIN_DATA_PATH), f"No existe el archivo de entrenamiento: {TRAIN_DATA_PATH}"
-    assert os.path.exists(TEST_DATA_PATH), f"No existe el archivo de prueba: {TEST_DATA_PATH}"
+    assert os.path.exists(TRAIN_DATA_PATH), (
+        f"No existe el archivo de entrenamiento: {TRAIN_DATA_PATH}"
+    )
+    assert os.path.exists(TEST_DATA_PATH), (
+        f"No existe el archivo de prueba: {TEST_DATA_PATH}"
+    )
 
 
 def test_processed_splits_schema_and_no_nulls():
@@ -78,11 +92,15 @@ def test_processed_splits_no_duplicates_or_leakage():
 
     train_texts = set(train_df["text"])
     test_texts = set(test_df["text"])
-    assert train_texts.isdisjoint(test_texts), "Fuga de datos: textos compartidos entre train y test"
+    assert train_texts.isdisjoint(test_texts), (
+        "Fuga de datos: textos compartidos entre train y test"
+    )
 
     train_groups = set(train_df["group_key"])
     test_groups = set(test_df["group_key"])
-    assert train_groups.isdisjoint(test_groups), "Fuga de datos: group_key compartidos entre train y test"
+    assert train_groups.isdisjoint(test_groups), (
+        "Fuga de datos: group_key compartidos entre train y test"
+    )
 
 
 def test_split_ratio_80_20():
@@ -95,7 +113,9 @@ def test_split_ratio_80_20():
     train_ratio = len(train_df) / total
 
     assert 0.18 <= test_ratio <= 0.22, f"Ratio de test fuera de rango: {test_ratio:.4f}"
-    assert 0.78 <= train_ratio <= 0.82, f"Ratio de train fuera de rango: {train_ratio:.4f}"
+    assert 0.78 <= train_ratio <= 0.82, (
+        f"Ratio de train fuera de rango: {train_ratio:.4f}"
+    )
 
 
 def test_stratification_balance():
@@ -107,7 +127,9 @@ def test_stratification_balance():
     test_spam_prop = (test_df["label"] == "spam").mean()
 
     diff = abs(train_spam_prop - test_spam_prop)
-    assert diff < 0.01, f"Diferencia de estratificacion excesiva: {diff:.4f} ({train_spam_prop:.4f} vs {test_spam_prop:.4f})"
+    assert diff < 0.01, (
+        f"Diferencia de estratificacion excesiva: {diff:.4f} ({train_spam_prop:.4f} vs {test_spam_prop:.4f})"
+    )
 
 
 def test_manifest_matches_processed_counts():

@@ -9,15 +9,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-import json
 import math
 import os
-from pathlib import Path
 import time
-from typing import Any, Literal
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Literal
 
 import httpx
 
@@ -285,7 +284,9 @@ def evaluate_model(
     )
 
 
-def select_default_model(results: Sequence[ModelBenchmarkResult]) -> ModelBenchmarkResult | None:
+def select_default_model(
+    results: Sequence[ModelBenchmarkResult],
+) -> ModelBenchmarkResult | None:
     """Select best measured model by highest route_accuracy, tie-breaking by lowest p95 latency."""
     measured = [
         r
@@ -324,15 +325,25 @@ def load_benchmark_models(env: dict[str, str] | None = None) -> tuple[ModelSpec,
     return tuple(remote + local)
 
 
-def _resolve_remote_config(env: dict[str, str]) -> tuple[str | None, str | None, str | None]:
+def _resolve_remote_config(
+    env: dict[str, str],
+) -> tuple[str | None, str | None, str | None]:
     """Return (base_url, api_key, unavailable_reason) without exposing secret values."""
     base_url = env.get("BENCH_REMOTE_BASE_URL", "").strip()
     api_key = env.get("BENCH_REMOTE_API_KEY", "").strip()
 
     if not base_url and not api_key:
-        return None, None, "Credenciales remotas no configuradas (BENCH_REMOTE_BASE_URL y BENCH_REMOTE_API_KEY)"
+        return (
+            None,
+            None,
+            "Credenciales remotas no configuradas (BENCH_REMOTE_BASE_URL y BENCH_REMOTE_API_KEY)",
+        )
     if not base_url:
-        return None, None, "Falta BENCH_REMOTE_BASE_URL (debe incluir el identificador de cuenta del proveedor)"
+        return (
+            None,
+            None,
+            "Falta BENCH_REMOTE_BASE_URL (debe incluir el identificador de cuenta del proveedor)",
+        )
     if not api_key:
         return None, None, "Falta BENCH_REMOTE_API_KEY"
     return base_url, api_key, None
@@ -355,7 +366,10 @@ def _probe_local_models(
         return None, f"Servidor local no disponible en {root} ({type(exc).__name__})"
 
     if response.status_code >= 400:
-        return None, f"Servidor local devolvió HTTP {response.status_code} en {models_url}"
+        return (
+            None,
+            f"Servidor local devolvió HTTP {response.status_code} en {models_url}",
+        )
 
     try:
         payload = response.json()
@@ -429,7 +443,8 @@ def run_benchmark(
                     ModelBenchmarkResult(
                         spec=spec,
                         status="not_measured",
-                        reason=local_reason or f"Servidor local no disponible en {local_base_url}",
+                        reason=local_reason
+                        or f"Servidor local no disponible en {local_base_url}",
                         total_cases=len(cases),
                     )
                 )
@@ -481,7 +496,7 @@ def render_comparison_markdown(
     total_cases: int = len(BENCHMARK_CASES),
 ) -> str:
     """Render the Markdown evidence report without including any API keys or secrets."""
-    ts = (generated_at or datetime.now(timezone.utc)).strftime("%Y-%m-%d %H:%M:%S UTC")
+    ts = (generated_at or datetime.now(UTC)).strftime("%Y-%m-%d %H:%M:%S UTC")
 
     lines: list[str] = [
         "# Comparación de Modelos LLM para el Agente (HU-24)",
@@ -518,13 +533,17 @@ def render_comparison_markdown(
             f"(ruta correcta: {_fmt_pct(winner.route_accuracy)}, "
             f"latencia p95: {_fmt_ms(winner.latency_p95_ms)} ms)."
         )
-        lines.append(f"- **Valor configurado en `.env.example`:** `LLM_MODEL={winner.spec.model_id}`")
+        lines.append(
+            f"- **Valor configurado en `.env.example`:** `LLM_MODEL={winner.spec.model_id}`"
+        )
     else:
         lines.append(
             "- **Resultado:** Ningún modelo estuvo disponible durante esta ejecución; "
             "todos quedaron marcados como `no medido` con su motivo explícito sin inventar cifras."
         )
-        lines.append("- **Valor configurado:** `LLM_MODEL` se define en el archivo `.env` (no hay modelo por defecto en el código).")
+        lines.append(
+            "- **Valor configurado:** `LLM_MODEL` se define en el archivo `.env` (no hay modelo por defecto en el código)."
+        )
 
     lines.append("")
     return "\n".join(lines)
@@ -537,14 +556,18 @@ def write_comparison_report(
     """Run benchmark (if results not provided) and write Markdown report to output_path."""
     final_results = list(results) if results is not None else run_benchmark()
     winner = select_default_model(final_results)
-    markdown = render_comparison_markdown(final_results, winner, total_cases=len(BENCHMARK_CASES))
+    markdown = render_comparison_markdown(
+        final_results, winner, total_cases=len(BENCHMARK_CASES)
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(markdown, encoding="utf-8")
     return final_results, winner
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Compara modelos remotos y locales (definidos por variables BENCH_*) para el agente.")
+    parser = argparse.ArgumentParser(
+        description="Compara modelos remotos y locales (definidos por variables BENCH_*) para el agente."
+    )
     parser.add_argument(
         "--output",
         type=Path,
@@ -554,8 +577,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     results, winner = write_comparison_report(output_path=args.output)
     measured_count = sum(1 for r in results if r.status == "measured")
-    winner_id = winner.spec.model_id if winner is not None else "ninguno (todos no medidos)"
-    print(f"[HU-24] Modelos medidos: {measured_count}/{len(results)} | Seleccionado: {winner_id} | Reporte: {args.output}")
+    winner_id = (
+        winner.spec.model_id if winner is not None else "ninguno (todos no medidos)"
+    )
+    print(
+        f"[HU-24] Modelos medidos: {measured_count}/{len(results)} | Seleccionado: {winner_id} | Reporte: {args.output}"
+    )
     return 0
 
 

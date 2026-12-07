@@ -196,7 +196,12 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
         const axErr = err as {
           response?: {
             status?: number;
-            data?: { detail?: string | Array<{ msg?: string; loc?: (string | number)[] }> | Record<string, unknown> };
+            data?: {
+              detail?:
+                | string
+                | Array<{ msg?: string; loc?: (string | number)[] }>
+                | Record<string, unknown>;
+            };
           };
           message?: string;
         };
@@ -215,9 +220,13 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
             })
             .filter(Boolean)
             .join(' | ');
-          setError(messages || 'El contenido del mensaje no cumple con los requisitos de validación.');
+          setError(
+            messages || 'El contenido del mensaje no cumple con los requisitos de validación.',
+          );
         } else if (status === 404) {
-          setError('El servicio de inferencia no fue encontrado (HTTP 404). Verifique que el backend esté en ejecución.');
+          setError(
+            'El servicio de inferencia no fue encontrado (HTTP 404). Verifique que el backend esté en ejecución.',
+          );
         } else if (status === 503) {
           setError('El modelo de detección no se encuentra disponible en este momento (HTTP 503).');
         } else if (status && status >= 500) {
@@ -229,7 +238,9 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
         const standardErr = err as { message: string };
         setError(standardErr.message || 'No fue posible conectar con el servidor.');
       } else {
-        setError('El servicio de análisis no está disponible temporalmente. Verifique la conexión con el servidor.');
+        setError(
+          'El servicio de análisis no está disponible temporalmente. Verifique la conexión con el servidor.',
+        );
       }
     } finally {
       setLoading(false);
@@ -241,7 +252,7 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
     if (type === 'confirm') {
       setFeedbackStatus('correct');
     } else {
-      const current = correctedLabel ? correctedLabel : (rawSpamProb >= threshold ? 'spam' : 'ham');
+      const current = correctedLabel ? correctedLabel : rawSpamProb >= threshold ? 'spam' : 'ham';
       const inverted = current === 'spam' ? 'ham' : 'spam';
       setCorrectedLabel(inverted);
       setFeedbackStatus('corrected');
@@ -276,7 +287,10 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
         </div>
 
         {analysisMode === 'single' && (
-          <Card variant="subtle" className="flex items-center gap-2 text-xs font-mono text-text-secondary px-3 py-1.5">
+          <Card
+            variant="subtle"
+            className="flex items-center gap-2 text-xs font-mono text-text-secondary px-3 py-1.5"
+          >
             <Sliders className="w-3.5 h-3.5 text-primary" />
             <span>Sensibilidad del Umbral:</span>
             <input
@@ -308,18 +322,10 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                 Mensaje SMS a Examinar:
               </label>
               <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleLoadSample('ham')}
-                >
+                <Button variant="outline" size="sm" onClick={() => handleLoadSample('ham')}>
                   Cargar Legítimo
                 </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => handleLoadSample('spam')}
-                >
+                <Button variant="danger" size="sm" onClick={() => handleLoadSample('spam')}>
                   Cargar Amenaza
                 </Button>
               </div>
@@ -339,7 +345,8 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
 
             <div className="flex items-center justify-between text-xs text-text-secondary font-mono border-t border-border pt-3">
               <span>
-                Longitud: {charCount} / 160 ({smsSegments} segmento{smsSegments > 1 ? 's' : ''}) | {wordCount} palabras
+                Longitud: {charCount} / 160 ({smsSegments} segmento{smsSegments > 1 ? 's' : ''}) |{' '}
+                {wordCount} palabras
               </span>
               <Button
                 type="button"
@@ -390,8 +397,8 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                         ? 'AMENAZA (CORREGIDO)'
                         : 'AMENAZA CONFIRMADA'
                       : feedbackStatus === 'corrected'
-                      ? 'ORIGEN LEGÍTIMO (CORREGIDO)'
-                      : 'ORIGEN LEGÍTIMO'
+                        ? 'ORIGEN LEGÍTIMO (CORREGIDO)'
+                        : 'ORIGEN LEGÍTIMO'
                     : 'A LA ESPERA'}
                 </Badge>
               </div>
@@ -482,7 +489,8 @@ export const MessageAnalyzer: React.FC<MessageAnalyzerProps> = ({
                     </div>
                     {feedbackStatus === 'corrected' && (
                       <p className="text-[10px] text-muted-foreground font-mono">
-                        La muestra fue reetiquetada como {simulatedIsSpam ? 'amenaza' : 'legítimo'} para la próxima ronda de reentrenamiento continuo (Active Learning).
+                        La muestra fue reetiquetada como {simulatedIsSpam ? 'amenaza' : 'legítimo'}{' '}
+                        para la próxima ronda de reentrenamiento continuo (Active Learning).
                       </p>
                     )}
                   </div>

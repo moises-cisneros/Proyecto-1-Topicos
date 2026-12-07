@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 import pandas as pd
 
-COLUMNS = ["id", "text", "label", "category", "source", "origin", "country", "group_key", "split"]
+COLUMNS = [
+    "id",
+    "text",
+    "label",
+    "category",
+    "source",
+    "origin",
+    "country",
+    "group_key",
+    "split",
+]
 
 LABELS = ["ham", "spam"]
 ORIGINS = ["real", "synthetic"]
@@ -18,7 +28,7 @@ REQUIRED_NON_EMPTY = ("id", "text", "label", "source", "origin", "group_key", "s
 def validate_schema(
     df: pd.DataFrame,
     *,
-    allowed_splits: Optional[Iterable[str]] = None,
+    allowed_splits: Iterable[str] | None = None,
     require_exact_columns: bool = True,
 ) -> None:
     """Validate that a DataFrame conforms to the standard SMS Sentinel data contract.
@@ -38,7 +48,9 @@ def validate_schema(
         extra = [col for col in df.columns if col not in COLUMNS]
         if extra:
             raise ValueError(f"Unexpected columns not in schema: {extra}")
-        raise ValueError(f"Columns must match exact order {COLUMNS}, got {list(df.columns)}")
+        raise ValueError(
+            f"Columns must match exact order {COLUMNS}, got {list(df.columns)}"
+        )
 
     if df.empty:
         raise ValueError("DataFrame cannot be empty.")
@@ -53,15 +65,21 @@ def validate_schema(
             raise ValueError(f"Column '{col}' must contain string values.")
         empty_mask = df[col].str.strip() == ""
         if empty_mask.any():
-            raise ValueError(f"Empty or whitespace-only values found in column '{col}'.")
+            raise ValueError(
+                f"Empty or whitespace-only values found in column '{col}'."
+            )
 
     invalid_labels = set(df["label"].unique()) - set(LABELS)
     if invalid_labels:
-        raise ValueError(f"Invalid label values {sorted(invalid_labels)}; expected subset of {LABELS}.")
+        raise ValueError(
+            f"Invalid label values {sorted(invalid_labels)}; expected subset of {LABELS}."
+        )
 
     invalid_origins = set(df["origin"].unique()) - set(ORIGINS)
     if invalid_origins:
-        raise ValueError(f"Invalid origin values {sorted(invalid_origins)}; expected subset of {ORIGINS}.")
+        raise ValueError(
+            f"Invalid origin values {sorted(invalid_origins)}; expected subset of {ORIGINS}."
+        )
 
     valid_splits = set(allowed_splits) if allowed_splits is not None else set(SPLITS)
     invalid_splits = set(df["split"].unique()) - valid_splits

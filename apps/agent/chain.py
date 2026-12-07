@@ -93,7 +93,9 @@ def _run_analyze_chain(
             error="tool_call_limit_exceeded",
         )
 
-    tool_call = tool_runner.run("classify_message", {"message_to_analyze": sms_text}, user_message)
+    tool_call = tool_runner.run(
+        "classify_message", {"message_to_analyze": sms_text}, user_message
+    )
     if tool_call.status != "ok" or tool_call.result is None:
         return ChainResult(
             route=AgentRoute.TOOL_ERROR,

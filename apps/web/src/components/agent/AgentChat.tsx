@@ -11,11 +11,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { sendAgentMessage } from '@/services/agentApi';
-import {
-  AGENT_MAX_HISTORY,
-  type AgentRun,
-  type HistoryTurn,
-} from '@/services/agentTypes';
+import { AGENT_MAX_HISTORY, type AgentRun, type HistoryTurn } from '@/services/agentTypes';
 import { ChatComposer } from './ChatComposer';
 import { type ChatThreadItem } from './ChatMessage';
 import { ChatThread } from './ChatThread';
@@ -160,10 +156,7 @@ export function AgentChat({ onInspectPreprocessing }: AgentChatProps) {
             onRetry={handleRetry}
           />
 
-          <PromptExamples
-            disabled={isSending}
-            onSelect={(prompt) => setInputValue(prompt)}
-          />
+          <PromptExamples disabled={isSending} onSelect={(prompt) => setInputValue(prompt)} />
 
           <ChatComposer
             inputRef={composerRef}
@@ -196,12 +189,7 @@ export function AgentChat({ onInspectPreprocessing }: AgentChatProps) {
             >
               Cancelar
             </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              onClick={handleConfirmClear}
-            >
+            <Button type="button" variant="danger" size="sm" onClick={handleConfirmClear}>
               Confirmar
             </Button>
           </DialogFooter>

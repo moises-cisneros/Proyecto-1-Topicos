@@ -1,8 +1,8 @@
 """Integration tests for DbRunRecorder persistence and database-down degradation."""
 
-from datetime import datetime, timezone
 import io
 import json
+from datetime import UTC, datetime
 
 from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
@@ -19,7 +19,7 @@ from agent.storage.repository import DbRunRecorder
 def _sample_run(run_id: str) -> AgentRunRecord:
     return AgentRunRecord(
         run_id=run_id,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         user_message="Gana un premio reclamando en http://premio.example",
         route=AgentRoute.ANALYZE,
         reply="Detectado como spam.",

@@ -134,7 +134,9 @@ def _fitted_real_pipeline():
 
 
 @pytest.mark.parametrize("fast_path_enabled", [True, False])
-def test_run_single_inference_never_vectorizes_text_more_than_once(monkeypatch, fast_path_enabled: bool):
+def test_run_single_inference_never_vectorizes_text_more_than_once(
+    monkeypatch, fast_path_enabled: bool
+):
     """El TF-IDF es el paso mas caro: nunca debe ejecutarse mas de una vez por mensaje (latencia < 2 ms).
 
     Con la ruta rapida no se invoca `transform`; sin ella (ruta estandar de respaldo) se invoca exactamente una vez.
@@ -170,8 +172,12 @@ def test_run_single_inference_matches_pipeline_outputs(text: str):
     result = run_single_inference(pipe, text)
 
     assert result.label == expected_label
-    assert result.spam_probability == round(float(expected_proba[classes.index("spam")]), 4)
-    assert result.ham_probability == round(float(expected_proba[classes.index("ham")]), 4)
+    assert result.spam_probability == round(
+        float(expected_proba[classes.index("spam")]), 4
+    )
+    assert result.ham_probability == round(
+        float(expected_proba[classes.index("ham")]), 4
+    )
 
 
 def test_real_model_inference_median_latency_is_under_two_milliseconds():
@@ -187,7 +193,9 @@ def test_real_model_inference_median_latency_is_under_two_milliseconds():
     best_median = min(
         statistics.median(
             [
-                run_single_inference(real_pipeline, _SAMPLE_MESSAGES[i % len(_SAMPLE_MESSAGES)]).latency_ms
+                run_single_inference(
+                    real_pipeline, _SAMPLE_MESSAGES[i % len(_SAMPLE_MESSAGES)]
+                ).latency_ms
                 for i in range(200)
             ]
         )

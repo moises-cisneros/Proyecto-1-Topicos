@@ -36,7 +36,17 @@ def _make_valid_df() -> pd.DataFrame:
 
 
 def test_schema_constants():
-    assert COLUMNS == ["id", "text", "label", "category", "source", "origin", "country", "group_key", "split"]
+    assert COLUMNS == [
+        "id",
+        "text",
+        "label",
+        "category",
+        "source",
+        "origin",
+        "country",
+        "group_key",
+        "split",
+    ]
     assert LABELS == ["ham", "spam"]
     assert ORIGINS == ["real", "synthetic"]
     assert SPLITS == ["train", "test", "challenge_dev", "challenge_final"]

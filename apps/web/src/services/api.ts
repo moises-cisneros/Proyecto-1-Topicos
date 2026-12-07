@@ -166,7 +166,10 @@ export const getMetrics = async (): Promise<MetricsResponse> => {
   return data;
 };
 
-export const getHistory = async (limit: number = 10, offset: number = 0): Promise<HistoryResponse> => {
+export const getHistory = async (
+  limit: number = 10,
+  offset: number = 0,
+): Promise<HistoryResponse> => {
   const { data } = await apiClient.get<HistoryResponse>('/history', {
     params: { limit, offset },
   });

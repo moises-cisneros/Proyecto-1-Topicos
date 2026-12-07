@@ -19,8 +19,8 @@ Política de preprocesamiento y emojis:
 """
 
 from pathlib import Path
-from typing import Any, Literal, Optional, Union
-import numpy as np
+from typing import Any, Literal
+
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -57,7 +57,9 @@ preprocess_for_pipeline = preprocess_for_pipeline_stemmed
 
 
 def build_sms_pipeline(
-    classifier_type: Literal["multinomial_nb", "logistic_regression", "dummy"] = "multinomial_nb",
+    classifier_type: Literal[
+        "multinomial_nb", "logistic_regression", "dummy"
+    ] = "multinomial_nb",
     morphology: Literal["stemming", "lemmatization", "none"] = "stemming",
     alpha: float = 0.1,
     C: float = 10.0,
@@ -65,10 +67,10 @@ def build_sms_pipeline(
     ngram_range: tuple[int, int] = (1, 2),
     sublinear_tf: bool = True,
     random_state: int = 42,
-    custom_classifier: Optional[Any] = None,
+    custom_classifier: Any | None = None,
 ) -> Pipeline:
     """Construye un Pipeline de scikit-learn unificado para clasificación de SMS.
-    
+
     Parámetros:
         classifier_type: Tipo de clasificador ('multinomial_nb', 'logistic_regression' o 'dummy').
         morphology: Estrategia morfológica ('stemming', 'lemmatization', 'none').
@@ -79,7 +81,7 @@ def build_sms_pipeline(
         sublinear_tf: Si es True, aplica escala logarítmica 1 + log(tf) para atenuar repetición.
         random_state: Semilla fija para reproducibilidad determinista.
         custom_classifier: Estimador opcional provisto por el usuario para experimentación.
-        
+
     Retorna:
         sklearn.pipeline.Pipeline listo para fit(), predict() y serialización joblib.
     """
@@ -114,10 +116,12 @@ def build_sms_pipeline(
     else:
         raise ValueError(f"Tipo de clasificador no soportado: '{classifier_type}'")
 
-    pipeline = Pipeline([
-        ("tfidf", vectorizer),
-        ("classifier", classifier),
-    ])
+    pipeline = Pipeline(
+        [
+            ("tfidf", vectorizer),
+            ("classifier", classifier),
+        ]
+    )
 
     return pipeline
 
@@ -127,7 +131,7 @@ def inspect_pipeline_prediction(
     raw_text: str,
 ) -> dict[str, Any]:
     """Inspecciona la predicción y el desglose de transformaciones para un SMS.
-    
+
     Combina la trazabilidad paso a paso del pipeline NLP con la predicción
     y distribución de probabilidades del clasificador final.
     """
@@ -139,7 +143,7 @@ def inspect_pipeline_prediction(
 
     # Ejecutar predicción
     predicted_label = pipeline.predict([raw_text])[0]
-    
+
     probabilities: dict[str, float] = {}
     if hasattr(classifier, "predict_proba"):
         classes = list(pipeline.classes_)
@@ -159,26 +163,26 @@ def inspect_pipeline_prediction(
 
 def explain_text(
     text: str,
-    pipeline: Optional[Pipeline] = None,
+    pipeline: Pipeline | None = None,
     top_n: int = 5,
 ) -> dict[str, Any]:
     """Desglosa las transformaciones intermedias de NLP y extrae las top características TF-IDF.
-    
+
     Captura de forma secuencial los 5 estados intermedios del procesamiento de texto:
     1. original: Texto crudo recibido.
     2. normalized: Texto tras regex y enmascaramiento con tokens sintéticos.
     3. tokens: Lista de unidades léxicas tokenizadas boundary-safe.
     4. no_stopwords: Tokens tras depuración de stopwords preservando whitelist.
     5. stemmed_or_lemmatized: Tokens morfológicamente reducidos con Snowball stemming.
-    
+
     Adicionalmente extrae las top_n características con mayor peso numérico en el
     vector TF-IDF sublineal para el mensaje evaluado.
-    
+
     Parámetros:
         text: Cadena de texto a procesar.
         pipeline: Instancia opcional de scikit-learn Pipeline (o TfidfVectorizer).
         top_n: Cantidad máxima de términos TF-IDF destacados a extraer (por defecto 5).
-        
+
     Retorna:
         Diccionario con las claves 'original', 'normalized', 'tokens', 'no_stopwords',
         'stemmed_or_lemmatized' y 'tfidf_top_features'.
@@ -201,6 +205,7 @@ def explain_text(
         if default_model_path.exists():
             try:
                 import joblib
+
                 loaded_model = joblib.load(default_model_path)
                 if isinstance(loaded_model, Pipeline):
                     vectorizer = loaded_model.named_steps.get("tfidf")
@@ -213,12 +218,16 @@ def explain_text(
             tfidf_vec = vectorizer.transform([raw_text])
             feature_names = vectorizer.get_feature_names_out()
             coo = tfidf_vec.tocoo()
-            sorted_feats = sorted(zip(coo.col, coo.data), key=lambda x: x[1], reverse=True)
+            sorted_feats = sorted(
+                zip(coo.col, coo.data), key=lambda x: x[1], reverse=True
+            )
             for col, val in sorted_feats[:top_n]:
-                tfidf_top_features.append({
-                    "feature": str(feature_names[col]),
-                    "weight": round(float(val), 4),
-                })
+                tfidf_top_features.append(
+                    {
+                        "feature": str(feature_names[col]),
+                        "weight": round(float(val), 4),
+                    }
+                )
         except Exception:
             tfidf_top_features = []
 
@@ -230,5 +239,3 @@ def explain_text(
         "stemmed_or_lemmatized": stemmed_or_lemmatized,
         "tfidf_top_features": tfidf_top_features,
     }
-
-

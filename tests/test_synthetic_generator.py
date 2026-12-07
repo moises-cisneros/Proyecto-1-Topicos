@@ -23,8 +23,12 @@ def test_synthetic_generator_is_deterministic_with_seed_42(tmp_path: Path):
 
     out1 = tmp_path / "run1.csv"
     out2 = tmp_path / "run2.csv"
-    write_synthetic_dataset(output_path=out1, per_class=60, random_state=DEFAULT_RANDOM_STATE)
-    write_synthetic_dataset(output_path=out2, per_class=60, random_state=DEFAULT_RANDOM_STATE)
+    write_synthetic_dataset(
+        output_path=out1, per_class=60, random_state=DEFAULT_RANDOM_STATE
+    )
+    write_synthetic_dataset(
+        output_path=out2, per_class=60, random_state=DEFAULT_RANDOM_STATE
+    )
     assert compute_sha256(out1) == compute_sha256(out2)
 
 

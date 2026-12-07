@@ -27,7 +27,10 @@ describe('HistoryAuditTable', () => {
 
     render(<HistoryAuditTable />);
 
-    expect(screen.getByLabelText('Cargando historial de eventos')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByLabelText('Cargando historial de eventos')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
 
     await waitFor(() => {
       expect(
@@ -81,7 +84,9 @@ describe('HistoryAuditTable', () => {
 
     const inspectButtons = screen.getAllByRole('button', { name: 'Inspeccionar en el analizador' });
     fireEvent.click(inspectButtons[0]);
-    expect(onSelectMessage).toHaveBeenCalledWith('Banco: clave expirada ingrese en http://mal.test');
+    expect(onSelectMessage).toHaveBeenCalledWith(
+      'Banco: clave expirada ingrese en http://mal.test',
+    );
   });
 
   it('muestra error de servicio y permite reintentar', async () => {

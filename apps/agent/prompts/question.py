@@ -16,7 +16,9 @@ def build_question_messages(
     history: Sequence[HistoryTurn] | None = None,
 ) -> list[dict[str, str]]:
     """Build messages for the Q&A specialist."""
-    messages: list[dict[str, str]] = [{"role": "system", "content": QUESTION_SYSTEM_PROMPT}]
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": QUESTION_SYSTEM_PROMPT}
+    ]
     messages.extend(history_to_messages(history))
     messages.append({"role": "user", "content": user_message})
     return messages

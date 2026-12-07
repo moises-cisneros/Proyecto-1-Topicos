@@ -18,7 +18,16 @@ const MOCK_METRICS: api.MetricsResponse = {
   benchmark_summary: [
     {
       model_name: 'DummyClassifier (Baseline)',
-      confusion_matrix: { tn: 965, fp: 0, fn: 150, tp: 0, matrix: [[965, 0], [150, 0]] },
+      confusion_matrix: {
+        tn: 965,
+        fp: 0,
+        fn: 150,
+        tp: 0,
+        matrix: [
+          [965, 0],
+          [150, 0],
+        ],
+      },
       rates: { false_positive_rate: 0, false_negative_rate: 1 },
       class_metrics: {
         ham: { precision: 0.865, recall: 1.0, f1_score: 0.928, support: 965 },
@@ -29,7 +38,16 @@ const MOCK_METRICS: api.MetricsResponse = {
     },
     {
       model_name: 'LogisticRegression',
-      confusion_matrix: { tn: 958, fp: 7, fn: 12, tp: 138, matrix: [[958, 7], [12, 138]] },
+      confusion_matrix: {
+        tn: 958,
+        fp: 7,
+        fn: 12,
+        tp: 138,
+        matrix: [
+          [958, 7],
+          [12, 138],
+        ],
+      },
       rates: { false_positive_rate: 0.0073, false_negative_rate: 0.08 },
       class_metrics: {
         ham: { precision: 0.988, recall: 0.993, f1_score: 0.99, support: 965 },
@@ -65,7 +83,9 @@ describe('MetricsDashboard', () => {
     expect(screen.getByTestId('cell-fp')).toHaveTextContent('7');
     expect(screen.getByTestId('cell-fn')).toHaveTextContent('12');
     expect(screen.getByTestId('cell-tp')).toHaveTextContent('138');
-    expect(screen.getByText('Tabla Comparativa de Benchmarking (Línea Base vs Candidatos)')).toBeInTheDocument();
+    expect(
+      screen.getByText('Tabla Comparativa de Benchmarking (Línea Base vs Candidatos)'),
+    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'DummyClassifier' }));
     expect(screen.getByTestId('cell-tn')).toHaveTextContent('965');

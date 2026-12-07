@@ -7,11 +7,12 @@ large legible typography, native vector shapes for diagrams, and speaker notes o
 
 import os
 import shutil
+
 from pptx import Presentation
-from pptx.util import Inches, Pt
-from pptx.enum.text import PP_ALIGN
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
+from pptx.util import Inches, Pt
 
 TOTAL_SLIDES = 10
 ASSETS_DIR = os.path.join("docs", "presentation_assets")
@@ -21,13 +22,13 @@ class Theme:
     def __init__(self, is_dark: bool):
         self.is_dark = is_dark
         if is_dark:
-            self.bg = RGBColor(0x13, 0x15, 0x24)          # Deep Navy
-            self.card = RGBColor(0x1E, 0x22, 0x38)        # Card Slate
-            self.card_alt = RGBColor(0x25, 0x2A, 0x45)    # Highlight
-            self.border = RGBColor(0x38, 0x40, 0x64)      # Soft Border
+            self.bg = RGBColor(0x13, 0x15, 0x24)  # Deep Navy
+            self.card = RGBColor(0x1E, 0x22, 0x38)  # Card Slate
+            self.card_alt = RGBColor(0x25, 0x2A, 0x45)  # Highlight
+            self.border = RGBColor(0x38, 0x40, 0x64)  # Soft Border
             self.border_alt = RGBColor(0x43, 0x61, 0xEE)
-            self.text_primary = RGBColor(0xED, 0xF2, 0xF4) # Anti-Flash White
-            self.text_secondary = RGBColor(0x8D, 0x99, 0xAE) # Cool Gray
+            self.text_primary = RGBColor(0xED, 0xF2, 0xF4)  # Anti-Flash White
+            self.text_secondary = RGBColor(0x8D, 0x99, 0xAE)  # Cool Gray
             self.text_muted = RGBColor(0x6B, 0x77, 0x8C)
             self.accent_blue = RGBColor(0x43, 0x61, 0xEE)
             self.accent_red = RGBColor(0xEF, 0x23, 0x3C)
@@ -36,13 +37,13 @@ class Theme:
             self.accent_amber = RGBColor(0xFF, 0xB7, 0x03)
             self.asset_suffix = ""
         else:
-            self.bg = RGBColor(0xFF, 0xFF, 0xFF)          # Pure White
-            self.card = RGBColor(0xF8, 0xF9, 0xFA)        # Soft Gray
-            self.card_alt = RGBColor(0xF1, 0xF5, 0xF9)    # Card Highlight
-            self.border = RGBColor(0xE2, 0xE8, 0xF0)      # Soft Light Border
+            self.bg = RGBColor(0xFF, 0xFF, 0xFF)  # Pure White
+            self.card = RGBColor(0xF8, 0xF9, 0xFA)  # Soft Gray
+            self.card_alt = RGBColor(0xF1, 0xF5, 0xF9)  # Card Highlight
+            self.border = RGBColor(0xE2, 0xE8, 0xF0)  # Soft Light Border
             self.border_alt = RGBColor(0xCB, 0xD5, 0xE1)
-            self.text_primary = RGBColor(0x2B, 0x2D, 0x42) # Space Cadet
-            self.text_secondary = RGBColor(0x57, 0x62, 0x75) # Neutral Dark
+            self.text_primary = RGBColor(0x2B, 0x2D, 0x42)  # Space Cadet
+            self.text_secondary = RGBColor(0x57, 0x62, 0x75)  # Neutral Dark
             self.text_muted = RGBColor(0x8D, 0x99, 0xAE)  # Cool Gray
             self.accent_blue = RGBColor(0x43, 0x61, 0xEE)
             self.accent_red = RGBColor(0xEF, 0x23, 0x3C)
@@ -63,12 +64,21 @@ def create_deck():
     return prs
 
 
-def add_slide_base(prs, theme: Theme, category_tag: str, title_text: str, subtitle_text: str, slide_num: int):
+def add_slide_base(
+    prs,
+    theme: Theme,
+    category_tag: str,
+    title_text: str,
+    subtitle_text: str,
+    slide_num: int,
+):
     blank_layout = prs.slide_layouts[6]
     slide = prs.slides.add_slide(blank_layout)
 
     # 1. Canvas Background
-    bg = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+    bg = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height
+    )
     bg.fill.solid()
     bg.fill.fore_color.rgb = theme.bg
     bg.line.fill.background()
@@ -76,7 +86,10 @@ def add_slide_base(prs, theme: Theme, category_tag: str, title_text: str, subtit
     # 2. Header Category Badge
     badge = slide.shapes.add_shape(
         MSO_SHAPE.ROUNDED_RECTANGLE,
-        Inches(0.8), Inches(0.38), Inches(3.4), Inches(0.32)
+        Inches(0.8),
+        Inches(0.38),
+        Inches(3.4),
+        Inches(0.32),
     )
     badge.fill.solid()
     badge.fill.fore_color.rgb = theme.card_alt
@@ -94,7 +107,9 @@ def add_slide_base(prs, theme: Theme, category_tag: str, title_text: str, subtit
     p_b.font.color.rgb = theme.accent_blue
 
     # 3. Slide Title & Subtitle Box
-    title_box = slide.shapes.add_textbox(Inches(0.8), Inches(0.74), Inches(11.733), Inches(0.95))
+    title_box = slide.shapes.add_textbox(
+        Inches(0.8), Inches(0.74), Inches(11.733), Inches(0.95)
+    )
     tf_t = title_box.text_frame
     tf_t.word_wrap = True
     tf_t.margin_left = 0
@@ -117,14 +132,15 @@ def add_slide_base(prs, theme: Theme, category_tag: str, title_text: str, subtit
 
     # 4. Subtle Footer Divider & Branding
     line = slide.shapes.add_shape(
-        MSO_SHAPE.RECTANGLE,
-        Inches(0.8), Inches(7.08), Inches(11.733), Inches(0.012)
+        MSO_SHAPE.RECTANGLE, Inches(0.8), Inches(7.08), Inches(11.733), Inches(0.012)
     )
     line.fill.solid()
     line.fill.fore_color.rgb = theme.border
     line.line.fill.background()
 
-    footer_box = slide.shapes.add_textbox(Inches(0.8), Inches(7.12), Inches(11.733), Inches(0.30))
+    footer_box = slide.shapes.add_textbox(
+        Inches(0.8), Inches(7.12), Inches(11.733), Inches(0.30)
+    )
     tf_f = footer_box.text_frame
     tf_f.margin_left = 0
     tf_f.margin_top = 0
@@ -145,7 +161,9 @@ def add_slide_base(prs, theme: Theme, category_tag: str, title_text: str, subtit
     return slide
 
 
-def add_card(slide, left, top, width, height, bg_color, border_color=None, border_width=1):
+def add_card(
+    slide, left, top, width, height, bg_color, border_color=None, border_width=1
+):
     card = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, left, top, width, height)
     card.fill.solid()
     card.fill.fore_color.rgb = bg_color
@@ -166,24 +184,47 @@ def set_speaker_notes(slide, notes_text: str):
 # SLIDES BUILDER IMPLEMENTATION
 # ---------------------------------------------------------
 
+
 def build_slide_1(prs, t: Theme):
     """Slide 1: Minimalist Title Cover."""
     blank_layout = prs.slide_layouts[6]
     slide = prs.slides.add_slide(blank_layout)
 
-    bg = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height)
+    bg = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, prs.slide_height
+    )
     bg.fill.solid()
     bg.fill.fore_color.rgb = t.bg
     bg.line.fill.background()
 
-    frame = add_card(slide, Inches(1.0), Inches(0.9), Inches(11.333), Inches(5.6), t.card, t.border, 1.2)
+    add_card(
+        slide,
+        Inches(1.0),
+        Inches(0.9),
+        Inches(11.333),
+        Inches(5.6),
+        t.card,
+        t.border,
+        1.2,
+    )
 
-    accent_bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(1.0), Inches(0.9), Inches(11.333), Inches(0.09))
+    accent_bar = slide.shapes.add_shape(
+        MSO_SHAPE.RECTANGLE, Inches(1.0), Inches(0.9), Inches(11.333), Inches(0.09)
+    )
     accent_bar.fill.solid()
     accent_bar.fill.fore_color.rgb = t.accent_blue
     accent_bar.line.fill.background()
 
-    tag = add_card(slide, Inches(1.6), Inches(1.5), Inches(4.8), Inches(0.4), t.bg, t.accent_blue, 1)
+    tag = add_card(
+        slide,
+        Inches(1.6),
+        Inches(1.5),
+        Inches(4.8),
+        Inches(0.4),
+        t.bg,
+        t.accent_blue,
+        1,
+    )
     tf_t = tag.text_frame
     tf_t.margin_left = Inches(0.18)
     tf_t.margin_top = Inches(0.06)
@@ -221,12 +262,14 @@ def build_slide_1(prs, t: Theme):
     features = [
         ("98.78%", "Precisión Global", t.accent_green),
         ("< 2 ms", "Inferencia en Red", t.accent_blue),
-        ("0.65%", "Falsos Positivos", t.accent_cyan)
+        ("0.65%", "Falsos Positivos", t.accent_cyan),
     ]
     badge_w = Inches(3.1)
     for i, (b_val, b_lbl, b_col) in enumerate(features):
         bx = Inches(1.6) + i * Inches(3.5)
-        bc = add_card(slide, bx, Inches(4.7), badge_w, Inches(1.05), t.bg, t.border, 1.2)
+        bc = add_card(
+            slide, bx, Inches(4.7), badge_w, Inches(1.05), t.bg, t.border, 1.2
+        )
         tf_bc = bc.text_frame
         tf_bc.margin_left = Inches(0.2)
         tf_bc.margin_top = Inches(0.12)
@@ -261,18 +304,19 @@ def build_slide_1(prs, t: Theme):
         "corporativo para vulnerar un banco: le basta con enviar un SMS falsificado que el usuario abre de inmediato.\n\n"
         "Buenos días, profesor. Presento SMS Sentinel: una pasarela de inspección inteligente en tiempo real que "
         "intercepta smishing y phishing móvil con 98.78% de exactitud y una latencia de apenas 1.9 ms, operando como "
-        "un sistema de caja blanca totalmente explicable y listo para integrarse en infraestructura de producción."
+        "un sistema de caja blanca totalmente explicable y listo para integrarse en infraestructura de producción.",
     )
 
 
 def build_slide_2(prs, t: Theme):
     """Slide 2: The Core Problem (Smishing Landscape)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="El Problema",
         title_text="La Vulnerabilidad Crítica del Protocolo SMS",
         subtitle_text="Canal abierto, sin autenticación y explotado para fraude bancario",
-        slide_num=2
+        slide_num=2,
     )
 
     img_name = f"smishing_anatomy{t.asset_suffix}.png"
@@ -290,18 +334,18 @@ def build_slide_2(prs, t: Theme):
         (
             "CERO CRIPTOGRAFÍA NATIVA",
             t.accent_red,
-            "Suplantación total del remitente legítimo (Spoofing Alfanumérico)."
+            "Suplantación total del remitente legítimo (Spoofing Alfanumérico).",
         ),
         (
             "98% LECTURA EN < 3 MINUTOS",
             t.accent_amber,
-            "Ingeniería social inmediata mediante pánico fabricado."
+            "Ingeniería social inmediata mediante pánico fabricado.",
         ),
         (
             "82% ENLACES FRAUDULENTOS",
             t.accent_blue,
-            "Redirección a portales falsos para robo masivo de credenciales."
-        )
+            "Redirección a portales falsos para robo masivo de credenciales.",
+        ),
     ]
 
     for i, (title, color, desc) in enumerate(threat_points):
@@ -338,18 +382,19 @@ def build_slide_2(prs, t: Theme):
         "Frente a este problema, las alternativas actuales tienen serias limitaciones:\n"
         "1. Filtros en dispositivo (Google Messages / Apple iMessage): Solo protegen smartphones que usan esas apps privativas, "
         "dejando desprotegidos feature phones y sistemas IoT, sin permitir auditoría centralizada en el SOC corporativo.\n"
-        "2. Listas negras y regex estáticas de operadoras (Telco): Son inútiles ante acortadores dinámicos y algoritmos de generación de dominios (DGA)."
+        "2. Listas negras y regex estáticas de operadoras (Telco): Son inútiles ante acortadores dinámicos y algoritmos de generación de dominios (DGA).",
     )
 
 
 def build_slide_3(prs, t: Theme):
     """Slide 3: Proposed Solution & Key Pillars."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="La Solución",
         title_text="Pasarela de Inspección Inteligente en Tiempo Real",
         subtitle_text="Protección activa para operadores de telecomunicaciones y banca",
-        slide_num=3
+        slide_num=3,
     )
 
     pillars = [
@@ -357,20 +402,20 @@ def build_slide_3(prs, t: Theme):
             "VELOCIDAD TELCO",
             t.accent_blue,
             "< 2 ms",
-            "Inferencia en memoria sin demoras en red."
+            "Inferencia en memoria sin demoras en red.",
         ),
         (
             "NLP EN ESPAÑOL",
             t.accent_green,
             "5 Fases",
-            "Tratamiento lingüístico y semántico determinista."
+            "Tratamiento lingüístico y semántico determinista.",
         ),
         (
             "TRANSPARENCIA",
             t.accent_cyan,
             "Caja Blanca",
-            "Explicabilidad forense para cada veredicto."
-        )
+            "Explicabilidad forense para cada veredicto.",
+        ),
     ]
 
     card_w = Inches(3.644)
@@ -419,36 +464,52 @@ def build_slide_3(prs, t: Theme):
         "¿Por qué no usamos modelos pesados basados en Transformers como BERT o RoBERTa? "
         "Porque en benchmarks reales, BERT demanda entre 80 y 300 ms por mensaje y requiere hardware GPU especializado. "
         "En una red de telecomunicaciones que maneja ráfagas de 5.000 SMS/s, ese retardo colapsaría la cola de entrega. "
-        "SMS Sentinel demuestra que con un diseño determinista se obtiene un 98.78% de exactitud operando sobre CPUs estándar en 1.9 ms."
+        "SMS Sentinel demuestra que con un diseño determinista se obtiene un 98.78% de exactitud operando sobre CPUs estándar en 1.9 ms.",
     )
 
 
 def build_slide_4(prs, t: Theme):
     """Slide 4: High-Level System Architecture (Built with Sharp Native Shapes)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Arquitectura del Sistema",
         title_text="Arquitectura Modular Desacoplada",
         subtitle_text="Diseño en 3 capas independientes para máxima escalabilidad",
-        slide_num=4
+        slide_num=4,
     )
 
     tiers = [
-        ("CAPA 1: PRESENTACIÓN", "Consola Web React", t.accent_blue, [
-            "• Escaneo reactivo instantáneo",
-            "• Ingesta masiva CSV (1.000 SMS)",
-            "• Calibrador dinámico de umbrales"
-        ]),
-        ("CAPA 2: MOTOR DE INFERENCIA", "API REST FastAPI", t.accent_cyan, [
-            "• Inferencia stateless en memoria",
-            "• Pipeline serializado (.joblib)",
-            "• Latencia ultra baja (< 2 ms)"
-        ]),
-        ("CAPA 3: AUDITORÍA FORENSE", "Base de Datos PostgreSQL", t.accent_amber, [
-            "• Persistencia inmutable con UUID",
-            "• Trazabilidad de scores y tiempos",
-            "• Consultas analíticas para SOC"
-        ]),
+        (
+            "CAPA 1: PRESENTACIÓN",
+            "Consola Web React",
+            t.accent_blue,
+            [
+                "• Escaneo reactivo instantáneo",
+                "• Ingesta masiva CSV (1.000 SMS)",
+                "• Calibrador dinámico de umbrales",
+            ],
+        ),
+        (
+            "CAPA 2: MOTOR DE INFERENCIA",
+            "API REST FastAPI",
+            t.accent_cyan,
+            [
+                "• Inferencia stateless en memoria",
+                "• Pipeline serializado (.joblib)",
+                "• Latencia ultra baja (< 2 ms)",
+            ],
+        ),
+        (
+            "CAPA 3: AUDITORÍA FORENSE",
+            "Base de Datos PostgreSQL",
+            t.accent_amber,
+            [
+                "• Persistencia inmutable con UUID",
+                "• Trazabilidad de scores y tiempos",
+                "• Consultas analíticas para SOC",
+            ],
+        ),
     ]
 
     card_w = Inches(3.644)
@@ -487,7 +548,16 @@ def build_slide_4(prs, t: Theme):
             pb.font.color.rgb = t.text_secondary
 
     # Bottom Architectural Principle Card
-    bot_card = add_card(slide, Inches(0.8), Inches(5.8), Inches(11.733), Inches(0.95), t.card_alt, t.accent_green, 1.5)
+    bot_card = add_card(
+        slide,
+        Inches(0.8),
+        Inches(5.8),
+        Inches(11.733),
+        Inches(0.95),
+        t.card_alt,
+        t.accent_green,
+        1.5,
+    )
     tf_bot = bot_card.text_frame
     tf_bot.margin_left = Inches(0.3)
     tf_bot.margin_top = Inches(0.18)
@@ -515,26 +585,52 @@ def build_slide_4(prs, t: Theme):
         "con UUID inmutable para cumplimiento normativo y SOC.\n\n"
         "El pilar de robustez del software es el Principio de Pipeline Único: el backend nunca reimplementa normalizaciones "
         "con scripts manuales. Todo el flujo (regex, stopwords, stemmer y TF-IDF) está encapsulado en un `sklearn.pipeline.Pipeline` "
-        "serializado en un archivo `.joblib`. Esto erradica por diseño el riesgo de data leakage y desalineación entre el entrenamiento y producción."
+        "serializado en un archivo `.joblib`. Esto erradica por diseño el riesgo de data leakage y desalineación entre el entrenamiento y producción.",
     )
 
 
 def build_slide_5(prs, t: Theme):
     """Slide 5: NLP Preprocessing Pipeline (Sharp Native Step Cards)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Procesamiento de Lenguaje Natural",
         title_text="Pipeline Lingüístico Determinista en 5 Fases",
         subtitle_text="Normalización y vectorización de texto en español",
-        slide_num=5
+        slide_num=5,
     )
 
     steps = [
-        ("01", "ENMASCARAR", t.accent_red, "URLs, teléfonos y cifras a tokens sintéticos."),
-        ("02", "TOKENIZAR", t.accent_amber, "Segmentación en límites de palabra y minúsculas."),
-        ("03", "STOPWORDS", t.accent_blue, "Filtro contextual con whitelist de urgencia."),
-        ("04", "STEMMING", t.accent_cyan, "Colapso morfológico a raíz léxica en español."),
-        ("05", "TF-IDF", t.accent_green, "Ponderación sublineal y bigramas calibrados.")
+        (
+            "01",
+            "ENMASCARAR",
+            t.accent_red,
+            "URLs, teléfonos y cifras a tokens sintéticos.",
+        ),
+        (
+            "02",
+            "TOKENIZAR",
+            t.accent_amber,
+            "Segmentación en límites de palabra y minúsculas.",
+        ),
+        (
+            "03",
+            "STOPWORDS",
+            t.accent_blue,
+            "Filtro contextual con whitelist de urgencia.",
+        ),
+        (
+            "04",
+            "STEMMING",
+            t.accent_cyan,
+            "Colapso morfológico a raíz léxica en español.",
+        ),
+        (
+            "05",
+            "TF-IDF",
+            t.accent_green,
+            "Ponderación sublineal y bigramas calibrados.",
+        ),
     ]
 
     col_w = Inches(2.186)
@@ -572,7 +668,16 @@ def build_slide_5(prs, t: Theme):
         p_desc.font.color.rgb = t.text_secondary
 
     # Bottom Live Transform Example
-    ex_card = add_card(slide, Inches(0.8), Inches(5.8), Inches(11.733), Inches(0.95), t.card_alt, t.accent_blue, 1.2)
+    ex_card = add_card(
+        slide,
+        Inches(0.8),
+        Inches(5.8),
+        Inches(11.733),
+        Inches(0.95),
+        t.card_alt,
+        t.accent_blue,
+        1.2,
+    )
     tf_ex = ex_card.text_frame
     tf_ex.margin_left = Inches(0.3)
     tf_ex.margin_top = Inches(0.15)
@@ -600,18 +705,19 @@ def build_slide_5(prs, t: Theme):
         "3. Filtro Contextual de Stopwords con Whitelist: Las listas convencionales (como la de NLTK en español) eliminan "
         "palabras como 'urgente', 'alerta' o 'bloqueo'. En nuestro pipeline implementamos una lista blanca que preserva estos inductores emocionales.\n"
         "4. Snowball Stemming: Colapso morfológico hacia la raíz léxica en español (por ejemplo, 'bloqueada', 'bloqueo', 'bloquear' convergen a 'bloque').\n"
-        "5. Vectorizador TF-IDF Sublineal: Matriz acotada a los 4.000 términos más informativos combinando unigramas y bigramas calibrados."
+        "5. Vectorizador TF-IDF Sublineal: Matriz acotada a los 4.000 términos más informativos combinando unigramas y bigramas calibrados.",
     )
 
 
 def build_slide_6(prs, t: Theme):
     """Slide 6: Engineering Tradeoff (Large Hero Chart)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Decisión de Ingeniería",
         title_text="Optimización de Latencia: Stemming vs. Lematización",
         subtitle_text="Evaluación empírica entre modelos neuronales y reglas morfológicas",
-        slide_num=6
+        slide_num=6,
     )
 
     # Large Hero Chart on Left (8.2 inches wide)
@@ -624,7 +730,9 @@ def build_slide_6(prs, t: Theme):
     right_x = Inches(9.3)
     card_w = Inches(3.233)
 
-    c1 = add_card(slide, right_x, Inches(1.85), card_w, Inches(2.1), t.card, t.accent_red, 1.5)
+    c1 = add_card(
+        slide, right_x, Inches(1.85), card_w, Inches(2.1), t.card, t.accent_red, 1.5
+    )
     tf1 = c1.text_frame
     tf1.word_wrap = True
     tf1.margin_left = Inches(0.2)
@@ -643,7 +751,9 @@ def build_slide_6(prs, t: Theme):
     p1_d.font.size = Pt(13)
     p1_d.font.color.rgb = t.text_primary
 
-    c2 = add_card(slide, right_x, Inches(4.2), card_w, Inches(2.1), t.card, t.accent_green, 1.8)
+    c2 = add_card(
+        slide, right_x, Inches(4.2), card_w, Inches(2.1), t.card, t.accent_green, 1.8
+    )
     tf2 = c2.text_frame
     tf2.word_wrap = True
     tf2.margin_left = Inches(0.2)
@@ -662,7 +772,16 @@ def build_slide_6(prs, t: Theme):
     p2_d.font.size = Pt(13)
     p2_d.font.color.rgb = t.text_primary
 
-    bar = add_card(slide, Inches(0.8), Inches(6.15), Inches(11.733), Inches(0.75), t.card_alt, t.border, 1)
+    bar = add_card(
+        slide,
+        Inches(0.8),
+        Inches(6.15),
+        Inches(11.733),
+        Inches(0.75),
+        t.card_alt,
+        t.border,
+        1,
+    )
     tf_b = bar.text_frame
     tf_b.margin_left = Inches(0.3)
     tf_b.margin_top = Inches(0.14)
@@ -682,18 +801,19 @@ def build_slide_6(prs, t: Theme):
         "- Snowball Stemmer promedió 3.2 ms por SMS, lo que representa una aceleración de 15.2 veces (más de un orden de magnitud).\n"
         "- Al comparar la métrica final de detección en la clase minoritaria (F1-Spam), spaCy alcanzó 0.9501 mientras que Snowball obtuvo 0.9565.\n\n"
         "La diferencia predictiva es mínima (0.0013 en F1-Score). Adoptar spaCy hubiese significado multiplicar por 15 el costo computacional "
-        "y violar el SLA requerido para pasarelas en tiempo real (< 5 ms). La decisión de ingeniería de seleccionar Snowball es empíricamente incontestable."
+        "y violar el SLA requerido para pasarelas en tiempo real (< 5 ms). La decisión de ingeniería de seleccionar Snowball es empíricamente incontestable.",
     )
 
 
 def build_slide_7(prs, t: Theme):
     """Slide 7: Machine Learning Model Selection (Large Hero Chart)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Machine Learning",
         title_text="Evaluación y Selección de Modelos",
         subtitle_text="Validación cruzada estratificada (5-Fold CV) y evaluación holdout",
-        slide_num=7
+        slide_num=7,
     )
 
     # Large Hero Chart on Left (8.2 inches wide)
@@ -706,7 +826,9 @@ def build_slide_7(prs, t: Theme):
     right_x = Inches(9.3)
     card_w = Inches(3.233)
 
-    c_win = add_card(slide, right_x, Inches(1.85), card_w, Inches(2.1), t.card, t.accent_green, 1.8)
+    c_win = add_card(
+        slide, right_x, Inches(1.85), card_w, Inches(2.1), t.card, t.accent_green, 1.8
+    )
     tf_w = c_win.text_frame
     tf_w.word_wrap = True
     tf_w.margin_left = Inches(0.2)
@@ -725,7 +847,9 @@ def build_slide_7(prs, t: Theme):
     pw_d.font.size = Pt(13)
     pw_d.font.color.rgb = t.text_primary
 
-    c_nb = add_card(slide, right_x, Inches(4.2), card_w, Inches(2.1), t.card, t.border, 1)
+    c_nb = add_card(
+        slide, right_x, Inches(4.2), card_w, Inches(2.1), t.card, t.border, 1
+    )
     tf_nb = c_nb.text_frame
     tf_nb.word_wrap = True
     tf_nb.margin_left = Inches(0.2)
@@ -744,7 +868,16 @@ def build_slide_7(prs, t: Theme):
     pnb_d.font.size = Pt(13)
     pnb_d.font.color.rgb = t.text_secondary
 
-    bar = add_card(slide, Inches(0.8), Inches(6.15), Inches(11.733), Inches(0.75), t.card_alt, t.border, 1)
+    bar = add_card(
+        slide,
+        Inches(0.8),
+        Inches(6.15),
+        Inches(11.733),
+        Inches(0.75),
+        t.card_alt,
+        t.border,
+        1,
+    )
     tf_b = bar.text_frame
     tf_b.margin_left = Inches(0.3)
     tf_b.margin_top = Inches(0.14)
@@ -765,25 +898,26 @@ def build_slide_7(prs, t: Theme):
         "condicional entre términos, fallando en detectar combinaciones maliciosas donde los atacantes ofuscan palabras.\n"
         "3. Regresión Logística (L2, C=50.0): Alcanzó 95.33% de recall en ataques reales (un 3.3% superior a Naive Bayes) y 0.9747 de F1-Macro. Al modelar los pesos "
         "de las combinaciones de unigramas y bigramas, asigna probabilidades continuas sigmoideas que permiten calibrar dinámicamente "
-        "la sensibilidad ante políticas de riesgo bancario."
+        "la sensibilidad ante políticas de riesgo bancario.",
     )
 
 
 def build_slide_8(prs, t: Theme):
     """Slide 8: Results & Performance in Production."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Métricas y Resultados",
         title_text="Eficacia y Control Estricto de Falsos Positivos",
         subtitle_text="Evaluación sobre 1.067 mensajes reales de prueba",
-        slide_num=8
+        slide_num=8,
     )
 
     kpis = [
         ("98.78%", "EXACTITUD GLOBAL", t.accent_green),
         ("0.65%", "FALSOS POSITIVOS", t.accent_cyan),
         ("95.33%", "DETECCIÓN FRAUDES", t.accent_blue),
-        ("1.9 ms", "LATENCIA MEDIA", t.accent_amber)
+        ("1.9 ms", "LATENCIA MEDIA", t.accent_amber),
     ]
     card_w = Inches(2.783)
     gap = Inches(0.2)
@@ -814,7 +948,9 @@ def build_slide_8(prs, t: Theme):
     pan_w = Inches(5.733)
     pan_y = Inches(3.65)
 
-    c_left = add_card(slide, Inches(0.8), pan_y, pan_w, Inches(2.3), t.card, t.border, 1.2)
+    c_left = add_card(
+        slide, Inches(0.8), pan_y, pan_w, Inches(2.3), t.card, t.border, 1.2
+    )
     tf_l = c_left.text_frame
     tf_l.word_wrap = True
     tf_l.margin_left = Inches(0.3)
@@ -833,7 +969,9 @@ def build_slide_8(prs, t: Theme):
     pl_b.font.size = Pt(14)
     pl_b.font.color.rgb = t.text_primary
 
-    c_right = add_card(slide, Inches(6.8), pan_y, pan_w, Inches(2.3), t.card, t.border, 1.2)
+    c_right = add_card(
+        slide, Inches(6.8), pan_y, pan_w, Inches(2.3), t.card, t.border, 1.2
+    )
     tf_r = c_right.text_frame
     tf_r.word_wrap = True
     tf_r.margin_left = Inches(0.3)
@@ -852,7 +990,16 @@ def build_slide_8(prs, t: Theme):
     pr_b.font.size = Pt(14)
     pr_b.font.color.rgb = t.text_primary
 
-    bar = add_card(slide, Inches(0.8), Inches(6.15), Inches(11.733), Inches(0.75), t.card_alt, t.border, 1)
+    bar = add_card(
+        slide,
+        Inches(0.8),
+        Inches(6.15),
+        Inches(11.733),
+        Inches(0.75),
+        t.card_alt,
+        t.border,
+        1,
+    )
     tf_b = bar.text_frame
     tf_b.margin_left = Inches(0.3)
     tf_b.margin_top = Inches(0.14)
@@ -874,24 +1021,27 @@ def build_slide_8(prs, t: Theme):
         "En un entorno bancario real, un falso positivo es el peor escenario: significa bloquearle al usuario su código OTP de transferencia "
         "o la confirmación de una compra legítima. Con un 0.65% de FPR garantizamos una entrega transparente del 99.35% sin fricción operacional. "
         "Y los 7 falsos negativos correspondieron a mensajes atípicos concisos con baja densidad léxica o códigos numéricos sin vocabulario explícito, "
-        "mitigables mediante reglas de reputación complementarias."
+        "mitigables mediante reglas de reputación complementarias.",
     )
 
 
 def build_slide_9(prs, t: Theme):
     """Slide 9: Explainability & Transparency (XAI)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Explicabilidad Forense",
         title_text="Transparencia Forense: No a las Cajas Negras",
         subtitle_text="Factores léxicos determinantes para analistas de ciberseguridad",
-        slide_num=9
+        slide_num=9,
     )
 
     img_name = f"xai_feature_weights{t.asset_suffix}.png"
     img_path = os.path.join(ASSETS_DIR, img_name)
     if os.path.exists(img_path):
-        slide.shapes.add_picture(img_path, Inches(0.8), Inches(1.85), width=Inches(11.733))
+        slide.shapes.add_picture(
+            img_path, Inches(0.8), Inches(1.85), width=Inches(11.733)
+        )
 
     set_speaker_notes(
         slide,
@@ -902,36 +1052,49 @@ def build_slide_9(prs, t: Theme):
         "seguido de 'urgente' (+3.45), 'bloque' (+3.12), 'clave' (+2.89) y 'TOKEN_TEL' (+2.65). Estos son los inductores semánticos típicos de fraude.\n"
         "- En el panel inferior se aprecian los coeficientes asociados a legitimidad: 'gracias' (-3.20), 'hola' (-2.85), 'casa' (-2.40) y 'voy' (-2.15).\n\n"
         "Esta transparencia permite a los auditores forenses validar las decisiones del modelo, generar reportes de cumplimiento y afinar "
-        "la política de detección sin necesidad de ingeniería inversa opaca."
+        "la política de detección sin necesidad de ingeniería inversa opaca.",
     )
 
 
 def build_slide_10(prs, t: Theme):
     """Slide 10: Academic & Engineering Defense Conclusions (No Live Demo, Text Prioritized)."""
     slide = add_slide_base(
-        prs, t,
+        prs,
+        t,
         category_tag="Conclusiones",
         title_text="Conclusiones y Aportes del Proyecto",
         subtitle_text="Síntesis de ingeniería y contribución al estado del arte",
-        slide_num=10
+        slide_num=10,
     )
 
     achievements = [
-        ("RENDIMIENTO INDUSTRIAL COMPROBADO", t.accent_green, [
-            "• Inferencia en 1.9 ms apta para procesar miles de SMS por segundo.",
-            "• 98.78% de exactitud con un recall del 95.33% en ataques reales.",
-            "• Control estricto de falsos positivos (0.65%) para banca y telecomunicaciones."
-        ]),
-        ("ARQUITECTURA DETERMINISTA Y RESILIENTE", t.accent_blue, [
-            "• Desacoplamiento estricto en 3 capas (React, FastAPI, PostgreSQL).",
-            "• Principio de Pipeline Único: cero desalineación de datos en producción.",
-            "• Inferencia in-memory tolerante a fallos de persistencia."
-        ]),
-        ("TRANSPARENCIA FORENSE Y ÉTICA", t.accent_cyan, [
-            "• Explicabilidad de caja blanca frente a modelos opacos tipo 'caja negra'.",
-            "• Auditoría transaccional inmutable para cumplimiento regulatorio.",
-            "• Calibración dinámica de umbrales para adaptarse a políticas de riesgo."
-        ])
+        (
+            "RENDIMIENTO INDUSTRIAL COMPROBADO",
+            t.accent_green,
+            [
+                "• Inferencia en 1.9 ms apta para procesar miles de SMS por segundo.",
+                "• 98.78% de exactitud con un recall del 95.33% en ataques reales.",
+                "• Control estricto de falsos positivos (0.65%) para banca y telecomunicaciones.",
+            ],
+        ),
+        (
+            "ARQUITECTURA DETERMINISTA Y RESILIENTE",
+            t.accent_blue,
+            [
+                "• Desacoplamiento estricto en 3 capas (React, FastAPI, PostgreSQL).",
+                "• Principio de Pipeline Único: cero desalineación de datos en producción.",
+                "• Inferencia in-memory tolerante a fallos de persistencia.",
+            ],
+        ),
+        (
+            "TRANSPARENCIA FORENSE Y ÉTICA",
+            t.accent_cyan,
+            [
+                "• Explicabilidad de caja blanca frente a modelos opacos tipo 'caja negra'.",
+                "• Auditoría transaccional inmutable para cumplimiento regulatorio.",
+                "• Calibración dinámica de umbrales para adaptarse a políticas de riesgo.",
+            ],
+        ),
     ]
 
     card_w = Inches(3.644)
@@ -963,7 +1126,16 @@ def build_slide_10(prs, t: Theme):
             pp.font.color.rgb = t.text_primary
 
     # Bottom Closing Thank You Banner
-    close_card = add_card(slide, Inches(0.8), Inches(6.0), Inches(11.733), Inches(0.9), t.card_alt, t.accent_blue, 1.5)
+    close_card = add_card(
+        slide,
+        Inches(0.8),
+        Inches(6.0),
+        Inches(11.733),
+        Inches(0.9),
+        t.card_alt,
+        t.accent_blue,
+        1.5,
+    )
     tf_c = close_card.text_frame
     tf_c.margin_left = Inches(0.3)
     tf_c.margin_top = Inches(0.18)
@@ -988,7 +1160,7 @@ def build_slide_10(prs, t: Theme):
         "Resolvimos un vector de ataque que afecta a millones de usuarios bancarios mediante un pipeline determinista en CPU estándar, "
         "con una latencia de apenas 1.9 milisegundos, 98.78% de exactitud y explicabilidad forense absoluta, sin depender de cajas negras ni infraestructuras prohibitivas.\n\n"
         "Profesor, el proyecto se encuentra completamente documentado, testeado y contenerizado. "
-        "Agradezco su atención y quedo a su total disposición para debatir las decisiones de diseño, explorar el código o profundizar en los resultados experimentales."
+        "Agradezco su atención y quedo a su total disposición para debatir las decisiones de diseño, explorar el código o profundizar en los resultados experimentales.",
     )
 
 
@@ -1010,7 +1182,9 @@ def generate_deck_theme(is_dark: bool, output_filename: str):
     out_path = os.path.join("docs", output_filename)
     prs.save(out_path)
     size_kb = os.path.getsize(out_path) / 1024
-    print(f"[+] Generado ({'Dark' if is_dark else 'Light'}): {out_path} ({size_kb:.1f} KB, 10 slides)")
+    print(
+        f"[+] Generado ({'Dark' if is_dark else 'Light'}): {out_path} ({size_kb:.1f} KB, 10 slides)"
+    )
     return out_path
 
 
@@ -1018,15 +1192,20 @@ def main():
     print("[*] Asegurando activos visuales limpios en docs/presentation_assets/...")
     try:
         from scripts.generate_presentation_visuals import main as generate_visuals
+
         generate_visuals()
     except Exception as e:
         print(f"[!] Warning generating visuals: {e}")
 
     print("\n[*] Generando Presentación 1: Fondo Blanco Minimalista (Light Theme)...")
-    light_path = generate_deck_theme(is_dark=False, output_filename="presentacion_sms_sentinel_light.pptx")
+    light_path = generate_deck_theme(
+        is_dark=False, output_filename="presentacion_sms_sentinel_light.pptx"
+    )
 
     print("\n[*] Generando Presentación 2: Fondo Oscuro Minimalista (Dark Theme)...")
-    dark_path = generate_deck_theme(is_dark=True, output_filename="presentacion_sms_sentinel_dark.pptx")
+    generate_deck_theme(
+        is_dark=True, output_filename="presentacion_sms_sentinel_dark.pptx"
+    )
 
     # Mirror light theme to default presentacion_sms_sentinel.pptx
     default_path = os.path.join("docs", "presentacion_sms_sentinel.pptx")

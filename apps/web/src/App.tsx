@@ -4,13 +4,7 @@ import { NLPStepViewer } from './components/NLPStepViewer';
 import { MetricsDashboard } from './components/MetricsDashboard';
 import { HistoryAuditTable } from './components/HistoryAuditTable';
 import { AgentChat } from './components/agent/AgentChat';
-import {
-  Activity,
-  BarChart2,
-  Bot,
-  Clock,
-  Shield,
-} from 'lucide-react';
+import { Activity, BarChart2, Bot, Clock, Shield } from 'lucide-react';
 import { PredictionResponse } from './services/api';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -77,7 +71,8 @@ export const App: React.FC = () => {
               </h1>
             </div>
             <p className="text-xs app-text-secondary mt-1">
-              Plataforma de ciberseguridad para detección temprana de Phishing, Smishing y estafas bancarias en mensajería en español.
+              Plataforma de ciberseguridad para detección temprana de Phishing, Smishing y estafas
+              bancarias en mensajería en español.
             </p>
           </div>
 
@@ -135,7 +130,8 @@ export const App: React.FC = () => {
                   Pasarela de Detección de Phishing y Spam
                 </h2>
                 <p className="text-xs app-text-secondary">
-                  Inferencia individual y procesamiento masivo con calibración de umbrales y auditoría inmutable.
+                  Inferencia individual y procesamiento masivo con calibración de umbrales y
+                  auditoría inmutable.
                 </p>
               </div>
               <MessageAnalyzer
@@ -166,9 +162,7 @@ export const App: React.FC = () => {
 
       {/* Pie de Página */}
       <footer className="max-w-7xl mx-auto w-full mt-12 pt-6 border-t app-border text-xs app-text-muted flex flex-col sm:flex-row items-center justify-between gap-2 font-mono">
-        <span>
-          SMS Sentinel — Plataforma de Detección e Inteligencia de Amenazas
-        </span>
+        <span>SMS Sentinel — Plataforma de Detección e Inteligencia de Amenazas</span>
         <div className="flex items-center gap-3">
           <span className="app-text-secondary">v1.0.0</span>
         </div>

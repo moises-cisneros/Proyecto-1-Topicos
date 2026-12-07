@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from types import ModuleType
-from typing import Any, Optional
+from typing import Any
 
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
@@ -31,7 +31,9 @@ DEFAULT_MANIFEST_PATH = PROJECT_ROOT / "ml" / "data" / "MANIFEST.md"
 DEFAULT_CHALLENGE_DIR = PROJECT_ROOT / "ml" / "data" / "challenge"
 
 
-def load_sources_config(config_path: Path | str = DEFAULT_SOURCES_CONFIG) -> dict[str, dict[str, Any]]:
+def load_sources_config(
+    config_path: Path | str = DEFAULT_SOURCES_CONFIG,
+) -> dict[str, dict[str, Any]]:
     """Load source metadata (license, max_rows, enabled) from sources.json."""
     path = Path(config_path)
     if not path.exists():
@@ -41,7 +43,7 @@ def load_sources_config(config_path: Path | str = DEFAULT_SOURCES_CONFIG) -> dic
     return payload.get("sources", {})
 
 
-def _load_challenge_normalized_texts(challenge_dir: Optional[Path]) -> set[str]:
+def _load_challenge_normalized_texts(challenge_dir: Path | None) -> set[str]:
     """Collect normalized texts from challenge sets to prevent any overlap."""
     if challenge_dir is None or not challenge_dir.exists():
         return set()
@@ -60,7 +62,7 @@ def render_manifest(
     source_stats: list[dict[str, Any]],
     train_df: pd.DataFrame,
     test_df: pd.DataFrame,
-    challenge_dir: Optional[Path] = DEFAULT_CHALLENGE_DIR,
+    challenge_dir: Path | None = DEFAULT_CHALLENGE_DIR,
 ) -> str:
     """Render ml/data/MANIFEST.md content matching the generated splits and sources."""
     total_raw = sum(item["raw_rows"] for item in source_stats)
@@ -130,9 +132,9 @@ def prepare_splits(
     *,
     processed_dir: Path | str = DEFAULT_PROCESSED_DIR,
     sources_config_path: Path | str = DEFAULT_SOURCES_CONFIG,
-    manifest_path: Optional[Path | str] = DEFAULT_MANIFEST_PATH,
-    challenge_dir: Optional[Path | str] = DEFAULT_CHALLENGE_DIR,
-    sources: Optional[list[ModuleType]] = None,
+    manifest_path: Path | str | None = DEFAULT_MANIFEST_PATH,
+    challenge_dir: Path | str | None = DEFAULT_CHALLENGE_DIR,
+    sources: list[ModuleType] | None = None,
     random_state: int = 42,
     n_splits: int = 5,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -180,8 +182,12 @@ def prepare_splits(
 
     deduped = deduplicate_dataframe(cleaned)
 
-    sgkf = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=random_state)
-    train_idx, test_idx = next(sgkf.split(deduped, deduped["label"], deduped["group_key"]))
+    sgkf = StratifiedGroupKFold(
+        n_splits=n_splits, shuffle=True, random_state=random_state
+    )
+    train_idx, test_idx = next(
+        sgkf.split(deduped, deduped["label"], deduped["group_key"])
+    )
 
     train_df = deduped.iloc[train_idx].copy().reset_index(drop=True)
     test_df = deduped.iloc[test_idx].copy().reset_index(drop=True)
@@ -211,13 +217,21 @@ def prepare_splits(
         m_path = Path(manifest_path)
         m_path.parent.mkdir(parents=True, exist_ok=True)
         m_path.write_text(
-            render_manifest(source_stats, train_df, test_df, challenge_dir=challenge_path),
+            render_manifest(
+                source_stats, train_df, test_df, challenge_dir=challenge_path
+            ),
             encoding="utf-8",
         )
 
-    print(f"[OK] Particiones generadas (random_state={random_state}, StratifiedGroupKFold n_splits={n_splits}):")
-    print(f"     -> Train: {len(train_df)} filas (ham={(train_df['label']=='ham').sum()}, spam={(train_df['label']=='spam').sum()})")
-    print(f"     -> Test : {len(test_df)} filas (ham={(test_df['label']=='ham').sum()}, spam={(test_df['label']=='spam').sum()})")
+    print(
+        f"[OK] Particiones generadas (random_state={random_state}, StratifiedGroupKFold n_splits={n_splits}):"
+    )
+    print(
+        f"     -> Train: {len(train_df)} filas (ham={(train_df['label'] == 'ham').sum()}, spam={(train_df['label'] == 'spam').sum()})"
+    )
+    print(
+        f"     -> Test : {len(test_df)} filas (ham={(test_df['label'] == 'ham').sum()}, spam={(test_df['label'] == 'spam').sum()})"
+    )
     return train_df, test_df
 
 

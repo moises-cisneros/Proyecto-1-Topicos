@@ -54,6 +54,6 @@ export const SEMANTIC_COLORS = {
 } as const;
 
 export const TYPOGRAPHY = {
-  sans: "Inter, system-ui, -apple-system, sans-serif",
+  sans: 'Inter, system-ui, -apple-system, sans-serif',
   mono: "'JetBrains Mono', 'Fira Code', monospace",
 } as const;

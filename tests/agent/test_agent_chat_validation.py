@@ -54,7 +54,9 @@ def test_agent_chat_returns_422_on_history_over_limit():
     app = create_app(service=FakeAgentService(), predict_health_checker=lambda: True)
     client = TestClient(app)
 
-    history = [{"role": "user", "content": f"msg {i}"} for i in range(MAX_HISTORY_TURNS + 1)]
+    history = [
+        {"role": "user", "content": f"msg {i}"} for i in range(MAX_HISTORY_TURNS + 1)
+    ]
     response = client.post("/agent/chat", json={"message": "Hola", "history": history})
     assert response.status_code == 422
 

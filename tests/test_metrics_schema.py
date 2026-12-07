@@ -42,7 +42,10 @@ def _write_small_dataset(tmp_path: Path) -> tuple[Path, Path]:
         )
 
     test_rows = [
-        {"text": "PREMIO exclusivo reclama 500 euros en http://ganar-ya.es", "label": "spam"},
+        {
+            "text": "PREMIO exclusivo reclama 500 euros en http://ganar-ya.es",
+            "label": "spam",
+        },
         {"text": "URGENTE cuenta bloqueada llame al 900888777 ahora", "label": "spam"},
         {"text": "Buenas tardes, te envio el resumen de la clase", "label": "ham"},
         {"text": "Mama llego a cenar a las ocho a casa", "label": "ham"},

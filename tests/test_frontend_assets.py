@@ -7,7 +7,6 @@ contratos de endpoints en servicios y artefactos compilados en dist/.
 
 import json
 from pathlib import Path
-import pytest
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "apps" / "web"
 
@@ -17,12 +16,14 @@ def test_web_package_structure():
     pkg_file = WEB_DIR / "package.json"
     assert pkg_file.exists(), "web/package.json debe existir"
 
-    with open(pkg_file, "r", encoding="utf-8") as f:
+    with open(pkg_file, encoding="utf-8") as f:
         pkg_data = json.load(f)
 
     assert pkg_data.get("name") == "sms-sentinel-web"
     scripts = pkg_data.get("scripts", {})
-    assert "dev" in scripts and "3090" in scripts["dev"], "El script dev debe apuntar al puerto 3090"
+    assert "dev" in scripts and "3090" in scripts["dev"], (
+        "El script dev debe apuntar al puerto 3090"
+    )
     assert "build" in scripts, "El script build debe existir"
 
     deps = pkg_data.get("dependencies", {})
@@ -45,7 +46,9 @@ def test_tailwind_canonical_palette():
     content = tailwind_file.read_text(encoding="utf-8")
     canonical_colors = ["#2b2d42", "#8d99ae", "#edf2f4", "#ef233c", "#4361ee"]
     for color in canonical_colors:
-        assert color in content, f"El color canonico {color} debe estar configurado en Tailwind"
+        assert color in content, (
+            f"El color canonico {color} debe estar configurado en Tailwind"
+        )
 
 
 def test_motion_rule_follows_design_section_4_1():
@@ -82,7 +85,9 @@ def test_required_components_exist():
     ]
     for comp in required_components:
         comp_file = components_dir / comp
-        assert comp_file.exists(), f"El componente {comp} debe existir en web/src/components/"
+        assert comp_file.exists(), (
+            f"El componente {comp} debe existir en web/src/components/"
+        )
 
 
 def test_api_service_contract_endpoints():
@@ -139,7 +144,7 @@ def test_example_resources_and_no_hardcoded_samples():
     assert samples_json.exists(), "resources/example/samples.json debe existir"
     assert batch_csv.exists(), "resources/example/batch_samples.csv debe existir"
 
-    with open(samples_json, "r", encoding="utf-8") as f:
+    with open(samples_json, encoding="utf-8") as f:
         data = json.load(f)
     assert "samples" in data and len(data["samples"]) > 0
     assert "default_forensic_sample" in data
@@ -179,7 +184,9 @@ def test_agent_chat_components_and_resources_exist():
         "AgentNotice.tsx",
     ]
     for comp in required_agent_components:
-        assert (agent_dir / comp).exists(), f"Falta el componente {comp} en components/agent/"
+        assert (agent_dir / comp).exists(), (
+            f"Falta el componente {comp} en components/agent/"
+        )
 
     agent_api_file = WEB_DIR / "src" / "services" / "agentApi.ts"
     assert agent_api_file.exists(), "apps/web/src/services/agentApi.ts debe existir"
@@ -199,14 +206,20 @@ def test_no_legacy_base_ui_components_or_imports():
     ui_dir = WEB_DIR / "src" / "components" / "ui"
     actual_names = {p.name for p in ui_dir.iterdir() if p.is_file()}
     for legacy_name in ("Button.tsx", "Card.tsx", "Badge.tsx"):
-        assert legacy_name not in actual_names, f"No debe existir el componente antiguo {legacy_name}"
+        assert legacy_name not in actual_names, (
+            f"No debe existir el componente antiguo {legacy_name}"
+        )
 
     for lowercase_name in ("button.tsx", "card.tsx", "badge.tsx"):
-        assert lowercase_name in actual_names, f"Debe existir el componente shadcn {lowercase_name}"
+        assert lowercase_name in actual_names, (
+            f"Debe existir el componente shadcn {lowercase_name}"
+        )
 
     src_dir = WEB_DIR / "src"
     legacy_import_tokens = ("ui/Button", "ui/Card", "ui/Badge")
     for ts_file in src_dir.rglob("*.ts*"):
         content = ts_file.read_text(encoding="utf-8")
         for token in legacy_import_tokens:
-            assert token not in content, f"{ts_file} aun importa el componente antiguo {token}"
+            assert token not in content, (
+                f"{ts_file} aun importa el componente antiguo {token}"
+            )

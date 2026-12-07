@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
 from typing import Any, TextIO
 
 from agent.limits import MAX_MESSAGE_CHARS
@@ -19,7 +19,9 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"sk-[A-Za-z0-9_-]{8,}"),
     re.compile(r"AIza[0-9A-Za-z_-]{16,}"),
     re.compile(r"(Bearer\s+)[A-Za-z0-9._-]+", re.IGNORECASE),
-    re.compile(r"((?:api[_-]?key|token|secret|password)\s*[=:]\s*)[^\s,;\"']+", re.IGNORECASE),
+    re.compile(
+        r"((?:api[_-]?key|token|secret|password)\s*[=:]\s*)[^\s,;\"']+", re.IGNORECASE
+    ),
     re.compile(r"(://[^:\s/]+:)[^@\s]+(@)"),
 )
 
@@ -84,9 +86,13 @@ class JsonLineFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False, default=str)
 
 
-def build_run_log_payload(run: AgentRunRecord, db_error: str | None = None) -> dict[str, Any]:
+def build_run_log_payload(
+    run: AgentRunRecord, db_error: str | None = None
+) -> dict[str, Any]:
     """Builds a sanitized JSON-serializable summary of an AgentRunRecord."""
-    verdict_data = sanitize_value(run.verdict.model_dump()) if run.verdict is not None else None
+    verdict_data = (
+        sanitize_value(run.verdict.model_dump()) if run.verdict is not None else None
+    )
     tool_calls_data = sanitize_value([tc.model_dump() for tc in run.tool_calls])
     payload: dict[str, Any] = {
         "run_id": run.run_id,

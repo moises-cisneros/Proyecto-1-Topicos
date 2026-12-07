@@ -10,7 +10,8 @@ Solo se activa cuando el pipeline tiene exactamente esa forma; en cualquier otro
 """
 
 import math
-from typing import Any, Callable, Optional
+from collections.abc import Callable
+from typing import Any
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -63,9 +64,16 @@ class FastScorer:
             # Dividir el producto punto por la norma equivale a normalizar L2 el vector TF-IDF antes
             # de multiplicarlo por los coeficientes (como hace Pipeline.predict), pero evita
             # construir el vector normalizado: solo se recorren los terminos presentes en el mensaje.
-            decision += sum(weight * coefficients[index] for index, weight in weights.items()) / norm
+            decision += (
+                sum(weight * coefficients[index] for index, weight in weights.items())
+                / norm
+            )
 
-        probability_positive = 1.0 / (1.0 + math.exp(-decision)) if decision >= 0 else _sigmoid_negative(decision)
+        probability_positive = (
+            1.0 / (1.0 + math.exp(-decision))
+            if decision >= 0
+            else _sigmoid_negative(decision)
+        )
         probabilities = [1.0 - probability_positive, probability_positive]
         label = self._classes[1] if decision > 0 else self._classes[0]
         return label, probabilities, self._classes
@@ -76,14 +84,17 @@ def _sigmoid_negative(decision: float) -> float:
     return exp_decision / (1.0 + exp_decision)
 
 
-def build_fast_scorer(pipeline: Any) -> Optional[FastScorer]:
+def build_fast_scorer(pipeline: Any) -> FastScorer | None:
     """Construye un FastScorer si el pipeline es (TfidfVectorizer -> LogisticRegression binaria)."""
     steps = getattr(pipeline, "steps", None)
     if not steps or len(steps) != 2:
         return None
 
     vectorizer, classifier = steps[0][1], steps[1][1]
-    if type(vectorizer) is not TfidfVectorizer or type(classifier) is not LogisticRegression:
+    if (
+        type(vectorizer) is not TfidfVectorizer
+        or type(classifier) is not LogisticRegression
+    ):
         return None
     if vectorizer.binary or vectorizer.analyzer != "word" or not vectorizer.use_idf:
         return None

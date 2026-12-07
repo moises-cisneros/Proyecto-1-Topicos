@@ -7,6 +7,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -53,7 +54,9 @@ def test_preprocess_for_pipeline_module_level():
 
 def test_pipeline_builder_structure():
     """Valida la arquitectura y etapas del pipeline de scikit-learn."""
-    pipe = build_sms_pipeline(classifier_type="multinomial_nb", alpha=0.1, max_features=1000)
+    pipe = build_sms_pipeline(
+        classifier_type="multinomial_nb", alpha=0.1, max_features=1000
+    )
     assert isinstance(pipe, Pipeline)
     assert "tfidf" in pipe.named_steps
     assert "classifier" in pipe.named_steps
@@ -67,8 +70,12 @@ def test_pipeline_builder_structure():
 def test_pipeline_deterministic_fit_and_predict(sample_sms_data):
     """Valida determinismo estricto: dos ajustes con mismos datos producen idénticas predicciones."""
     texts, labels = sample_sms_data
-    pipe1 = build_sms_pipeline(classifier_type="logistic_regression", C=1.0, random_state=42)
-    pipe2 = build_sms_pipeline(classifier_type="logistic_regression", C=1.0, random_state=42)
+    pipe1 = build_sms_pipeline(
+        classifier_type="logistic_regression", C=1.0, random_state=42
+    )
+    pipe2 = build_sms_pipeline(
+        classifier_type="logistic_regression", C=1.0, random_state=42
+    )
 
     pipe1.fit(texts, labels)
     pipe2.fit(texts, labels)
@@ -167,7 +174,9 @@ def test_evaluate_model_and_error_analysis(sample_sms_data):
     assert 0.0 <= eval_result["rates"]["false_positive_rate"] <= 1.0
     assert 0.0 <= eval_result["aggregate_metrics"]["accuracy"] <= 1.0
 
-    err_analysis = perform_qualitative_error_analysis(pipe, texts, labels, max_samples=3)
+    err_analysis = perform_qualitative_error_analysis(
+        pipe, texts, labels, max_samples=3
+    )
     assert "false_positives" in err_analysis
     assert "false_negatives" in err_analysis
     assert isinstance(err_analysis["false_positives"], list)
@@ -182,8 +191,12 @@ def test_evaluate_model_and_error_analysis(sample_sms_data):
 def test_serialized_production_pipeline_on_disk():
     """Valida la existencia y operabilidad del modelo final serializado en models/."""
     model_path = Path("ml/models/spam_detector_pipeline.joblib")
-    assert model_path.exists(), "El archivo 'ml/models/spam_detector_pipeline.joblib' debe existir."
-    assert model_path.stat().st_size > 1024, "El modelo serializado no debe ser un archivo vacío."
+    assert model_path.exists(), (
+        "El archivo 'ml/models/spam_detector_pipeline.joblib' debe existir."
+    )
+    assert model_path.stat().st_size > 1024, (
+        "El modelo serializado no debe ser un archivo vacío."
+    )
 
     pipeline = joblib.load(model_path)
     assert isinstance(pipeline, Pipeline)
@@ -204,7 +217,7 @@ def test_production_metrics_json_on_disk():
     metrics_path = Path("ml/models/metrics.json")
     assert metrics_path.exists(), "El archivo 'ml/models/metrics.json' debe existir."
 
-    with open(metrics_path, "r", encoding="utf-8") as f:
+    with open(metrics_path, encoding="utf-8") as f:
         data = json.load(f)
 
     assert "winner_model" in data
@@ -275,8 +288,11 @@ def test_training_reproducibility_with_fixed_seed(tmp_path: Path):
     assert run1["training_config"] == run2["training_config"]
     assert run1["hyperparameter_tuning"] == run2["hyperparameter_tuning"]
     assert run1["cross_validation"] == run2["cross_validation"]
-    assert run1["winner_metrics"]["confusion_matrix"] == run2["winner_metrics"]["confusion_matrix"]
-    assert run1["winner_metrics"]["aggregate_metrics"] == run2["winner_metrics"]["aggregate_metrics"]
-
-
-
+    assert (
+        run1["winner_metrics"]["confusion_matrix"]
+        == run2["winner_metrics"]["confusion_matrix"]
+    )
+    assert (
+        run1["winner_metrics"]["aggregate_metrics"]
+        == run2["winner_metrics"]["aggregate_metrics"]
+    )

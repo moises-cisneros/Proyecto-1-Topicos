@@ -37,7 +37,10 @@ def test_agent_chat_request_accepts_message_at_exact_max_chars():
 
 
 def test_agent_chat_request_rejects_history_over_max_turns():
-    turns = [HistoryTurn(role="user", content=f"turno {i}") for i in range(MAX_HISTORY_TURNS + 1)]
+    turns = [
+        HistoryTurn(role="user", content=f"turno {i}")
+        for i in range(MAX_HISTORY_TURNS + 1)
+    ]
     with pytest.raises(ValidationError):
         AgentChatRequest(message="Hola", history=turns)
 
