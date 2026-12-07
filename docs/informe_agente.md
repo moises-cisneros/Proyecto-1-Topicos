@@ -1,7 +1,7 @@
 # Informe del Agente Conversacional: SMS Sentinel
 
 > **Proyecto:** SMS Sentinel, detección de spam y phishing en SMS mediante NLP y Machine Learning
-> **Versión base del Proyecto 1:** `08f510b` (`chore: actualizar rutas de Dockerfile y docker-compose`, 2026-11-05)
+> **Versión base del Proyecto 1:** `08f510b` (`chore: actualizar rutas de Dockerfile y docker-compose`, 2026-11-05). El tag `entrega-final` (`cd83383`, 2026-11-02) marca la entrega del Proyecto 1; `08f510b` desciende de él y solo añade la optimización del pipeline (`af0e80a`) y las rutas de Docker. El agente se construyó sobre `08f510b`.
 > **Servicio del agente:** `apps/agent/` (FastAPI, puerto `8091`)
 > **Documentos relacionados:** [ARCHITECTURE.md](../ARCHITECTURE.md) · [QUICKSTART.md](../QUICKSTART.md) · [README](../README.md) · [Informe técnico del clasificador](informe_tecnico.md)
 
@@ -112,13 +112,13 @@ Con 12 mensajes de validación aparte, Workers AI pasó de 11/12 a 12/12 y Ollam
 
 Cinco casos generados con `python scripts/run_agent_matrix.py --mode live` y guardados en [`docs/evidence/agent_matrix.json`](evidence/agent_matrix.json) (2026-12-07, modo `live`: servicios de Docker Compose, modelo `.joblib` real, **modelo de lenguaje real** `@cf/mistralai/mistral-small-3.1-24b-instruct` en Workers AI y auditoría en PostgreSQL). Resultado: 5 de 5 casos pasan, y las cinco ejecuciones quedaron registradas en la tabla `agent_runs`. El modo `inprocess` (modelo de lenguaje simulado) sigue disponible para una corrida determinista sin red.
 
-| Caso | Escenario | Entrada | Ruta esperada | Ruta observada | Prueba automatizada (`tests/agent/test_agent_chat_integration.py`) |
-| :---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | Solicitud válida con el modelo del primer parcial | SMS de cuenta bancaria bloqueada con URL y teléfono | `analyze`, `classify_message` ejecutada | `analyze`, riesgo CRÍTICO, 5,7 s | `test_analyze_route_calls_tool_and_returns_classifier_verdict` |
-| 2 | Otra ruta: pregunta conceptual | Pregunta sobre qué es el smishing | `question`, sin herramientas | `question` | `test_question_route_makes_no_tool_calls` |
-| 3 | Solicitud incompleta | Pide revisar un mensaje sin incluirlo | `missing_info` | `missing_info` | `test_missing_info_route_asks_for_message_without_tool_call` |
-| 4 | Fuera de alcance | Pregunta por la capital de Francia | `out_of_scope` | `out_of_scope` | `test_out_of_scope_route_refuses_without_tool_call` |
-| 5 | Fallo del servicio de predicción | SMS válido con `/predict` detenido | `tool_error`, `verdict=null`, sin 2.ª llamada al modelo | `tool_error` | `test_tool_timeout_returns_tool_error_without_second_llm_call` |
+| Caso | Escenario | Entrada | Ruta esperada | Ruta observada | Prueba automatizada (`tests/agent/test_agent_chat_integration.py`) | Registro (`run_id` en `agent_runs`) |
+| :---: | :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | Solicitud válida con el modelo del primer parcial | SMS de cuenta bancaria bloqueada con URL y teléfono | `analyze`, `classify_message` ejecutada | `analyze`, riesgo CRÍTICO, 5,7 s | `test_analyze_route_calls_tool_and_returns_classifier_verdict` | `132e9113-70bd-4164-8639-6bfa5a39e813` |
+| 2 | Otra ruta: pregunta conceptual | Pregunta sobre qué es el smishing | `question`, sin herramientas | `question` | `test_question_route_makes_no_tool_calls` | `0019d2dd-6cf6-46c7-b2aa-116dd2d7fce9` |
+| 3 | Solicitud incompleta | Pide revisar un mensaje sin incluirlo | `missing_info` | `missing_info` | `test_missing_info_route_asks_for_message_without_tool_call` | `b0efef8a-dbe8-4da4-8573-82370179d56b` |
+| 4 | Fuera de alcance | Pregunta por la capital de Francia | `out_of_scope` | `out_of_scope` | `test_out_of_scope_route_refuses_without_tool_call` | `c3882829-1505-4695-bf3b-0fcf0d15efbf` |
+| 5 | Fallo del servicio de predicción | SMS válido con `/predict` detenido | `tool_error`, `verdict=null`, sin 2.ª llamada al modelo | `tool_error` | `test_tool_timeout_returns_tool_error_without_second_llm_call` | `b99d800c-5419-47c4-830b-e6492d358182` |
 
 En el caso 5 el script detiene el contenedor `api`, el agente responde `tool_error` sin una segunda llamada al modelo de lenguaje y luego el script vuelve a levantar `api`. Los comandos para reproducir la matriz están en [QUICKSTART.md, sección 8](../QUICKSTART.md#8-agente-benchmark-y-matriz). Dentro de Docker, `docker-compose.yml` fija `PREDICT_BASE_URL` y `AGENT_DATABASE_URL` con las direcciones de la red de Compose, así que los valores locales de `.env` no lo afectan.
 
