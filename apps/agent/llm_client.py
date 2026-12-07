@@ -1,11 +1,22 @@
 """OpenAI-compatible LLM client adapter for any provider exposing /chat/completions."""
 
 import json
+import re
 from typing import Any
 
 import httpx
 
 from agent.limits import LLM_TIMEOUT_S
+
+_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
+
+
+def strip_code_fences(raw: str) -> str:
+    """Remove a surrounding Markdown code fence (```json ... ```) that some models add around JSON."""
+    text = raw.strip()
+    if text.startswith("```"):
+        text = _FENCE_RE.sub("", text).strip()
+    return text
 
 
 class LLMClientError(RuntimeError):
@@ -23,8 +34,10 @@ class OpenAILLMClient:
         timeout_s: float = LLM_TIMEOUT_S,
         transport: httpx.BaseTransport | None = None,
         json_mode_enabled: bool = True,
+        reasoning_effort: str | None = None,
     ) -> None:
         self.json_mode_enabled = json_mode_enabled
+        self.reasoning_effort = reasoning_effort
         self.base_url = base_url.rstrip("/")
         self._api_key = api_key
         self.model = model
@@ -46,6 +59,8 @@ class OpenAILLMClient:
             "messages": messages,
             "temperature": 0,
         }
+        if self.reasoning_effort:
+            payload["reasoning_effort"] = self.reasoning_effort
         if json_mode and self.json_mode_enabled:
             payload["response_format"] = {"type": "json_object"}
 
@@ -57,6 +72,8 @@ class OpenAILLMClient:
                 continue
 
             if json_mode:
+                # Callers receive bare JSON (see LLMClient.complete), so the fence is removed once here.
+                content = strip_code_fences(content)
                 try:
                     json.loads(content)
                 except json.JSONDecodeError as exc:

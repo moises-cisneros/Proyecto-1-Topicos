@@ -33,7 +33,9 @@ class AgentRunRecord(BaseModel):
 class LLMClient(Protocol):
     """Chat completion client. Roles in messages are 'system', 'user' or 'assistant'."""
 
-    def complete(self, messages: list[dict[str, str]], json_mode: bool) -> str: ...
+    def complete(self, messages: list[dict[str, str]], json_mode: bool) -> str:
+        """Return the reply text; with json_mode=True it is bare JSON, without a Markdown fence."""
+        ...
 
 
 @runtime_checkable

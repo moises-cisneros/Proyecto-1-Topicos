@@ -315,3 +315,10 @@ def test_fakes_satisfy_protocol_signature(protocol, fake, method):
     assert actual == expected[1:], (
         f"{type(fake).__name__}.{method} params {actual} differ from port {expected[1:]}"
     )
+
+
+def test_agent_env_keys_are_registered_in_contract_map():
+    from agent.config import ALLOWED_ENV_KEYS
+
+    missing = sorted(set(ALLOWED_ENV_KEYS) - set(ENV_VARS))
+    assert not missing, f"agent variables missing in contract_map.ENV_VARS: {missing}"

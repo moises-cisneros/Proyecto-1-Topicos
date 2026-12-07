@@ -48,6 +48,52 @@ def _valid_json_for_case(case: BenchmarkCase) -> str:
     return json.dumps({"route": case.expected_route.value, "sms_text": None})
 
 
+def _local_probe_transport(
+    model_ids: tuple[str, ...] = ("local-a",),
+) -> httpx.MockTransport:
+    """Simulates GET /models on the local server listing the given models."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert str(request.url).endswith("/models")
+        return httpx.Response(200, json={"data": [{"id": m} for m in model_ids]})
+
+    return httpx.MockTransport(handler)
+
+
+def _router_llm_transport(
+    seen_payloads: list[dict] | None = None,
+) -> httpx.MockTransport:
+    """Simulates /chat/completions answering every benchmark case with its expected route."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        if seen_payloads is not None:
+            seen_payloads.append(body)
+        user_msg = body["messages"][-1]["content"]
+        matched = next(c for c in BENCHMARK_CASES if c.user_message == user_msg)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": _valid_json_for_case(matched),
+                        }
+                    }
+                ]
+            },
+        )
+
+    return httpx.MockTransport(handler)
+
+
+def test_default_report_does_not_overwrite_the_curated_comparison():
+    from agent.bench.compare_models import DEFAULT_OUTPUT_PATH
+
+    assert DEFAULT_OUTPUT_PATH.as_posix() == "docs/evidence/llm_benchmark_latest.md"
+
+
 def test_benchmark_dataset_and_models_contract():
     assert len(BENCHMARK_CASES) == 20
     routes = {c.expected_route for c in BENCHMARK_CASES}
@@ -215,28 +261,14 @@ def test_run_benchmark_marks_unavailable_models_and_never_leaks_secrets(tmp_path
 def test_run_benchmark_partial_local_availability_and_no_secret_in_markdown():
     secret_token = "remote-secret-token-should-never-appear"
 
-    def probe_handler(request: httpx.Request) -> httpx.Response:
-        assert str(request.url).endswith("/models")
-        return httpx.Response(200, json={"data": [{"id": "local-a"}]})
-
-    def llm_handler(request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content.decode("utf-8"))
-        user_msg = body["messages"][-1]["content"]
-        matched = next(c for c in BENCHMARK_CASES if c.user_message == user_msg)
-        content = _valid_json_for_case(matched)
-        return httpx.Response(
-            200,
-            json={"choices": [{"message": {"role": "assistant", "content": content}}]},
-        )
-
     results = run_benchmark(
         env={
             **BENCH_ENV,
             "BENCH_REMOTE_API_KEY": secret_token,
             "BENCH_LOCAL_BASE_URL": "http://local.test/v1",
         },
-        local_probe_transport=httpx.MockTransport(probe_handler),
-        llm_transport=httpx.MockTransport(llm_handler),
+        local_probe_transport=_local_probe_transport(),
+        llm_transport=_router_llm_transport(),
     )
 
     by_id = {r.spec.model_id: r for r in results}
@@ -254,7 +286,7 @@ def test_run_benchmark_partial_local_availability_and_no_secret_in_markdown():
         generated_at=datetime(2026, 12, 6, 8, 0, 0, tzinfo=UTC),
     )
     assert secret_token not in md
-    assert "LLM_MODEL=local-a" in md
+    assert "`LLM_MODEL` en `.env`:** `local-a`" in md
 
 
 def test_run_benchmark_requires_local_base_url_when_local_models_configured():
@@ -271,3 +303,73 @@ def test_compare_models_real_llm_manual(tmp_path):
     results, _ = write_comparison_report(output_path=out_file)
     assert len(results) == len(load_benchmark_models())
     assert out_file.exists()
+
+
+@pytest.mark.parametrize(
+    ("json_mode_value", "expect_response_format"),
+    [(None, True), ("off", False), ("no", False)],
+)
+def test_run_benchmark_sends_response_format_unless_json_mode_is_off(
+    json_mode_value, expect_response_format
+):
+    seen_payloads: list[dict] = []
+
+    env = {
+        "BENCH_LOCAL_MODELS": "local-a",
+        "BENCH_LOCAL_BASE_URL": "http://local.test/v1",
+    }
+    if json_mode_value is not None:
+        env["BENCH_JSON_MODE"] = json_mode_value
+
+    results = run_benchmark(
+        env=env,
+        local_probe_transport=_local_probe_transport(),
+        llm_transport=_router_llm_transport(seen_payloads),
+    )
+
+    assert results[0].status == "measured"
+    assert results[0].route_accuracy == pytest.approx(1.0)
+    assert seen_payloads
+    assert all(
+        ("response_format" in payload) is expect_response_format
+        for payload in seen_payloads
+    )
+
+
+@pytest.mark.parametrize(("raw", "expected"), [(None, None), ("false", "none")])
+def test_run_benchmark_sends_reasoning_effort_from_env(raw, expected):
+    seen_payloads: list[dict] = []
+
+    env = {
+        "BENCH_LOCAL_MODELS": "local-a",
+        "BENCH_LOCAL_BASE_URL": "http://local.test/v1",
+    }
+    if raw is not None:
+        env["BENCH_REASONING_EFFORT"] = raw
+
+    run_benchmark(
+        env=env,
+        local_probe_transport=_local_probe_transport(),
+        llm_transport=_router_llm_transport(seen_payloads),
+    )
+
+    assert seen_payloads
+    assert all(payload.get("reasoning_effort") == expected for payload in seen_payloads)
+
+
+def test_run_benchmark_rejects_unknown_reasoning_effort():
+    from agent.config import ConfigError
+
+    with pytest.raises(ConfigError) as exc_info:
+        run_benchmark(
+            env={
+                "BENCH_LOCAL_MODELS": "local-a",
+                "BENCH_LOCAL_BASE_URL": "http://local.test/v1",
+                "BENCH_REASONING_EFFORT": "hgih",
+            },
+            local_probe_transport=_local_probe_transport(),
+            llm_transport=_router_llm_transport(),
+        )
+
+    assert "BENCH_REASONING_EFFORT" in str(exc_info.value)
+    assert "'hgih'" in str(exc_info.value)

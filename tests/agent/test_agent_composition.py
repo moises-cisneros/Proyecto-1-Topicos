@@ -105,3 +105,16 @@ def test_build_default_service_wires_json_mode_from_env(monkeypatch):
 
     monkeypatch.setenv("LLM_JSON_MODE", "on")
     assert build_default_service()._llm.json_mode_enabled is True
+
+
+def test_build_default_service_passes_reasoning_effort(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "env-model")
+    monkeypatch.setenv("PREDICT_BASE_URL", "http://predict.example")
+    monkeypatch.delenv("AGENT_DATABASE_URL", raising=False)
+
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "false")
+    assert build_default_service()._llm.reasoning_effort == "none"
+
+    monkeypatch.delenv("LLM_REASONING_EFFORT")
+    assert build_default_service()._llm.reasoning_effort is None

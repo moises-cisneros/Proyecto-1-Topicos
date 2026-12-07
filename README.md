@@ -342,6 +342,7 @@ Se definen en `.env` (plantilla: `.env.example`) y se pasan a los contenedores c
 | --- | --- |
 | `DATABASE_URL`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión a PostgreSQL de la API de clasificación |
 | `LLM_BASE_URL`, `LLM_MODEL` (obligatorias), `LLM_API_KEY` | Cliente del modelo de lenguaje del agente. Si falta alguna obligatoria, el agente no arranca (`ConfigError`) |
+| `LLM_JSON_MODE`, `LLM_REASONING_EFFORT` (opcionales) | `false`, `off`, `0`, `no` o `none` desactivan `response_format` y el razonamiento del modelo, respectivamente. En `LLM_REASONING_EFFORT`, un valor distinto de `minimal`, `low`, `medium` o `high` detiene el arranque con `ConfigError` |
 | `PREDICT_BASE_URL` | URL de `POST /predict` que consume el agente. El código del agente no tiene valor por defecto (sin ella no arranca), pero `docker-compose.yml` la completa con `http://api:8000` dentro de la red de Docker. En ejecución local hay que definirla |
 | `AGENT_DATABASE_URL` | Base de datos de auditoría de ejecuciones del agente. Opcional: sin ella el agente no guarda en `agent_runs`. Debe usar el puerto `5439` y la misma contraseña que `DB_PASSWORD` |
 | `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web. El código de la web no tiene valor por defecto: si está vacía, las llamadas al agente fallan y la consola del navegador lo indica. Solo la compilación con Docker (`docker-compose.yml` y `apps/web/Dockerfile`) la completa con `http://localhost:8091` |

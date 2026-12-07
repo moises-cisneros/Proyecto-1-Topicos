@@ -1,6 +1,9 @@
 """Reproducible benchmark comparing remote and local models on 20 fixed agent cases.
 
 Models and endpoints come from environment variables (BENCH_REMOTE_* and BENCH_LOCAL_*).
+BENCH_JSON_MODE and BENCH_REASONING_EFFORT accept the same values as LLM_JSON_MODE and
+LLM_REASONING_EFFORT: off/false/0/no/none turn JSON mode or reasoning off (LM Studio needs
+BENCH_JSON_MODE=off).
 
 Usage:
     node scripts/run_python.cjs -m agent.bench.compare_models
@@ -20,12 +23,15 @@ from typing import Literal
 
 import httpx
 
+from agent.config import parse_json_mode, parse_reasoning_effort
 from agent.llm_client import LLMClientError, OpenAILLMClient
 from agent.ports import LLMClient
 from agent.router import IntentRouter, _parse_router_json
 from agent.schemas import AgentRoute
 
-DEFAULT_OUTPUT_PATH = Path("docs/evidence/llm_comparison.md")
+# The raw report goes to its own file: docs/evidence/llm_comparison.md is a written analysis
+# built from several runs and must not be overwritten by a new one.
+DEFAULT_OUTPUT_PATH = Path("docs/evidence/llm_benchmark_latest.md")
 PROBE_TIMEOUT_S = 2.5
 
 
@@ -398,6 +404,11 @@ def run_benchmark(
     targets = tuple(models) if models is not None else load_benchmark_models(environ)
     remote_base_url, remote_api_key, remote_reason = _resolve_remote_config(environ)
     local_base_url = environ.get("BENCH_LOCAL_BASE_URL", "").strip()
+    # Some servers (for example LM Studio) reject response_format=json_object; BENCH_JSON_MODE=off omits it.
+    json_mode_enabled = parse_json_mode(environ.get("BENCH_JSON_MODE", ""))
+    reasoning_effort = parse_reasoning_effort(
+        environ.get("BENCH_REASONING_EFFORT", ""), name="BENCH_REASONING_EFFORT"
+    )
 
     local_needed = any(m.provider == "local" for m in targets)
     local_available: set[str] | None = None
@@ -434,6 +445,8 @@ def run_benchmark(
                     api_key=api_key,
                     model=target.model_id,
                     transport=llm_transport,
+                    json_mode_enabled=json_mode_enabled,
+                    reasoning_effort=reasoning_effort,
                 )
 
             results.append(evaluate_model(spec, _make_remote_client, cases=cases))
@@ -470,6 +483,8 @@ def run_benchmark(
                     api_key="",
                     model=target.model_id,
                     transport=llm_transport,
+                    json_mode_enabled=json_mode_enabled,
+                    reasoning_effort=reasoning_effort,
                 )
 
             results.append(evaluate_model(spec, _make_local_client, cases=cases))
@@ -534,7 +549,7 @@ def render_comparison_markdown(
             f"latencia p95: {_fmt_ms(winner.latency_p95_ms)} ms)."
         )
         lines.append(
-            f"- **Valor configurado en `.env.example`:** `LLM_MODEL={winner.spec.model_id}`"
+            f"- **Valor recomendado para `LLM_MODEL` en `.env`:** `{winner.spec.model_id}`"
         )
     else:
         lines.append(

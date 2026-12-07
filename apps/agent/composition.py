@@ -28,6 +28,7 @@ def build_default_service(
         api_key=resolved_config.llm_api_key,
         model=resolved_config.llm_model,
         json_mode_enabled=resolved_config.llm_json_mode,
+        reasoning_effort=resolved_config.llm_reasoning_effort,
     )
     resolved_tool_runner = tool_runner or ClassifyToolRunner(
         base_url=resolved_config.predict_base_url,

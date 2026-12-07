@@ -16,10 +16,16 @@ ALLOWED_ENV_KEYS = frozenset(
         "LLM_API_KEY",
         "LLM_MODEL",
         "LLM_JSON_MODE",
+        "LLM_REASONING_EFFORT",
         "PREDICT_BASE_URL",
         "AGENT_DATABASE_URL",
     }
 )
+# Values that turn a switch off. LLM_JSON_MODE, BENCH_JSON_MODE, LLM_REASONING_EFFORT and
+# BENCH_REASONING_EFFORT all accept the same set; for reasoning they mean reasoning_effort="none".
+OFF_VALUES = frozenset({"false", "off", "0", "no", "none"})
+# reasoning_effort levels sent as-is; "none" is reached through OFF_VALUES.
+REASONING_EFFORT_LEVELS = ("minimal", "low", "medium", "high")
 ROOT_ENV_PATH = Path(__file__).resolve().parents[2] / ".env"
 
 
@@ -55,6 +61,7 @@ class AgentConfig:
     llm_model: str = ""
     predict_base_url: str = ""
     llm_json_mode: bool = True
+    llm_reasoning_effort: str | None = None
 
     @classmethod
     def from_env(cls, load_dotenv: bool = False) -> "AgentConfig":
@@ -75,6 +82,35 @@ class AgentConfig:
             llm_model=os.getenv("LLM_MODEL", "").strip(),
             predict_base_url=os.getenv("PREDICT_BASE_URL", "").strip(),
             # Some providers reject response_format=json_object; set LLM_JSON_MODE=off for them.
-            llm_json_mode=os.getenv("LLM_JSON_MODE", "").strip().lower()
-            not in {"off", "false", "0"},
+            llm_json_mode=parse_json_mode(os.getenv("LLM_JSON_MODE", "")),
+            llm_reasoning_effort=parse_reasoning_effort(
+                os.getenv("LLM_REASONING_EFFORT", "")
+            ),
         )
+
+
+def parse_json_mode(raw: str) -> bool:
+    """Return False when the value is one of OFF_VALUES; empty or any other value keeps JSON mode on."""
+    return raw.strip().lower() not in OFF_VALUES
+
+
+def parse_reasoning_effort(raw: str, name: str = "LLM_REASONING_EFFORT") -> str | None:
+    """Map a reasoning-effort setting to the reasoning_effort sent to the model; empty means not sent.
+
+    Reasoning models (for example google/gemma-4-e2b in LM Studio) only stop reasoning with
+    reasoning_effort="none"; every value in OFF_VALUES is an alias of "none". Any other value
+    must be one of REASONING_EFFORT_LEVELS, so a typo fails at startup instead of reaching the
+    provider.
+    """
+    value = raw.strip().lower()
+    if not value:
+        return None
+    if value in OFF_VALUES:
+        return "none"
+    if value not in REASONING_EFFORT_LEVELS:
+        raise ConfigError(
+            f"Invalid {name} value {value!r}. "
+            f"Use one of: {', '.join(REASONING_EFFORT_LEVELS)}, "
+            f"or {', '.join(sorted(OFF_VALUES))} to turn reasoning off."
+        )
+    return value

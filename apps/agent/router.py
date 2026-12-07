@@ -1,7 +1,6 @@
 """Intent router for the SMS Sentinel agent."""
 
 import json
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -16,8 +15,6 @@ _ALLOWED_ROUTER_ROUTES = {
     AgentRoute.OUT_OF_SCOPE.value,
 }
 
-_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
-
 
 @dataclass(frozen=True)
 class RouterDecision:
@@ -27,16 +24,9 @@ class RouterDecision:
     sms_text: str | None = None
 
 
-def _strip_code_fences(raw: str) -> str:
-    text = raw.strip()
-    if text.startswith("```"):
-        text = _FENCE_RE.sub("", text).strip()
-    return text
-
-
 def _parse_router_json(raw: str) -> RouterDecision | None:
     try:
-        payload = json.loads(_strip_code_fences(raw))
+        payload = json.loads(raw)
     except (json.JSONDecodeError, TypeError):
         return None
 

@@ -98,7 +98,15 @@ def test_llm_client_omits_response_format_when_json_mode_disabled():
 
 @pytest.mark.parametrize(
     ("raw", "expected"),
-    [("", True), ("on", True), ("off", False), ("false", False), ("0", False)],
+    [
+        ("", True),
+        ("on", True),
+        ("off", False),
+        ("false", False),
+        ("0", False),
+        ("no", False),
+        ("NONE", False),
+    ],
 )
 def test_config_llm_json_mode_from_env(monkeypatch, raw, expected):
     monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
@@ -254,3 +262,83 @@ def test_load_dotenv_file_ignores_keys_outside_allowlist(monkeypatch, tmp_path):
     assert os.environ["LLM_MODEL"] == "file-model"
     assert "UNRELATED_SECRET" not in os.environ
     monkeypatch.delenv("LLM_MODEL", raising=False)
+
+
+def test_llm_client_accepts_json_wrapped_in_code_fences_without_retry():
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return _openai_response('```json\n{"route": "question"}\n```')
+
+    client = OpenAILLMClient(
+        base_url="http://localhost:1234/v1",
+        api_key="",
+        model="test-model",
+        transport=httpx.MockTransport(handler),
+    )
+
+    content = client.complete([{"role": "user", "content": "hola"}], json_mode=True)
+
+    assert calls == 1
+    assert json.loads(content) == {"route": "question"}
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("", None),
+        ("false", "none"),
+        ("off", "none"),
+        ("0", "none"),
+        ("None", "none"),
+        ("no", "none"),
+        ("low", "low"),
+        ("High", "high"),
+    ],
+)
+def test_config_llm_reasoning_effort_from_env(monkeypatch, raw, expected):
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "env-model")
+    monkeypatch.setenv("PREDICT_BASE_URL", "http://predict.example")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", raw)
+    assert AgentConfig.from_env().llm_reasoning_effort == expected
+
+
+def test_config_rejects_unknown_reasoning_effort(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "env-model")
+    monkeypatch.setenv("PREDICT_BASE_URL", "http://predict.example")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "hgih")
+
+    with pytest.raises(ConfigError) as exc_info:
+        AgentConfig.from_env()
+
+    message = str(exc_info.value)
+    assert "LLM_REASONING_EFFORT" in message
+    assert "'hgih'" in message
+    assert "low, medium, high" in message
+
+
+@pytest.mark.parametrize("reasoning_effort", [None, "none"])
+def test_llm_client_sends_reasoning_effort_only_when_configured(reasoning_effort):
+    payloads: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payloads.append(json.loads(request.content.decode("utf-8")))
+        return _openai_response("ok")
+
+    client = OpenAILLMClient(
+        base_url="http://localhost:1234/v1",
+        api_key="",
+        model="test-model",
+        transport=httpx.MockTransport(handler),
+        reasoning_effort=reasoning_effort,
+    )
+    client.complete([{"role": "user", "content": "hola"}], json_mode=False)
+
+    if reasoning_effort is None:
+        assert "reasoning_effort" not in payloads[0]
+    else:
+        assert payloads[0]["reasoning_effort"] == reasoning_effort
