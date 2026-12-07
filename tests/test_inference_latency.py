@@ -5,6 +5,7 @@ La latencia se mide con el artefacto versionado y mensajes reales del conjunto d
 
 import csv
 import gc
+import os
 import statistics
 from pathlib import Path
 
@@ -15,8 +16,12 @@ from api.services.inference import load_ml_pipeline, run_single_inference
 ROOT = Path(__file__).resolve().parent.parent
 TEST_CSV = ROOT / "ml" / "data" / "processed" / "test.csv"
 
-BEST_CASE_MS = 2.0
-WORST_CASE_REFERENCE_MS = 5.0
+# Estos tests miden tiempo real, por lo que dependen de la maquina. En un equipo lento o con carga
+# se puede ampliar el margen sin editar el codigo: LATENCY_SLACK=2 duplica ambos umbrales.
+# El valor por defecto (1.0) mantiene los umbrales del requisito.
+LATENCY_SLACK = float(os.getenv("LATENCY_SLACK", "1.0"))
+BEST_CASE_MS = 2.0 * LATENCY_SLACK
+WORST_CASE_REFERENCE_MS = 5.0 * LATENCY_SLACK
 
 
 @pytest.fixture(scope="module")

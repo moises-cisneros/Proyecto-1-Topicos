@@ -60,6 +60,9 @@ class FastScorer:
         decision = self._intercept
         if norm > 0.0:
             coefficients = self._coefficients
+            # Dividir el producto punto por la norma equivale a normalizar L2 el vector TF-IDF antes
+            # de multiplicarlo por los coeficientes (como hace Pipeline.predict), pero evita
+            # construir el vector normalizado: solo se recorren los terminos presentes en el mensaje.
             decision += sum(weight * coefficients[index] for index, weight in weights.items()) / norm
 
         probability_positive = 1.0 / (1.0 + math.exp(-decision)) if decision >= 0 else _sigmoid_negative(decision)
