@@ -28,7 +28,7 @@ if (!fs.existsSync(venvPython)) {
     shell: false,
   });
   if (venvRes.status !== 0) {
-    console.error('[ERROR] No se pudo crear .venv. Verifique que Python 3.10+ esté instalado.');
+    console.error('[ERROR] No se pudo crear .venv. Verifique que Python 3.12+ esté instalado.');
     process.exit(1);
   }
 }
@@ -44,6 +44,7 @@ const pipRes = spawnSync(venvPython, ['-m', 'pip', 'install', '--upgrade', 'pip'
 const reqFiles = [
   path.join(rootDir, 'requirements.txt'),
   path.join(rootDir, 'apps', 'api', 'requirements.txt'),
+  path.join(rootDir, 'apps', 'agent', 'requirements.txt'),
 ];
 
 for (const reqPath of reqFiles) {

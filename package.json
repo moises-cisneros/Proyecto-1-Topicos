@@ -12,7 +12,7 @@
     "ml:train": "node scripts/run_python.cjs packages/pipeline/models/train.py",
     "ml:train:fast": "node scripts/run_python.cjs packages/pipeline/models/train.py --fast",
     "ml:train:lemmatize": "node scripts/run_python.cjs packages/pipeline/models/train.py --fast --morphology lemmatization",
-    "ml:evaluate": "node scripts/run_python.cjs packages/pipeline/models/evaluate.py",
+    "ml:evaluate": "node scripts/run_python.cjs ml/scripts/evaluate_challenge.py",
     "api:dev": "node scripts/run_api.cjs",
     "slides:generate": "node scripts/run_python.cjs scripts/generate_presentation.py",
     "test": "node scripts/run_python.cjs -m pytest -v",

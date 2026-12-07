@@ -3,7 +3,7 @@
     Script de verificacion del entorno de desarrollo para SMS Sentinel.
 .DESCRIPTION
     Comprueba si la maquina local cuenta con las herramientas necesarias para el stack:
-    Git, Python 3.10+, Node.js 20+, pnpm, Docker y Docker Compose.
+    Git, Python 3.12+, Node.js 20+, pnpm, Docker y Docker Compose.
 #>
 
 Write-Host "==========================================================" -ForegroundColor Cyan
