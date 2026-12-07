@@ -6,6 +6,7 @@ y un inspector paso a paso de transformaciones intermedias.
 """
 
 import re
+from functools import lru_cache
 from typing import Any, Final, Literal, Optional
 
 from pipeline.nlp.normalizer import (
@@ -35,6 +36,13 @@ def _get_default_stemmer() -> Optional[Any]:
         except Exception:
             _CACHED_SNOWBALL_STEMMER = None
     return _CACHED_SNOWBALL_STEMMER
+
+
+@lru_cache(maxsize=65536)
+def _stem_with_default(token: str) -> str:
+    """Stemming memoizado con el SnowballStemmer por defecto (funcion pura; evita recalcular palabras repetidas)."""
+    stemmer = _get_default_stemmer()
+    return stemmer.stem(token) if stemmer is not None else token
 
 
 def tokenize_text(text: str, apply_normalizer: bool = False) -> list[str]:
@@ -84,19 +92,21 @@ def stem_tokens(
     if not tokens:
         return []
 
-    if stemmer is None:
+    use_default = stemmer is None
+    if use_default:
         stemmer = _get_default_stemmer()
 
     if stemmer is None:
         # Si el stemmer no está disponible, retornar tokens originales
         return list(tokens)
 
+    stem = _stem_with_default if use_default else stemmer.stem
     stemmed: list[str] = []
     for token in tokens:
         if token in SYNTHETIC_TOKENS:
             stemmed.append(token)
         else:
-            stemmed.append(stemmer.stem(token))
+            stemmed.append(stem(token))
 
     return stemmed
 
