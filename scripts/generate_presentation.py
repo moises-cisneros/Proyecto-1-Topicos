@@ -6,7 +6,6 @@ large legible typography, native vector shapes for diagrams, and speaker notes o
 """
 
 import os
-import shutil
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -1198,7 +1197,7 @@ def main():
         print(f"[!] Warning generating visuals: {e}")
 
     print("\n[*] Generando Presentación 1: Fondo Blanco Minimalista (Light Theme)...")
-    light_path = generate_deck_theme(
+    generate_deck_theme(
         is_dark=False, output_filename="presentacion_sms_sentinel_light.pptx"
     )
 
@@ -1206,11 +1205,6 @@ def main():
     generate_deck_theme(
         is_dark=True, output_filename="presentacion_sms_sentinel_dark.pptx"
     )
-
-    # Mirror light theme to default presentacion_sms_sentinel.pptx
-    default_path = os.path.join("docs", "presentacion_sms_sentinel.pptx")
-    shutil.copyfile(light_path, default_path)
-    print(f"[+] Sincronizado archivo principal: {default_path}")
 
 
 if __name__ == "__main__":

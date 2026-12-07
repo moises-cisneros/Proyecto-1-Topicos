@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 METRICS_PATH = ROOT / "ml" / "models" / "metrics.json"
 INFORME_PATH = ROOT / "docs" / "informe_tecnico.md"
-PRESENTACION_PATH = ROOT / "docs" / "presentacion.md"
+PRESENTACION_GENERATOR_PATH = ROOT / "scripts" / "generate_presentation.py"
 
 
 def _load_metrics() -> dict:
@@ -72,9 +72,9 @@ def test_informe_metrics_match_metrics_json():
 
 
 def test_presentacion_metrics_match_metrics_json():
-    """Verifica que las cifras clave de docs/presentacion.md coincidan con ml/models/metrics.json."""
+    """Verifica que las cifras del generador de los .pptx claro y oscuro coincidan con ml/models/metrics.json."""
     metrics = _load_metrics()
-    presentacion = PRESENTACION_PATH.read_text(encoding="utf-8")
+    presentacion = PRESENTACION_GENERATOR_PATH.read_text(encoding="utf-8")
 
     winner = metrics["winner_metrics"]
     agg = winner["aggregate_metrics"]
@@ -94,7 +94,7 @@ def test_presentacion_metrics_match_metrics_json():
 
     for token in expected_tokens:
         assert token in presentacion, (
-            f"Falta '{token}' de metrics.json en docs/presentacion.md"
+            f"Falta '{token}' de metrics.json en scripts/generate_presentation.py"
         )
 
 
