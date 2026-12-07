@@ -8,11 +8,11 @@ import pytest
 
 from agent.bench.compare_models import (
     BENCHMARK_CASES,
-    BENCHMARK_MODELS,
     BenchmarkCase,
     ModelBenchmarkResult,
     ModelSpec,
     evaluate_model,
+    load_benchmark_models,
     percentile,
     render_comparison_markdown,
     run_benchmark,
@@ -22,6 +22,13 @@ from agent.bench.compare_models import (
 from agent.llm_client import LLMClientError
 from agent.ports import LLMClient
 from agent.schemas import AgentRoute
+
+
+BENCH_ENV = {
+    "BENCH_REMOTE_MODELS": "remote-a, remote-b",
+    "BENCH_LOCAL_MODELS": "local-a,local-b",
+}
+BENCHMARK_MODELS = load_benchmark_models(BENCH_ENV)
 
 
 class _ScriptedRouterClient:
@@ -51,11 +58,16 @@ def test_benchmark_dataset_and_models_contract():
         AgentRoute.MISSING_INFO,
         AgentRoute.OUT_OF_SCOPE,
     }
-    model_ids = {m.model_id for m in BENCHMARK_MODELS}
-    assert "@cf/mistralai/mistral-small-3.1-24b-instruct" in model_ids
-    assert "@cf/meta/llama-3.3-70b-instruct-fp8-fast" in model_ids
-    assert "llama3.2:3b" in model_ids
-    assert "qwen3:4b" in model_ids
+    assert [(m.provider, m.model_id) for m in BENCHMARK_MODELS] == [
+        ("remote", "remote-a"),
+        ("remote", "remote-b"),
+        ("local", "local-a"),
+        ("local", "local-b"),
+    ]
+
+
+def test_load_benchmark_models_is_empty_without_env():
+    assert load_benchmark_models({}) == ()
 
 
 def test_percentile_calculation():
@@ -174,8 +186,8 @@ def test_run_benchmark_marks_unavailable_models_and_never_leaks_secrets(tmp_path
         raise httpx.ConnectError("connection refused", request=request)
 
     results = run_benchmark(
-        env={},
-        ollama_probe_transport=httpx.MockTransport(failing_probe),
+        env={**BENCH_ENV, "BENCH_LOCAL_BASE_URL": "http://local.test/v1"},
+        local_probe_transport=httpx.MockTransport(failing_probe),
     )
     assert len(results) == 4
     for res in results:
@@ -194,12 +206,12 @@ def test_run_benchmark_marks_unavailable_models_and_never_leaks_secrets(tmp_path
     assert "Ningún modelo estuvo disponible" in text
 
 
-def test_run_benchmark_partial_ollama_availability_and_no_secret_in_markdown():
-    secret_token = "cf-secret-token-should-never-appear"
+def test_run_benchmark_partial_local_availability_and_no_secret_in_markdown():
+    secret_token = "remote-secret-token-should-never-appear"
 
     def probe_handler(request: httpx.Request) -> httpx.Response:
-        assert str(request.url).endswith("/api/tags")
-        return httpx.Response(200, json={"models": [{"name": "llama3.2:3b"}]})
+        assert str(request.url).endswith("/models")
+        return httpx.Response(200, json={"data": [{"id": "local-a"}]})
 
     def llm_handler(request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content.decode("utf-8"))
@@ -213,21 +225,22 @@ def test_run_benchmark_partial_ollama_availability_and_no_secret_in_markdown():
 
     results = run_benchmark(
         env={
-            "CLOUDFLARE_ACCOUNT_ID": "",
-            "CLOUDFLARE_API_TOKEN": secret_token,
-            "OLLAMA_BASE_URL": "http://localhost:11434/v1",
+            **BENCH_ENV,
+            "BENCH_REMOTE_API_KEY": secret_token,
+            "BENCH_LOCAL_BASE_URL": "http://local.test/v1",
         },
-        ollama_probe_transport=httpx.MockTransport(probe_handler),
+        local_probe_transport=httpx.MockTransport(probe_handler),
         llm_transport=httpx.MockTransport(llm_handler),
     )
 
     by_id = {r.spec.model_id: r for r in results}
-    assert by_id["@cf/mistralai/mistral-small-3.1-24b-instruct"].status == "not_measured"
-    assert by_id["@cf/meta/llama-3.3-70b-instruct-fp8-fast"].status == "not_measured"
-    assert by_id["llama3.2:3b"].status == "measured"
-    assert by_id["llama3.2:3b"].route_accuracy == pytest.approx(1.0)
-    assert by_id["qwen3:4b"].status == "not_measured"
-    assert "no descargado" in (by_id["qwen3:4b"].reason or "").lower()
+    assert by_id["remote-a"].status == "not_measured"
+    assert "BENCH_REMOTE_BASE_URL" in (by_id["remote-a"].reason or "")
+    assert by_id["remote-b"].status == "not_measured"
+    assert by_id["local-a"].status == "measured"
+    assert by_id["local-a"].route_accuracy == pytest.approx(1.0)
+    assert by_id["local-b"].status == "not_measured"
+    assert "no disponible" in (by_id["local-b"].reason or "").lower()
 
     md = render_comparison_markdown(
         results,
@@ -235,13 +248,20 @@ def test_run_benchmark_partial_ollama_availability_and_no_secret_in_markdown():
         generated_at=datetime(2026, 12, 6, 8, 0, 0, tzinfo=timezone.utc),
     )
     assert secret_token not in md
-    assert "LLM_MODEL=llama3.2:3b" in md
+    assert "LLM_MODEL=local-a" in md
+
+
+def test_run_benchmark_requires_local_base_url_when_local_models_configured():
+    results = run_benchmark(env={"BENCH_LOCAL_MODELS": "local-a"})
+
+    assert [r.status for r in results] == ["not_measured"]
+    assert "BENCH_LOCAL_BASE_URL" in (results[0].reason or "")
 
 
 @pytest.mark.real_llm
 def test_compare_models_real_llm_manual(tmp_path):
-    """Manual integration run against real Workers AI / Ollama providers."""
+    """Manual integration run against the providers configured in BENCH_* variables."""
     out_file = tmp_path / "llm_comparison_real.md"
     results, _ = write_comparison_report(output_path=out_file)
-    assert len(results) == 4
+    assert len(results) == len(load_benchmark_models())
     assert out_file.exists()

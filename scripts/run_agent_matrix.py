@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -31,7 +32,6 @@ from agent.tools.registry import ClassifyToolRunner  # noqa: E402
 from api.main import app as api_app  # noqa: E402
 
 DEFAULT_OUTPUT = ROOT / "docs" / "evidence" / "agent_matrix.json"
-DEFAULT_AGENT_URL = "http://localhost:8091"
 
 SAMPLE_SPAM_SMS = (
     "URGENTE: Su cuenta bancaria ha sido bloqueada. "
@@ -149,7 +149,7 @@ def run_inprocess_matrix() -> dict[str, Any]:
     session_factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     recorder = DbRunRecorder(session_factory=session_factory)
     config = AgentConfig(
-        llm_base_url="http://localhost:11434/v1",
+        llm_base_url="http://inprocess-llm.invalid/v1",
         llm_api_key="",
         llm_model="simulated-llm",
         predict_base_url="http://inprocess-api:8000",
@@ -201,7 +201,7 @@ def run_inprocess_matrix() -> dict[str, Any]:
 
 
 def run_live_matrix(
-    agent_url: str = DEFAULT_AGENT_URL,
+    agent_url: str,
     stop_predict_cmd: str | None = None,
     start_predict_cmd: str | None = None,
     timeout_s: float = 30.0,
@@ -243,13 +243,19 @@ def main() -> int:
         default="inprocess",
         help="Run against a live agent service or in-process with real API/.joblib/DB.",
     )
-    parser.add_argument("--agent-url", default=DEFAULT_AGENT_URL, help="Base URL of the agent service.")
+    parser.add_argument(
+        "--agent-url",
+        default=os.getenv("AGENT_BASE_URL"),
+        help="Base URL of the agent service (defaults to the AGENT_BASE_URL environment variable).",
+    )
     parser.add_argument("--stop-predict-cmd", default=None, help="Command to stop predict service for case 5.")
     parser.add_argument("--start-predict-cmd", default=None, help="Command to restart predict service after case 5.")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="Output JSON evidence path.")
     args = parser.parse_args()
 
     if args.mode == "live":
+        if not args.agent_url:
+            parser.error("--agent-url or the AGENT_BASE_URL environment variable is required in live mode.")
         evidence = run_live_matrix(
             agent_url=args.agent_url,
             stop_predict_cmd=args.stop_predict_cmd,

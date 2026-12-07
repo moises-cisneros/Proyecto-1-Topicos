@@ -1,23 +1,8 @@
 import axios from 'axios';
 
-// Resolución dinámica y resiliente del endpoint de la API:
-// 1. Cuando se sirve vía Nginx (puerto 3090), se usa el reverse proxy relativo '/api' (mismo origen, cero problemas de CORS/puertos).
-// 2. En desarrollo local o entorno desacoplado, se conecta al host actual en el puerto 8090.
-export const resolveApiBaseUrl = (): string => {
-  if (typeof window !== 'undefined') {
-    // Si la aplicación corre en el puerto 3090 (Nginx en Docker)
-    if (window.location.port === '3090') {
-      return '/api';
-    }
-    // Si se definió una variable de entorno personalizada no estándar
-    const envUrl = import.meta.env.VITE_API_BASE_URL;
-    if (envUrl && envUrl !== 'http://localhost:8090' && envUrl !== '/api') {
-      return envUrl;
-    }
-    return `${window.location.protocol}//${window.location.hostname}:8090`;
-  }
-  return import.meta.env.VITE_API_BASE_URL || 'http://localhost:8090';
-};
+// La URL base de la API sale de VITE_API_BASE_URL (archivo .env de la raíz). Sin esa variable se usa la ruta
+// relativa '/api' (mismo origen), que Nginx (Docker) y el proxy de Vite (dev/preview) reenvian al backend.
+export const resolveApiBaseUrl = (): string => import.meta.env.VITE_API_BASE_URL || '/api';
 
 const API_BASE_URL = resolveApiBaseUrl();
 

@@ -2,11 +2,12 @@
 
 import json
 import logging
+import os
 
 import httpx
 import pytest
 
-from agent.config import AgentConfig
+from agent.config import AgentConfig, ConfigError, load_dotenv_file
 from agent.limits import LLM_TIMEOUT_S
 from agent.llm_client import LLMClientError, OpenAILLMClient
 from agent.ports import LLMClient
@@ -34,7 +35,7 @@ def test_llm_client_satisfies_protocol():
     client = OpenAILLMClient(
         base_url="http://localhost:11434/v1",
         api_key="",
-        model="llama3.2:3b",
+        model="test-model",
         transport=transport,
     )
     assert isinstance(client, LLMClient)
@@ -50,7 +51,7 @@ def test_llm_client_valid_response_and_payload_contract():
     client = OpenAILLMClient(
         base_url="https://api.example.com/v1/",
         api_key="secret-test-key",
-        model="@cf/mistralai/mistral-small-3.1-24b-instruct",
+        model="test-remote-model",
         transport=httpx.MockTransport(handler),
     )
 
@@ -65,10 +66,44 @@ def test_llm_client_valid_response_and_payload_contract():
     assert str(req.url) == "https://api.example.com/v1/chat/completions"
     assert req.headers["Authorization"] == "Bearer secret-test-key"
     body = json.loads(req.content.decode("utf-8"))
-    assert body["model"] == "@cf/mistralai/mistral-small-3.1-24b-instruct"
+    assert body["model"] == "test-remote-model"
     assert body["temperature"] == 0
     assert body["response_format"] == {"type": "json_object"}
     assert client.timeout_s == LLM_TIMEOUT_S
+
+
+def test_llm_client_omits_response_format_when_json_mode_disabled():
+    captured_requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured_requests.append(request)
+        return _openai_response('{"route": "question"}')
+
+    client = OpenAILLMClient(
+        base_url="http://localhost:1234/v1",
+        api_key="",
+        model="qwen3-4b-toolcalling-codex",
+        json_mode_enabled=False,
+        transport=httpx.MockTransport(handler),
+    )
+
+    reply = client.complete(messages=[{"role": "user", "content": "Hola"}], json_mode=True)
+
+    assert reply == '{"route": "question"}'
+    body = json.loads(captured_requests[0].content.decode("utf-8"))
+    assert "response_format" not in body
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("", True), ("on", True), ("off", False), ("false", False), ("0", False)],
+)
+def test_config_llm_json_mode_from_env(monkeypatch, raw, expected):
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "env-model")
+    monkeypatch.setenv("PREDICT_BASE_URL", "http://predict.example")
+    monkeypatch.setenv("LLM_JSON_MODE", raw)
+    assert AgentConfig.from_env().llm_json_mode is expected
 
 
 def test_llm_client_retries_once_on_invalid_json_in_json_mode():
@@ -84,7 +119,7 @@ def test_llm_client_retries_once_on_invalid_json_in_json_mode():
     client = OpenAILLMClient(
         base_url="http://localhost:11434/v1",
         api_key="",
-        model="llama3.2:3b",
+        model="test-model",
         transport=httpx.MockTransport(handler),
     )
 
@@ -104,7 +139,7 @@ def test_llm_client_raises_after_single_retry_on_persistent_invalid_json():
     client = OpenAILLMClient(
         base_url="http://localhost:11434/v1",
         api_key="",
-        model="llama3.2:3b",
+        model="test-model",
         transport=httpx.MockTransport(handler),
     )
 
@@ -120,7 +155,7 @@ def test_llm_client_raises_on_timeout():
     client = OpenAILLMClient(
         base_url="http://localhost:11434/v1",
         api_key="super-secret-key",
-        model="llama3.2:3b",
+        model="test-model",
         transport=httpx.MockTransport(handler),
     )
 
@@ -136,7 +171,7 @@ def test_llm_client_raises_on_http_5xx_without_leaking_key(caplog):
     client = OpenAILLMClient(
         base_url="https://api.example.com/v1",
         api_key="super-secret-key",
-        model="llama3.2:3b",
+        model="test-model",
         transport=httpx.MockTransport(handler),
     )
 
@@ -149,21 +184,66 @@ def test_llm_client_raises_on_http_5xx_without_leaking_key(caplog):
     assert "super-secret-key" not in caplog.text
 
 
-def test_config_defaults_and_secret_safety(monkeypatch):
+def test_config_requires_service_urls_from_env(monkeypatch):
     monkeypatch.delenv("LLM_BASE_URL", raising=False)
-    monkeypatch.delenv("LLM_API_KEY", raising=False)
-    monkeypatch.delenv("LLM_MODEL", raising=False)
     monkeypatch.delenv("PREDICT_BASE_URL", raising=False)
 
-    cfg = AgentConfig.from_env()
-    assert cfg.llm_base_url == "http://localhost:11434/v1"
-    assert cfg.llm_model == "llama3.2:3b"
-    assert cfg.predict_base_url == "http://api:8000"
+    with pytest.raises(ConfigError) as exc_info:
+        AgentConfig.from_env()
 
-    monkeypatch.setenv("LLM_BASE_URL", "https://api.cloudflare.com/client/v4/accounts/acc/ai/v1")
-    monkeypatch.setenv("LLM_API_KEY", "cf-secret-token")
+    assert "LLM_BASE_URL" in str(exc_info.value)
+    assert "PREDICT_BASE_URL" in str(exc_info.value)
+
+
+def test_load_dotenv_file_does_not_override_existing_env(monkeypatch, tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# comment\nLLM_BASE_URL=http://from-file/v1\nLLM_MODEL='file-model'\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("LLM_BASE_URL", "http://from-env/v1")
     monkeypatch.delenv("LLM_MODEL", raising=False)
 
-    cf_cfg = AgentConfig.from_env()
-    assert cf_cfg.llm_model == "@cf/mistralai/mistral-small-3.1-24b-instruct"
-    assert "cf-secret-token" not in repr(cf_cfg)
+    load_dotenv_file(env_file)
+
+    assert os.environ["LLM_BASE_URL"] == "http://from-env/v1"
+    assert os.environ["LLM_MODEL"] == "file-model"
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+
+
+def test_config_reads_values_and_hides_secret(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
+    monkeypatch.setenv("LLM_MODEL", "env-model")
+    monkeypatch.setenv("PREDICT_BASE_URL", "http://predict.example")
+    monkeypatch.setenv("LLM_API_KEY", "secret-token")
+
+    cfg = AgentConfig.from_env()
+
+    assert cfg.llm_base_url == "http://llm.example/v1"
+    assert cfg.llm_model == "env-model"
+    assert cfg.predict_base_url == "http://predict.example"
+    assert "secret-token" not in repr(cfg)
+
+
+def test_config_requires_model_from_env(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "http://llm.example/v1")
+    monkeypatch.setenv("PREDICT_BASE_URL", "http://predict.example")
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+
+    with pytest.raises(ConfigError) as exc_info:
+        AgentConfig.from_env()
+
+    assert "LLM_MODEL" in str(exc_info.value)
+
+
+def test_load_dotenv_file_ignores_keys_outside_allowlist(monkeypatch, tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("LLM_MODEL=file-model\nUNRELATED_SECRET=leak\n", encoding="utf-8")
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.delenv("UNRELATED_SECRET", raising=False)
+
+    load_dotenv_file(env_file)
+
+    assert os.environ["LLM_MODEL"] == "file-model"
+    assert "UNRELATED_SECRET" not in os.environ
+    monkeypatch.delenv("LLM_MODEL", raising=False)

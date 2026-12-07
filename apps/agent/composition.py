@@ -27,6 +27,7 @@ def build_default_service(
         base_url=resolved_config.llm_base_url,
         api_key=resolved_config.llm_api_key,
         model=resolved_config.llm_model,
+        json_mode_enabled=resolved_config.llm_json_mode,
     )
     resolved_tool_runner = tool_runner or ClassifyToolRunner(
         base_url=resolved_config.predict_base_url,
@@ -51,7 +52,7 @@ def build_default_app(
     """Create the FastAPI application wired with real default adapters."""
     from agent.main import create_app
 
-    resolved_config = config or AgentConfig.from_env()
+    resolved_config = config or AgentConfig.from_env(load_dotenv=True)
     service = build_default_service(
         config=resolved_config,
         llm_client=llm_client,

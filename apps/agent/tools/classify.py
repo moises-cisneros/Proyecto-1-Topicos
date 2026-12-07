@@ -12,11 +12,11 @@ from agent.schemas import ToolCall, Verdict
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_PREDICT_BASE_URL = "http://localhost:8090"
-
-
 def _resolve_base_url(base_url: str | None) -> str:
-    return (base_url or os.getenv("PREDICT_BASE_URL") or DEFAULT_PREDICT_BASE_URL).rstrip("/")
+    resolved = base_url or os.getenv("PREDICT_BASE_URL")
+    if not resolved:
+        raise ValueError("PREDICT_BASE_URL is not configured")
+    return resolved.rstrip("/")
 
 
 def _elapsed_ms(start: float) -> int:
