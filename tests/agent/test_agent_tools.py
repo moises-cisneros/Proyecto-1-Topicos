@@ -197,3 +197,12 @@ def test_runner_allows_literal_substring_and_enforces_max_two_calls():
     after_reset = runner.run("classify_message", args, user_msg)
     assert after_reset.status == "ok"
     assert api_calls == 3
+
+
+def test_classify_message_returns_error_status_when_predict_url_not_configured(monkeypatch):
+    monkeypatch.delenv("PREDICT_BASE_URL", raising=False)
+
+    result = classify_message("Mensaje de prueba")
+
+    assert result.status == "error"
+    assert result.result is None

@@ -1,4 +1,6 @@
-"""Reproducible benchmark comparing Workers AI and Ollama models on 20 fixed agent cases.
+"""Reproducible benchmark comparing remote and local models on 20 fixed agent cases.
+
+Models and endpoints come from environment variables (BENCH_REMOTE_* and BENCH_LOCAL_*).
 
 Usage:
     node scripts/run_python.cjs -m agent.bench.compare_models
@@ -19,19 +21,12 @@ from typing import Any, Literal
 
 import httpx
 
-from agent.config import (
-    DEFAULT_OLLAMA_BASE_URL,
-    DEFAULT_OLLAMA_MODEL,
-    DEFAULT_WORKERS_AI_MODEL,
-)
 from agent.llm_client import LLMClientError, OpenAILLMClient
 from agent.ports import LLMClient
 from agent.router import IntentRouter, _parse_router_json
 from agent.schemas import AgentRoute
 
 DEFAULT_OUTPUT_PATH = Path("docs/evidence/llm_comparison.md")
-WORKERS_AI_LLAMA33_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
-OLLAMA_QWEN3_MODEL = "qwen3:4b"
 PROBE_TIMEOUT_S = 2.5
 
 
@@ -48,8 +43,7 @@ class BenchmarkCase:
 class ModelSpec:
     """Target provider/model definition for the comparison."""
 
-    provider: Literal["workers_ai", "ollama"]
-    display_name: str
+    provider: Literal["remote", "local"]
     model_id: str
 
 
@@ -80,29 +74,6 @@ class ModelBenchmarkResult:
     latency_p95_ms: float | None = None
     cases: list[CaseResult] = field(default_factory=list)
 
-
-BENCHMARK_MODELS: tuple[ModelSpec, ...] = (
-    ModelSpec(
-        provider="workers_ai",
-        display_name="Mistral Small 3.1 (Workers AI)",
-        model_id=DEFAULT_WORKERS_AI_MODEL,
-    ),
-    ModelSpec(
-        provider="workers_ai",
-        display_name="Llama 3.3 70B (Workers AI)",
-        model_id=WORKERS_AI_LLAMA33_MODEL,
-    ),
-    ModelSpec(
-        provider="ollama",
-        display_name="Llama 3.2 3B (Ollama)",
-        model_id=DEFAULT_OLLAMA_MODEL,
-    ),
-    ModelSpec(
-        provider="ollama",
-        display_name="Qwen 3 4B (Ollama)",
-        model_id=OLLAMA_QWEN3_MODEL,
-    ),
-)
 
 BENCHMARK_CASES: tuple[BenchmarkCase, ...] = (
     # --- analyze (8 cases: 5 spam/smishing + 3 ham) ---
@@ -335,108 +306,114 @@ def select_default_model(results: Sequence[ModelBenchmarkResult]) -> ModelBenchm
     )
 
 
-def _resolve_workers_ai_config(env: dict[str, str]) -> tuple[str | None, str | None, str | None]:
-    """Return (base_url, api_key, unavailable_reason) without exposing secret values."""
-    base_url = env.get("WORKERS_AI_BASE_URL", "").strip()
-    if not base_url:
-        account_id = env.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
-        if account_id:
-            base_url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1"
-    if not base_url:
-        llm_base = env.get("LLM_BASE_URL", "").strip()
-        if "cloudflare.com" in llm_base.lower():
-            base_url = llm_base
+def _split_models(raw: str) -> list[str]:
+    return [item.strip() for item in raw.split(",") if item.strip()]
 
-    api_key = (
-        env.get("WORKERS_AI_API_KEY", "").strip()
-        or env.get("CLOUDFLARE_API_TOKEN", "").strip()
-        or (env.get("LLM_API_KEY", "").strip() if "cloudflare.com" in base_url.lower() else "")
-    )
+
+def load_benchmark_models(env: dict[str, str] | None = None) -> tuple[ModelSpec, ...]:
+    """Build the model list from BENCH_REMOTE_MODELS and BENCH_LOCAL_MODELS (comma-separated ids)."""
+    environ = dict(os.environ) if env is None else env
+    remote = [
+        ModelSpec(provider="remote", model_id=model)
+        for model in _split_models(environ.get("BENCH_REMOTE_MODELS", ""))
+    ]
+    local = [
+        ModelSpec(provider="local", model_id=model)
+        for model in _split_models(environ.get("BENCH_LOCAL_MODELS", ""))
+    ]
+    return tuple(remote + local)
+
+
+def _resolve_remote_config(env: dict[str, str]) -> tuple[str | None, str | None, str | None]:
+    """Return (base_url, api_key, unavailable_reason) without exposing secret values."""
+    base_url = env.get("BENCH_REMOTE_BASE_URL", "").strip()
+    api_key = env.get("BENCH_REMOTE_API_KEY", "").strip()
 
     if not base_url and not api_key:
-        return None, None, "Credenciales de Workers AI no configuradas (WORKERS_AI_BASE_URL/CLOUDFLARE_ACCOUNT_ID y token)"
+        return None, None, "Credenciales remotas no configuradas (BENCH_REMOTE_BASE_URL y BENCH_REMOTE_API_KEY)"
     if not base_url:
-        return None, None, "Falta WORKERS_AI_BASE_URL o CLOUDFLARE_ACCOUNT_ID"
+        return None, None, "Falta BENCH_REMOTE_BASE_URL (debe incluir el identificador de cuenta del proveedor)"
     if not api_key:
-        return None, None, "Falta WORKERS_AI_API_KEY o CLOUDFLARE_API_TOKEN"
+        return None, None, "Falta BENCH_REMOTE_API_KEY"
     return base_url, api_key, None
 
 
-def _probe_ollama_models(
+def _probe_local_models(
     base_url: str,
     transport: httpx.BaseTransport | None = None,
 ) -> tuple[set[str] | None, str | None]:
-    """Query Ollama /api/tags to discover locally installed models."""
+    """Query the OpenAI-compatible GET /models endpoint to discover locally available models."""
     root = base_url.rstrip("/")
-    if root.endswith("/v1"):
-        root = root[:-3]
-    tags_url = f"{root}/api/tags"
+    models_url = f"{root}/models"
 
     try:
         with httpx.Client(timeout=PROBE_TIMEOUT_S, transport=transport) as client:
-            response = client.get(tags_url)
+            response = client.get(models_url)
     except httpx.TimeoutException:
-        return None, f"Servidor Ollama no respondió a tiempo en {root}"
+        return None, f"Servidor local no respondió a tiempo en {root}"
     except httpx.HTTPError as exc:
-        return None, f"Servidor Ollama no disponible en {root} ({type(exc).__name__})"
+        return None, f"Servidor local no disponible en {root} ({type(exc).__name__})"
 
     if response.status_code >= 400:
-        return None, f"Servidor Ollama devolvió HTTP {response.status_code} en {root}/api/tags"
+        return None, f"Servidor local devolvió HTTP {response.status_code} en {models_url}"
 
     try:
         payload = response.json()
-        models_raw = payload.get("models", [])
+        models_raw = payload.get("data", [])
     except (ValueError, AttributeError):
-        return None, "Respuesta inválida de Ollama /api/tags"
+        return None, "Respuesta inválida del endpoint /models del servidor local"
 
-    installed: set[str] = set()
+    available: set[str] = set()
     for item in models_raw:
         if isinstance(item, dict):
-            name = item.get("name") or item.get("model")
+            name = item.get("id")
             if isinstance(name, str) and name.strip():
-                installed.add(name.strip())
-    return installed, None
+                available.add(name.strip())
+    return available, None
 
 
 def run_benchmark(
-    models: Sequence[ModelSpec] = BENCHMARK_MODELS,
+    models: Sequence[ModelSpec] | None = None,
     cases: Sequence[BenchmarkCase] = BENCHMARK_CASES,
     env: dict[str, str] | None = None,
-    ollama_probe_transport: httpx.BaseTransport | None = None,
+    local_probe_transport: httpx.BaseTransport | None = None,
     llm_transport: httpx.BaseTransport | None = None,
 ) -> list[ModelBenchmarkResult]:
     """Run the benchmark across all target models, marking unavailable ones as not_measured."""
     environ = dict(os.environ) if env is None else env
-    workers_base_url, workers_api_key, workers_reason = _resolve_workers_ai_config(environ)
-    ollama_base_url = environ.get("OLLAMA_BASE_URL", "").strip() or DEFAULT_OLLAMA_BASE_URL
+    targets = tuple(models) if models is not None else load_benchmark_models(environ)
+    remote_base_url, remote_api_key, remote_reason = _resolve_remote_config(environ)
+    local_base_url = environ.get("BENCH_LOCAL_BASE_URL", "").strip()
 
-    ollama_needed = any(m.provider == "ollama" for m in models)
-    ollama_installed: set[str] | None = None
-    ollama_reason: str | None = None
-    if ollama_needed:
-        ollama_installed, ollama_reason = _probe_ollama_models(
-            ollama_base_url,
-            transport=ollama_probe_transport,
+    local_needed = any(m.provider == "local" for m in targets)
+    local_available: set[str] | None = None
+    local_reason: str | None = None
+    if local_needed and not local_base_url:
+        local_reason = "BENCH_LOCAL_BASE_URL no configurada"
+    elif local_needed:
+        local_available, local_reason = _probe_local_models(
+            local_base_url,
+            transport=local_probe_transport,
         )
 
     results: list[ModelBenchmarkResult] = []
-    for spec in models:
-        if spec.provider == "workers_ai":
-            if workers_reason or not workers_base_url or not workers_api_key:
+    for spec in targets:
+        if spec.provider == "remote":
+            if remote_reason or not remote_base_url or not remote_api_key:
                 results.append(
                     ModelBenchmarkResult(
                         spec=spec,
                         status="not_measured",
-                        reason=workers_reason or "Workers AI no disponible",
+                        reason=remote_reason or "Proveedor remoto no disponible",
                         total_cases=len(cases),
                     )
                 )
                 continue
 
-            def _make_workers_client(
+            def _make_remote_client(
                 target: ModelSpec,
-                base_url: str = workers_base_url,
-                api_key: str = workers_api_key,
+                base_url: str = remote_base_url,
+                api_key: str = remote_api_key,
             ) -> LLMClient:
                 return OpenAILLMClient(
                     base_url=base_url,
@@ -445,33 +422,33 @@ def run_benchmark(
                     transport=llm_transport,
                 )
 
-            results.append(evaluate_model(spec, _make_workers_client, cases=cases))
+            results.append(evaluate_model(spec, _make_remote_client, cases=cases))
         else:
-            if ollama_reason is not None or ollama_installed is None:
+            if local_reason is not None or local_available is None:
                 results.append(
                     ModelBenchmarkResult(
                         spec=spec,
                         status="not_measured",
-                        reason=ollama_reason or f"Ollama no disponible en {ollama_base_url}",
+                        reason=local_reason or f"Servidor local no disponible en {local_base_url}",
                         total_cases=len(cases),
                     )
                 )
                 continue
 
-            if spec.model_id not in ollama_installed:
+            if spec.model_id not in local_available:
                 results.append(
                     ModelBenchmarkResult(
                         spec=spec,
                         status="not_measured",
-                        reason=f"Modelo '{spec.model_id}' no descargado en Ollama local",
+                        reason=f"Modelo '{spec.model_id}' no disponible en el servidor local",
                         total_cases=len(cases),
                     )
                 )
                 continue
 
-            def _make_ollama_client(
+            def _make_local_client(
                 target: ModelSpec,
-                base_url: str = ollama_base_url,
+                base_url: str = local_base_url,
             ) -> LLMClient:
                 return OpenAILLMClient(
                     base_url=base_url,
@@ -480,7 +457,7 @@ def run_benchmark(
                     transport=llm_transport,
                 )
 
-            results.append(evaluate_model(spec, _make_ollama_client, cases=cases))
+            results.append(evaluate_model(spec, _make_local_client, cases=cases))
 
     return results
 
@@ -521,7 +498,7 @@ def render_comparison_markdown(
     ]
 
     for res in results:
-        provider_label = "Workers AI" if res.spec.provider == "workers_ai" else "Ollama"
+        provider_label = "Remoto" if res.spec.provider == "remote" else "Local"
         if res.status == "measured":
             estado = "medido"
             obs = f"{res.total_cases}/{res.total_cases} casos ejecutados"
@@ -547,11 +524,7 @@ def render_comparison_markdown(
             "- **Resultado:** Ningún modelo estuvo disponible durante esta ejecución; "
             "todos quedaron marcados como `no medido` con su motivo explícito sin inventar cifras."
         )
-        lines.append(
-            f"- **Valor configurado en `.env.example`:** `LLM_MODEL={DEFAULT_OLLAMA_MODEL}` "
-            f"(respaldo local configurado en `apps/agent/config.py`; para Workers AI el respaldo es "
-            f"`{DEFAULT_WORKERS_AI_MODEL}`)."
-        )
+        lines.append("- **Valor configurado:** `LLM_MODEL` se define en el archivo `.env` (no hay modelo por defecto en el código).")
 
     lines.append("")
     return "\n".join(lines)
@@ -571,7 +544,7 @@ def write_comparison_report(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Compara modelos de Workers AI y Ollama para el agente.")
+    parser = argparse.ArgumentParser(description="Compara modelos remotos y locales (definidos por variables BENCH_*) para el agente.")
     parser.add_argument(
         "--output",
         type=Path,

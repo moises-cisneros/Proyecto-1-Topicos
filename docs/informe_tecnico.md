@@ -13,7 +13,7 @@
 
 El fraude mediante mensajería móvil corta (SMS), comúnmente denominado **Smishing** o **SMS Phishing**, constituye uno de los vectores primarios de ingeniería social y suplantación de identidad en el sector financiero y de telecomunicaciones. A diferencia de las comunicaciones tradicionales de correo electrónico (que cuentan con cabeceras SPF, DKIM y DMARC), el protocolo SMS carece de autenticación nativa del remitente a nivel de usuario final, permitiendo que actores maliciosos disfracen alertas de transferencias no autorizadas, bloqueos de cuenta o entrega de paquetes para sustraer credenciales bancarias.
 
-El objetivo de **SMS Sentinel** es construir una solución completa de ciberseguridad que opere como pasarela de inspección previa a la entrega. El sistema ingesta mensajes en español, aplica un pipeline determinista de Procesamiento de Lenguaje Natural (NLP), ejecuta inferencia en memoria en menos de 5 milisegundos mediante un clasificador supervisado de Machine Learning, persiste cada transacción de auditoría de forma inmutable en PostgreSQL y ofrece una interfaz web profesional con capacidad de análisis individual, ingesta masiva de archivos CSV y calibración de umbrales de decisión en vivo.
+El objetivo de **SMS Sentinel** es construir una solución completa de ciberseguridad que opere como pasarela de inspección previa a la entrega. El sistema ingesta mensajes en español, aplica un pipeline determinista de Procesamiento de Lenguaje Natural (NLP), ejecuta inferencia en memoria en menos de 2 milisegundos en el mejor caso (referencia de peor caso: aproximadamente 5 milisegundos, ver la sección de latencia de inferencia) mediante un clasificador supervisado de Machine Learning, persiste cada transacción de auditoría de forma inmutable en PostgreSQL y ofrece una interfaz web profesional con capacidad de análisis individual, ingesta masiva de archivos CSV y calibración de umbrales de decisión en vivo.
 
 ---
 
@@ -210,9 +210,42 @@ pnpm dev
 
 ---
 
+## 7.1 Latencia de inferencia: rango validado
+
+**Definición.** `latency_ms` mide el tiempo del servidor desde que recibe el texto hasta tener etiqueta, probabilidades, nivel de riesgo y tokens detectados. No incluye red, serialización HTTP ni persistencia en PostgreSQL.
+
+**Rango objetivo.**
+
+| Caso | Referencia | Cómo se valida |
+|---|---|---|
+| Mejor caso | < 2 ms | Mediana sobre mensajes reales del conjunto de prueba (`tests/test_inference_latency.py`) |
+| Peor caso | ~5 ms (referencia, no garantía) | p99 sobre el mismo conjunto y mediana de un mensaje de ~1 500 caracteres |
+
+El peor caso es una cota de referencia: la mayoría de las peticiones queda muy por debajo. Los tests de latencia miden tiempo real, así que toman la mejor de 3 rondas: la carga puntual de CPU de un equipo compartido afecta a una ronda, mientras que una regresión real sube todas.
+
+**Optimizaciones aplicadas (sin cambiar resultados).**
+
+1. Un solo cálculo por mensaje: antes `predict` y `predict_proba` repetían el preprocesamiento y el TF-IDF.
+2. Ruta rápida (`apps/api/services/fast_scorer.py`): replica solo la parte matemática (TF-IDF sublineal, norma L2 y regresión logística) reutilizando el analizador del vectorizador entrenado. Se activa únicamente para TF-IDF + regresión logística binaria; otros pipelines usan la ruta estándar de scikit-learn. El puntuador se cachea por pipeline cargado junto con el vocabulario y los coeficientes con los que se construyó, por lo que se reconstruye si el pipeline se reajusta (`test_cached_scorer_is_rebuilt_when_pipeline_is_refitted`).
+3. Caché del stemming por token (`pipeline/nlp/tokenizer.py`).
+
+**Equivalencia.** La ruta rápida coincide con `Pipeline.predict` y `Pipeline.predict_proba` (tolerancia 1e-9) en casos límite y en 400 mensajes reales (`tests/test_fast_scorer.py`). Una comparación puntual sobre 1 067 mensajes con la ruta anterior dio 0 diferencias de etiqueta o probabilidad.
+
+**Mediciones (equipo de desarrollo, Windows, un solo proceso).**
+
+| Medición | p50 | p95 | p99 |
+|---|---|---|---|
+| Antes: `POST /predict`, `latency_ms` | 2.1 ms | 4.7 ms | 5.3 ms |
+| Ahora: en proceso, 1 067 mensajes | 0.14 ms | 0.39 ms | 0.77 ms |
+| Ahora: `POST /predict`, peticiones seguidas | 0.16 ms | 0.29 ms | 0.38 ms |
+| Ahora: `POST /predict`, 30 ms entre peticiones | 0.30 ms | 0.47 ms | 0.92 ms |
+| Ahora: mensaje de ~1 430 caracteres, en proceso | 1.65 ms | 3.5 ms | — |
+
+Los valores dependen del hardware y de la carga del equipo; las pruebas automáticas usan los umbrales del rango, no estas cifras exactas. La latencia de punta a punta incluye además red, base de datos y, en el agente, la llamada al LLM, que no está acotada por este rango.
+
 ## 8. Conclusiones
 
-**SMS Sentinel** demuestra que un problema de ciberseguridad crítico puede resolverse de forma rigurosa combinando técnicas fundamentales de NLP con modelos lineales bien calibrados, logrando una precisión superior al 98.6% y una latencia inferior a 2 milisegundos. La separación estricta de responsabilidades, la reproducibilidad total del pipeline y la gobernanza de auditoría transaccional convierten al sistema en una solución directamente transferible a entornos de producción corporativa.
+**SMS Sentinel** demuestra que un problema de ciberseguridad crítico puede resolverse de forma rigurosa combinando técnicas fundamentales de NLP con modelos lineales bien calibrados, logrando una precisión superior al 98.6% y una latencia de inferencia inferior a 2 milisegundos en el mejor caso, con un peor caso de referencia de aproximadamente 5 milisegundos. La separación estricta de responsabilidades, la reproducibilidad total del pipeline y la gobernanza de auditoría transaccional convierten al sistema en una solución directamente transferible a entornos de producción corporativa.
 
 ---
 

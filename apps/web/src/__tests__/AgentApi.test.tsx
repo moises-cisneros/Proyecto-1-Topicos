@@ -1,15 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGENT_MAX_CHARS, AGENT_MAX_HISTORY, type AgentChatResponse } from '@/services/agentTypes';
-import { agentClient, sendAgentMessage } from '@/services/agentApi';
+import { agentClient, resolveAgentBaseUrl, sendAgentMessage } from '@/services/agentApi';
 
 describe('agentApi', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('usa el endpoint POST /agent/chat con timeout de 30s y baseURL por defecto', () => {
+  it('usa el endpoint POST /agent/chat con timeout de 30s y baseURL resuelta por entorno', () => {
     expect(agentClient.defaults.timeout).toBe(30000);
-    expect(agentClient.defaults.baseURL).toBe('http://localhost:8091');
+    expect(agentClient.defaults.baseURL).toBe(resolveAgentBaseUrl());
+  });
+
+  it('toma la URL del agente de VITE_AGENT_BASE_URL y no tiene valor por defecto', () => {
+    vi.stubEnv('VITE_AGENT_BASE_URL', 'http://agent.example');
+    expect(resolveAgentBaseUrl()).toBe('http://agent.example');
+
+    vi.stubEnv('VITE_AGENT_BASE_URL', '');
+    expect(resolveAgentBaseUrl()).toBe('');
+    vi.unstubAllEnvs();
   });
 
   it('envia el mensaje y recorta el historial a AGENT_MAX_HISTORY turnos', async () => {

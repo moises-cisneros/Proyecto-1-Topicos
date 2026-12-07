@@ -81,7 +81,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
    - `question`: responde mediante el especialista de preguntas sin invocar herramientas.
    - `missing_info` / `out_of_scope` / `fallback`: devuelven respuestas acotadas sin invocar herramientas.
 3. **Historial y trazabilidad:** acota el historial a `MAX_HISTORY_TURNS = 6` turnos (mapeando `agent` -> `assistant`) y registra cada ejecución en `RunRecorder`.
-4. **Composición (`apps/agent/composition.py`):** `build_default_app()` y `build_default_service()` ensamblan `RouterAgentService` con `OpenAILLMClient`, `ClassifyToolRunner` y `DbRunRecorder` a partir de `AgentConfig.from_env()` y `AGENT_DATABASE_URL`, y `apps/agent/main.py` expone la aplicación resultante al arrancar.
+4. **Composición (`apps/agent/composition.py`):** `build_default_app()` y `build_default_service()` ensamblan `RouterAgentService` con `OpenAILLMClient`, `ClassifyToolRunner` y `DbRunRecorder` a partir de `AgentConfig.from_env()` y `AGENT_DATABASE_URL`, y `apps/agent/main.py` expone la aplicación resultante al arrancar. La configuración es 100 % por entorno y falla al arrancar (`ConfigError`) si faltan `LLM_BASE_URL`, `LLM_MODEL` o `PREDICT_BASE_URL`; el código no define endpoints por defecto (`docker-compose.yml` solo completa `PREDICT_BASE_URL` con `http://api:8000` dentro de la red de Docker). `AGENT_DATABASE_URL` es opcional: sin ella (o si la conexión falla) el agente sigue respondiendo y solo emite el log JSON, sin guardar en `agent_runs`. La persistencia requiere `sqlalchemy` y `psycopg[binary]` (`apps/agent/requirements.txt`).
 
 ### Especificación de los 3 Paquetes
 
@@ -96,6 +96,7 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
      - `main.py`: creación de la app FastAPI, CORS, `lifespan` y registro de routers.
      - `config.py`: rutas de artefactos, variables de entorno y resolución de rutas (`resolve_path`).
      - `services/inference.py`: carga de modelo/métricas, `run_single_inference`, `compute_risk_level` y `extract_detected_tokens`.
+     - `services/fast_scorer.py`: ruta rápida de puntuación (TF-IDF sublineal + regresión logística binaria) con salida idéntica a `Pipeline.predict`/`predict_proba`. Se cachea por pipeline cargado y se reconstruye si el pipeline se reajusta; otros pipelines usan la ruta estándar de scikit-learn.
      - `routers/`: endpoints separados en `health.py` (`/`, `/health`), `predict.py` (`/predict`, `/predict/batch`, `/predict/batch/csv`), `nlp.py` (`/nlp/debug`), `history.py` (`/history`) y `metrics.py` (`/metrics`).
      - `schemas.py`, `database.py` y `models_db.py`: contratos Pydantic v2 y persistencia transaccional en PostgreSQL (puerto 5439) con degradación elegante.
 
@@ -109,9 +110,11 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
 | Servicio | Contenedor | Host (Local) | Variable de Entorno | Descripción |
 | :--- | :---: | :---: | :--- | :--- |
 | **frontend** | `80` | **`3090`** | `VITE_API_URL=http://localhost:8090` | Servidor Nginx con compilado estático de React |
-| **api** | `8000` | **`8090`** | `DATABASE_URL=postgresql://user:pass@db:5432/spamdb` | API REST asíncrona FastAPI |
-| **agent** | `8000` | **`8091`** | `LLM_BASE_URL`, `LLM_MODEL`, `PREDICT_BASE_URL` | Servicio independiente de agente conversacional FastAPI |
-| **db** | `5432` | **`5439`** | `POSTGRES_DB=spamdb` | Motor PostgreSQL con volumen `postgres_data` |
+| **api** | `8000` | **`8090`** | `DATABASE_URL=postgresql://user:pass@db:5432/sms_sentinel_db` | API REST asíncrona FastAPI |
+| **agent** | `8000` | **`8091`** | `LLM_BASE_URL`, `LLM_MODEL`, `PREDICT_BASE_URL` (obligatorias en el código; Compose completa solo `PREDICT_BASE_URL` con `http://api:8000`), `AGENT_DATABASE_URL` (opcional) | Servicio independiente de agente conversacional FastAPI |
+| **db** | `5432` | **`5439`** | `POSTGRES_DB=sms_sentinel_db` | Motor PostgreSQL con volumen `sms_sentinel_postgres_data` |
+
+La contraseña de PostgreSQL se fija al inicializar el volumen. Si cambia `DB_PASSWORD` después, hay que recrear el volumen (`docker compose down -v db`) o la autenticación falla. `AGENT_DATABASE_URL` debe usar la misma contraseña y el puerto publicado del host (`5439`).
 
 ## 3. Modelo de Datos Relacional (PostgreSQL)
 

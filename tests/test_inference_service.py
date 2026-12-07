@@ -105,3 +105,93 @@ def test_resolve_path_existing_file(tmp_path: Path):
     sample.write_text("ok", encoding="utf-8")
     resolved = resolve_path(sample)
     assert resolved == sample
+
+
+_TRAIN_TEXTS = [
+    "URGENTE gana premio entra a http://promo.com ya",
+    "Tu cuenta bancaria fue bloqueada verifica en http://banco-falso.com",
+    "Reclama tu premio de 5000 euros llama al 900123456",
+    "Oferta exclusiva gratis haz clic aqui ahora",
+    "Hola mama llego tarde a cenar",
+    "Nos vemos en clase manana a las ocho",
+    "Recordatorio de tu cita medica el martes",
+    "Gracias por la ayuda con la tarea",
+]
+_TRAIN_LABELS = ["spam"] * 4 + ["ham"] * 4
+_SAMPLE_MESSAGES = [
+    "URGENTE tu cuenta fue bloqueada entra a http://banco-falso.com",
+    "Nos vemos manana en la universidad",
+    "Gana un premio gratis llama al 900123456",
+]
+
+
+def _fitted_real_pipeline():
+    from pipeline.nlp.pipeline_builder import build_sms_pipeline
+
+    pipe = build_sms_pipeline(classifier_type="logistic_regression")
+    pipe.fit(_TRAIN_TEXTS, _TRAIN_LABELS)
+    return pipe
+
+
+@pytest.mark.parametrize("fast_path_enabled", [True, False])
+def test_run_single_inference_never_vectorizes_text_more_than_once(monkeypatch, fast_path_enabled: bool):
+    """El TF-IDF es el paso mas caro: nunca debe ejecutarse mas de una vez por mensaje (latencia < 2 ms).
+
+    Con la ruta rapida no se invoca `transform`; sin ella (ruta estandar de respaldo) se invoca exactamente una vez.
+    """
+    from api.services import inference
+
+    pipe = _fitted_real_pipeline()
+    if not fast_path_enabled:
+        monkeypatch.setattr(inference, "_get_fast_scorer", lambda _pipeline: None)
+    tfidf = pipe.named_steps["tfidf"]
+    original_transform = tfidf.transform
+    calls: list[int] = []
+
+    def counting_transform(texts):
+        calls.append(1)
+        return original_transform(texts)
+
+    monkeypatch.setattr(tfidf, "transform", counting_transform)
+
+    run_single_inference(pipe, _SAMPLE_MESSAGES[0])
+
+    assert len(calls) == (0 if fast_path_enabled else 1)
+
+
+@pytest.mark.parametrize("text", _SAMPLE_MESSAGES)
+def test_run_single_inference_matches_pipeline_outputs(text: str):
+    """La ruta optimizada devuelve exactamente la misma etiqueta y probabilidades que Pipeline.predict/predict_proba."""
+    pipe = _fitted_real_pipeline()
+    expected_label = pipe.predict([text])[0]
+    expected_proba = pipe.predict_proba([text])[0]
+    classes = list(pipe.classes_)
+
+    result = run_single_inference(pipe, text)
+
+    assert result.label == expected_label
+    assert result.spam_probability == round(float(expected_proba[classes.index("spam")]), 4)
+    assert result.ham_probability == round(float(expected_proba[classes.index("ham")]), 4)
+
+
+def test_real_model_inference_median_latency_is_under_two_milliseconds():
+    """Objetivo de diseno del modelo: mediana de latencia de inferencia menor a 2 ms con el artefacto versionado."""
+    import statistics
+
+    real_pipeline, _ = load_ml_pipeline()
+    if real_pipeline is None:
+        pytest.skip("Artefacto joblib del modelo no disponible")
+
+    run_single_inference(real_pipeline, _SAMPLE_MESSAGES[0])  # calentamiento
+    # Mejor de 3 rondas: la carga puntual de CPU afecta a una ronda, una regresion real a todas.
+    best_median = min(
+        statistics.median(
+            [
+                run_single_inference(real_pipeline, _SAMPLE_MESSAGES[i % len(_SAMPLE_MESSAGES)]).latency_ms
+                for i in range(200)
+            ]
+        )
+        for _ in range(3)
+    )
+
+    assert best_median < 2.0

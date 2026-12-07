@@ -7,7 +7,7 @@ WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
 # Argumentos de compilación para Vite
-ARG VITE_API_BASE_URL=http://localhost:8090
+ARG VITE_API_BASE_URL=/api
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ARG VITE_AGENT_BASE_URL=http://localhost:8091
 ENV VITE_AGENT_BASE_URL=$VITE_AGENT_BASE_URL

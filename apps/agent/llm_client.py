@@ -1,4 +1,4 @@
-"""OpenAI-compatible LLM client adapter for Cloudflare Workers AI and Ollama."""
+"""OpenAI-compatible LLM client adapter for any provider exposing /chat/completions."""
 
 import json
 from typing import Any
@@ -22,7 +22,9 @@ class OpenAILLMClient:
         model: str,
         timeout_s: float = LLM_TIMEOUT_S,
         transport: httpx.BaseTransport | None = None,
+        json_mode_enabled: bool = True,
     ) -> None:
+        self.json_mode_enabled = json_mode_enabled
         self.base_url = base_url.rstrip("/")
         self._api_key = api_key
         self.model = model
@@ -44,7 +46,7 @@ class OpenAILLMClient:
             "messages": messages,
             "temperature": 0,
         }
-        if json_mode:
+        if json_mode and self.json_mode_enabled:
             payload["response_format"] = {"type": "json_object"}
 
         for attempt in range(2):
