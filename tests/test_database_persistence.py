@@ -199,3 +199,33 @@ def test_health_check_reports_database_status(client_with_db: TestClient):
     data = response.json()
     assert "database_connected" in data
     assert isinstance(data["database_connected"], bool)
+
+
+def test_resolve_database_url_escapes_reserved_characters(monkeypatch):
+    from sqlalchemy.engine import make_url
+
+    from api.database import resolve_database_url
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("DB_USER", "app@user")
+    monkeypatch.setenv("DB_PASSWORD", "p@ss:w/rd#1?%")
+    monkeypatch.setenv("DB_HOST", "db")
+    monkeypatch.setenv("DB_PORT", "5432")
+    monkeypatch.setenv("DB_NAME", "sms_sentinel_db")
+
+    url = make_url(resolve_database_url())
+
+    assert url.username == "app@user"
+    assert url.password == "p@ss:w/rd#1?%"
+    assert url.host == "db"
+    assert url.port == 5432
+    assert url.database == "sms_sentinel_db"
+
+
+def test_resolve_database_url_prefers_database_url(monkeypatch):
+    from api.database import resolve_database_url
+
+    monkeypatch.setenv("DATABASE_URL", "postgresql://db:5432/sms_sentinel_db")
+    monkeypatch.setenv("DB_PASSWORD", "ignored")
+
+    assert resolve_database_url() == "postgresql://db:5432/sms_sentinel_db"

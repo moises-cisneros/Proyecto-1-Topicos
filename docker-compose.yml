@@ -1,12 +1,19 @@
-# Variables del servicio del agente (contrato compartido, ver scripts/contract_map.py).
-# Se consumen con `<<: *agent-environment` cuando se agregue el servicio del agente.
+# Variables del servicio del agente
+# El servicio `agent` las consume con `<<: *agent-environment`.
 x-agent-environment: &agent-environment
   LLM_BASE_URL: ${LLM_BASE_URL:-}
   LLM_API_KEY: ${LLM_API_KEY:-}
   LLM_MODEL: ${LLM_MODEL:-}
   LLM_JSON_MODE: ${LLM_JSON_MODE:-}
-  PREDICT_BASE_URL: ${PREDICT_BASE_URL:-http://api:8000}
-  AGENT_DATABASE_URL: ${AGENT_DATABASE_URL:-}
+  LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+  # In-network addresses are fixed: .env holds the URLs for running the services
+  # locally (outside Docker), which do not resolve inside the compose network.
+  PREDICT_BASE_URL: http://api:8000
+  # The URL carries no credentials: libpq reads them from PGUSER and PGPASSWORD, so a
+  # password with URL-reserved characters (@ : / # ? %) needs no escaping.
+  AGENT_DATABASE_URL: postgresql://db:5432/${DB_NAME:-sms_sentinel_db}
+  PGUSER: ${DB_USER:-postgres}
+  PGPASSWORD: ${DB_PASSWORD:-postgres}
 
 services:
   # Base de Datos Relacional PostgreSQL para Auditoría Inmutable
@@ -41,7 +48,12 @@ services:
     restart: unless-stopped
     environment:
       PORT: 8000
-      DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@db:5432/${DB_NAME:-sms_sentinel_db}
+      # apps/api/database.py builds the URL from these parts and escapes the credentials.
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-sms_sentinel_db}
       DB_POOL_SIZE: 10
       DB_MAX_OVERFLOW: 20
       DB_POOL_RECYCLE: 300
@@ -89,8 +101,8 @@ services:
   # Aplicación Web React con Visor de NLP y Métricas de Clasificación
   web:
     build:
-      context: ./apps/web
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/web/Dockerfile
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
         VITE_AGENT_BASE_URL: ${VITE_AGENT_BASE_URL:-http://localhost:8091}

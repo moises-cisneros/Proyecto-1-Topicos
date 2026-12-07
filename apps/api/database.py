@@ -10,6 +10,7 @@ import re
 import time
 from collections.abc import Generator
 from pathlib import Path
+from urllib.parse import quote
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
@@ -57,8 +58,11 @@ def resolve_database_url() -> str:
     port = os.getenv("DB_PORT", "5432")
     dbname = os.getenv("DB_NAME", "sms_sentinel_db")
 
-    auth = f"{user}:{password}" if password else user
-    return f"postgresql://{auth}@{host}:{port}/{dbname}"
+    # Usuario y contraseña van codificados: caracteres como @ : / # ? % romperían la URL.
+    auth = quote(user, safe="")
+    if password:
+        auth = f"{auth}:{quote(password, safe='')}"
+    return f"postgresql://{auth}@{host}:{port}/{quote(dbname, safe='')}"
 
 
 DATABASE_URL = resolve_database_url()

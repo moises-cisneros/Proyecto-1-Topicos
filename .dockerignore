@@ -25,3 +25,5 @@ packages/web/dist
 .codegraph
 docs/internal
 .env
+**/node_modules
+apps/web/dist
