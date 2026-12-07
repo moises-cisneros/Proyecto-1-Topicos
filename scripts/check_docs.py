@@ -24,6 +24,8 @@ PATH_CHECK_DOCS = (
     "AGENTS.md",
     "CONTRIBUTING.md",
     "docs/informe_tecnico.md",
+    "docs/informe_agente.md",
+    "QUICKSTART.md",
 )
 REPO_PATH_PREFIXES = (
     "apps/",

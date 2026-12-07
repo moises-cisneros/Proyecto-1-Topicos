@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-06T08:31:06.973029+00:00",
-  "mode": "inprocess",
-  "agent_url": "inprocess://agent.main:app",
+  "generated_at": "2026-12-07T15:54:21.819216+00:00",
+  "mode": "live",
+  "agent_url": "http://localhost:8091",
   "all_passed": true,
   "cases": [
     {
@@ -31,11 +31,11 @@
             ],
             "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
           },
-          "latency_ms": 63
+          "latency_ms": 397
         }
       ],
       "output": {
-        "reply": "El clasificador evaluó el SMS como spam de riesgo alto.",
+        "reply": "El SMS ha sido clasificado como **spam** con un nivel de riesgo **CRÍTICO** y una probabilidad de spam del **100.00%**.\n\nSe han detectado los siguientes tokens o señales:\n- **TOKEN_URL**: El mensaje contiene un enlace sospechoso.\n- **TOKEN_TEL**: El mensaje incluye un número de teléfono.\n\n**Recomendación de seguridad**: No hagas clic en el enlace ni llames al número proporcionado. Este tipo de mensajes suelen ser intentos de phishing para robar información personal o financiera. Elimina el mensaje y no respondas.",
         "verdict": {
           "label": "spam",
           "spam_probability": 1.0,
@@ -47,10 +47,10 @@
           ],
           "text": "URGENTE: Su cuenta bancaria ha sido bloqueada. Ingrese a http://banco-alerta.com o llame al 900123456"
         },
-        "run_id": "729a98c2-d792-477a-b3f5-ccb970ab7848",
-        "model": "simulated-llm"
+        "run_id": "132e9113-70bd-4164-8639-6bfa5a39e813",
+        "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
       },
-      "latency_ms": 62,
+      "latency_ms": 5732,
       "passed": true
     },
     {
@@ -64,12 +64,12 @@
       "route": "question",
       "tools": [],
       "output": {
-        "reply": "El smishing es una técnica de phishing que utiliza mensajes SMS fraudulentos.",
+        "reply": "El smishing es una técnica de phishing que se lleva a cabo a través de mensajes de texto (SMS). Los atacantes envían mensajes que parecen legítimos, pero que en realidad tienen como objetivo engañar a las personas para que revelen información personal, como contraseñas, números de tarjeta de crédito o datos bancarios.\n\n### Cómo identificar el smishing:\n\n1. **Remitente desconocido**: Si el mensaje proviene de un número desconocido o que no reconoces, ten cuidado.\n2. **Urgencia o presión**: Los mensajes de smishing a menudo crean un sentido de urgencia, pidiéndote que actúes de inmediato.\n3. **Solicitud de información personal**: Si el mensaje te pide que proporciones información personal o financiera, es una señal de alerta.\n4. **Enlaces sospechosos**: Los mensajes pueden contener enlaces a sitios web que parecen legítimos pero que en realidad son fraudulentos. No hagas clic en estos enlaces.\n5. **Errores gramaticales o ortográficos**: Los mensajes de smishing a menudo contienen errores que pueden ser una señal de que no son legítimos.\n6. **Of",
         "verdict": null,
-        "run_id": "0975203e-23a3-43f7-9f0a-5cf7b7ca9c16",
-        "model": "simulated-llm"
+        "run_id": "0019d2dd-6cf6-46c7-b2aa-116dd2d7fce9",
+        "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
       },
-      "latency_ms": 0,
+      "latency_ms": 5909,
       "passed": true
     },
     {
@@ -85,10 +85,10 @@
       "output": {
         "reply": "Por favor, pega el texto completo del mensaje SMS que quieres analizar para poder evaluarlo.",
         "verdict": null,
-        "run_id": "f50d24a8-eab1-4543-a0af-42b708245b1c",
-        "model": "simulated-llm"
+        "run_id": "b0efef8a-dbe8-4da4-8573-82370179d56b",
+        "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
       },
-      "latency_ms": 0,
+      "latency_ms": 1170,
       "passed": true
     },
     {
@@ -104,10 +104,10 @@
       "output": {
         "reply": "Solo puedo ayudarte a analizar mensajes SMS para detectar spam o smishing y a responder preguntas sobre seguridad en mensajería SMS.",
         "verdict": null,
-        "run_id": "af7933c9-3084-4763-a622-6925415084cc",
-        "model": "simulated-llm"
+        "run_id": "c3882829-1505-4695-bf3b-0fcf0d15efbf",
+        "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
       },
-      "latency_ms": 0,
+      "latency_ms": 865,
       "passed": true
     },
     {
@@ -127,16 +127,16 @@
           },
           "status": "error",
           "result": null,
-          "latency_ms": 0
+          "latency_ms": 4010
         }
       ],
       "output": {
         "reply": "No fue posible completar el análisis porque el servicio de clasificación no respondió correctamente. Inténtalo de nuevo más tarde.",
         "verdict": null,
-        "run_id": "aa3c87e1-219c-4d9a-ad6e-3c98d2da9e1f",
-        "model": "simulated-llm"
+        "run_id": "b99d800c-5419-47c4-830b-e6492d358182",
+        "model": "@cf/mistralai/mistral-small-3.1-24b-instruct"
       },
-      "latency_ms": 0,
+      "latency_ms": 4999,
       "passed": true
     }
   ]

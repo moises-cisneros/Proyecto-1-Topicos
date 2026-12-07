@@ -40,25 +40,21 @@ La fuente única de nombres es `scripts/contract_map.py` (una fila por endpoint)
 * **Regenerar los snapshots OpenAPI** (`docs/contracts/`): `python scripts/export_contracts.py`. Confirmar el diff en el mismo PR; el CI ejecuta `pytest`, que falla si el snapshot no coincide con `app.openapi()`.
 * **Pasar una fila de `declared` a `implemented`:** construir el endpoint y el handler, crear la función web, cambiar `status` en `scripts/contract_map.py`, regenerar los snapshots y ejecutar `pytest tests/test_contracts.py`.
 * **Renombrar algo del contrato:** cambiar el nombre en `ARCHITECTURE.md`, en el código y en `scripts/contract_map.py` dentro del mismo PR.
-* **Nueva variable de entorno:** agregarla a `scripts/contract_map.py` (`ENV_VARS`), `.env.example`, `docker-compose.yml` y la tabla del `README.md`.
+* **Nueva variable de entorno:** agregarla a `scripts/contract_map.py` (`ENV_VARS`), `.env.example`, `docker-compose.yml`, la lista de variables del `README.md` y la tabla de `QUICKSTART.md` (sección 3).
 
-## 5. Verificaciones Locales y Trazabilidad
+## 5. Formato y Estilo de Código
 
-Antes de abrir un Pull Request, ejecuta las mismas verificaciones que corre el pipeline de CI (no requieren claves de LLM):
+El formato no se discute en las revisiones: lo deciden las herramientas.
 
-```bash
-# Pruebas Python con cobertura (excluyendo llamadas a LLM reales)
-pytest -m "not real_llm" --cov=packages/pipeline --cov=apps/api --cov=apps/agent
+| Lenguaje | Formateador | Linter | Configuración |
+| :--- | :--- | :--- | :--- |
+| Python | Ruff format | Ruff | `pyproject.toml` (`[tool.ruff]`) |
+| TypeScript / React | Prettier | ESLint | `apps/web/.prettierrc.json` y `apps/web/eslint.config.js` |
 
-# Pruebas y compilación del frontend web
-pnpm --filter sms-sentinel-web test
-pnpm --filter sms-sentinel-web build
+* Antes de cada commit, ejecuta `pnpm format` (formatea y aplica las correcciones automáticas) y luego `pnpm lint`.
+* El CI falla si `pnpm lint` o `pnpm format:check` encuentran problemas.
+* Si una regla no aplica a un caso concreto, desactívala solo en esa línea y explica el motivo en un comentario.
 
-# Consistencia de documentación, trazabilidad de CA y registro de contribuciones
-python scripts/check_docs.py
-python scripts/verify_contributions.py
+## 6. Verificaciones Antes de un Pull Request
 
-# Sintaxis de Docker Compose
-docker compose config -q
-```
-
+Antes de abrir un Pull Request, ejecuta las mismas verificaciones que corre el CI (no requieren claves de LLM). La lista de comandos está en [QUICKSTART.md, sección 9](QUICKSTART.md#9-pruebas-y-verificaciones). El registro de commits y decisiones se lleva en [CONTRIBUCIONES.md](CONTRIBUCIONES.md), no en esta guía.

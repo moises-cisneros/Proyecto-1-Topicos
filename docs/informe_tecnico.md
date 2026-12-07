@@ -29,14 +29,14 @@ El objetivo de **SMS Sentinel** es construir una solución completa de cibersegu
   * **Tanaos (`ml/scripts/sources/tanaos.py`, `origin=synthetic`, licencia `MIT`):** Muestra sintética de SMS en español, descargable mediante `python -m ml.scripts.download_sources --source tanaos` (tope `1000` filas).
   * **Sintéticos Bolivianos/LATAM (`ml/scripts/sources/synthetic_bo.py`, `origin=synthetic`, licencia `MIT`):** Generador determinista propio (`ml/scripts/generate_synthetic.py`, `random_state=42`) con plantillas de bancos, billeteras móviles, envíos, premios, soporte y mensajes `ham` legítimos de contrapeso (tope `800` filas).
 * **Volumen Crudo Base (`ml/data/raw/sms_spanish.csv`):** 5.572 registros etiquetados en español (4.827 `ham` [86.63%] y 745 `spam` [13.37%]) provenientes del corpus traducido UCI, los cuales presentan duplicados exactos y cuasi-duplicados resueltos en el pipeline de preparación.
-* **Volumen Deduplicado (`ml/data/processed/`):** 5.101 registros únicos tras deduplicación exacta y por `group_key` (4.467 `ham` [87.57%] y 634 `spam` [12.43%]), complementables con las fuentes reales y sintéticas de `ml/data/sources.json`.
+* **Volumen Procesado (`ml/data/processed/`):** 5.101 registros únicos del corpus base tras deduplicación exacta y por `group_key`; con las fuentes complementarias (16 de IMC25, 16 de Tanaos y 200 sintéticos) suman 5.333 registros. Los recuentos por fuente están en `ml/data/MANIFEST.md`.
 * **Protocolo de Preparación y Limpieza:**
   1. **Extracción Lingüística:** Se filtró el corpus multilingüe extrayendo exclusivamente la columna `text_es` como campo de texto objetivo (`text`) y la etiqueta binaria normalizada (`label`: `ham` / `spam`).
   2. **Auditoría de Integridad:** Se verificó la ausencia total de celdas nulas o registros vacíos, normalizando espacios en blanco periféricos y almacenando el archivo crudo en `ml/data/raw/sms_spanish.csv`.
   3. **Limpieza, Deduplicación y Esquema Estándar (HU-12):** El pipeline `ml/scripts/prepare_data.py` (`pnpm data:prepare`) descubre adaptadores en `ml/scripts/sources/`, normaliza al esquema de 9 columnas de `ml/scripts/data_schema.py`, decodifica entidades HTML, mapea marcadores IMC25 (`TOKEN_URL`, `TOKEN_TEL`, `TOKEN_NUM`), descarta `<NAMED_ENTITY>`/`<LOCATION>`/`<NRP>`, y elimina duplicados exactos (5.572 -> 5.138) y cuasi-duplicados (5.101 únicos) con `group_key`.
   4. **Partición Estratificada por Grupo (80/20):** Mediante `StratifiedGroupKFold` (`n_splits=5`, `random_state=42`) se garantiza cero fuga de grupos y se genera el inventario en `ml/data/MANIFEST.md`:
-     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.080 registros (3.573 ham [87.57%], 507 spam [12.43%]).
-     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.021 registros (894 ham [87.56%], 127 spam [12.44%]).
+     * **Conjunto de Entrenamiento (`ml/data/processed/train.csv`):** 4.266 registros (3.665 ham, 601 spam).
+     * **Conjunto de Evaluación Holdout (`ml/data/processed/test.csv`):** 1.067 registros (917 ham, 150 spam).
   5. **Aislamiento Estricto (No Data Leakage):** El conjunto de prueba `test.csv` quedó estrictamente congelado y jamás fue consultado para sintonizar hiperparámetros, extraer frecuencias o calcular estadísticas TF-IDF, utilizándose exclusivamente para el benchmarking final.
 
 ### 2.2 Hallazgos del EDA y Justificación de Preprocesamiento
@@ -118,7 +118,7 @@ Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout 
 
 1. **Falsos Positivos (6 FP):** Comunicaciones legítimas con léxico atípico, uso intensivo de mayúsculas o URLs/números aislados sin suficiente contexto que colisionan con la distribución frecuencial de términos de `spam` (ej. mensajes informales con números telefónicos o rutas cortas).
 2. **Falsos Negativos (7 FN):** Mensajes de `spam` excesivamente concisos o con baja densidad léxica, cargas útiles numéricas/códigos cortos sin vocabulario explícito de urgencia, o modismos/ofuscaciones no capturados en el vocabulario TF-IDF entrenado.
-3. **Limitaciones del Corpus y Preprocesamiento:** El corpus base traducido conserva ruido residual en inglés o *spanglish*, presenta desbalance natural de clases (86.63% `ham` frente a 13.37% `spam` en crudo; 87.57% vs 12.43% tras deduplicación) y descarta emojis durante `normalize_text` para evitar dispersión OOV, lo que limita la detección basada únicamente en iconografía.
+3. **Limitaciones del Corpus y Preprocesamiento:** El corpus base traducido conserva ruido residual en inglés o *spanglish*, presenta desbalance natural de clases (86.63% `ham` frente a 13.37% `spam` en el corpus base crudo) y descarta emojis durante `normalize_text` para evitar dispersión OOV, lo que limita la detección basada únicamente en iconografía.
 
 ---
 
@@ -133,19 +133,13 @@ El software se diseñó bajo una arquitectura desacoplada hexagonal orquestada m
 [Backend: FastAPI REST API]      ──► Puerto 8090 (Uvicorn ASGI)
        │  (SQLAlchemy Pooling)
        ▼
-[Persistencia: PostgreSQL 16]    ──► Puerto 5439 (Aislamiento de Colisión)
+[Persistencia: PostgreSQL 15]    ──► Puerto 5439 (Aislamiento de Colisión)
 ```
 
 ### 5.1 Especificación de Capas y Aislamiento de Red
 
 * **Capa Web (Frontend):** React 18, TypeScript, Tailwind CSS (paleta canónica `#2b2d42`, `#8d99ae`, `#edf2f4`, `#ef233c`, `#4361ee`) y cero animaciones. Dispone de escáner individual, ingesta masiva por lotes CSV con exportación de reportes, simulador de sensibilidad de umbrales y visor forense de explicabilidad (XAI).
-* **Capa API (Backend):** FastAPI con esquemas Pydantic v2. Endpoints:
-  * `POST /predict`: Inferencia individual con persistencia de auditoría transaccional.
-  * `POST /predict/batch/csv`: Ingesta masiva multipart/form-data con procesamiento paralelo de hasta 1.000 mensajes (el archivo de ejemplo `resources/example/batch_samples.csv` incluye únicamente la columna `text` para inferencia sin etiquetas, mientras que `resources/example/samples.json` agrupa los 9 ejemplos etiquetados de referencia en la interfaz).
-  * `POST /nlp/debug`: Trazabilidad forense de las 5 fases intermedias y pesos TF-IDF.
-  * `GET /metrics`: Telemetría del benchmark y sintonización de hiperparámetros.
-  * `GET /history`: Auditoría paginada inmutable.
-  * `GET /health`: Diagnóstico de disponibilidad de memoria y base de datos.
+* **Capa API (Backend):** FastAPI con esquemas Pydantic v2: clasificación individual y por lotes (JSON y CSV), trazabilidad del procesamiento NLP (`/nlp/debug`), métricas, historial y salud. La lista completa de endpoints y sus contratos está en [ARCHITECTURE.md](../ARCHITECTURE.md#11-contrato-compartido). Los archivos de ejemplo son `resources/example/batch_samples.csv` (solo columna `text`, para inferencia sin etiquetas) y `resources/example/samples.json` (los 9 ejemplos etiquetados de la interfaz).
 * **Capa de Persistencia (Base de Datos):** PostgreSQL en puerto `5439` (para evitar colisiones con el puerto predeterminado 5432). Implementa degradación elegante: si la base de datos se interrumpe, la API continúa prediciendo en memoria sin interrumpir el servicio.
 * **Capa de Agente Conversacional (`apps/agent/`):** Microservicio FastAPI independiente en el puerto `8091` que implementa los patrones *Router + Especialistas*, *Tool Use* (`classify_message` -> `POST /predict`) y *Prompt Chaining* con auditoría en `agent_runs` y logs JSON. Su especificación completa, diagrama de flujo y declaración de IA se detallan en `docs/informe_agente.md`.
 
@@ -157,8 +151,8 @@ Para la validación técnica en vivo y pruebas de sensibilidad operativa, el sis
 
 1. **Sensibilidad Léxica:** Modificación de la whitelist de stop words en `packages/pipeline/nlp/stopwords_es.py` y verificación inmediata del cambio en la matriz de tokens.
 2. **Sensibilidad de N-Gramas:** Alternancia entre unigramas `(1,1)` y unigramas + bigramas `(1,2)` recalculando la dimensionalidad del vocabulario.
-3. **Swapping de Clasificadores:** Posibilidad de alternar el estimador activo entre Naive Bayes y Regresión Logística mediante `packages/pipeline/models/train.py --classifier multinomial_nb`.
-4. **Reentrenamiento Ultrarrápido (`--fast`):** Reentrenamiento en menos de 15 segundos actualizando atómicamente el binario `.joblib` y `models/metrics.json`.
+3. **Comparación de Clasificadores y Morfología:** `packages/pipeline/models/train.py` entrena y compara DummyClassifier, Naive Bayes y Regresión Logística en cada ejecución y serializa el ganador; `--morphology stemming|lemmatization|none` cambia la reducción morfológica.
+4. **Reentrenamiento Rápido (`--fast`):** Omite la búsqueda de hiperparámetros y actualiza `ml/models/spam_detector_pipeline.joblib` y `ml/models/metrics.json`.
 5. **Threshold Tuning en la Web:** Control interactivo en el frontend para deslizar el umbral de decisión entre 20% y 80%, simulando el comportamiento agresivo requerido por entidades bancarias.
 
 ### 6.1 Metodología de Evaluación con Conjuntos de Desafío (HU-15)
@@ -171,44 +165,9 @@ Para medir el desempeño real del modelo frente a vectores modernos de *smishing
 
 ---
 
-## 7. Instrucciones de Despliegue y Ejecución
+## 7. Despliegue, Ejecución y Reproducción
 
-### 7.1 Requisitos Previos
-
-* Python 3.10+
-* Node.js 18+ y pnpm 9+
-* Docker y Docker Compose (opcional para ejecución aislada)
-
-### 7.2 Ejecución con Docker Compose
-
-```bash
-# Levantar el entorno completo (Web: 3090, API: 8090, PostgreSQL: 5439)
-docker compose up --build -d
-
-# Verificación de logs
-docker compose logs -f
-```
-
-### 7.3 Ejecución en Desarrollo Local
-
-```bash
-# 1. Instalar dependencias de Python
-python -m venv .venv
-.venv/Scripts/activate
-pip install -r apps/api/requirements.txt pytest scikit-learn pandas joblib
-
-# 2. Entrenar y serializar el modelo ganador
-python packages/pipeline/models/train.py
-
-# 3. Iniciar API FastAPI en puerto 8090
-pnpm api:dev
-
-# 4. Iniciar Frontend React en puerto 3090
-pnpm install
-pnpm dev
-```
-
----
+Los requisitos, la instalación, la configuración y los comandos para levantar el sistema, regenerar los datos, reentrenar y evaluar están en [QUICKSTART.md](../QUICKSTART.md).
 
 ## 7.1 Latencia de inferencia: rango validado
 
@@ -245,13 +204,13 @@ Los valores dependen del hardware y de la carga del equipo; las pruebas automát
 
 ## 8. Conclusiones
 
-**SMS Sentinel** demuestra que un problema de ciberseguridad crítico puede resolverse de forma rigurosa combinando técnicas fundamentales de NLP con modelos lineales bien calibrados, logrando una precisión superior al 98.6% y una latencia de inferencia inferior a 2 milisegundos en el mejor caso, con un peor caso de referencia de aproximadamente 5 milisegundos. La separación estricta de responsabilidades, la reproducibilidad total del pipeline y la gobernanza de auditoría transaccional convierten al sistema en una solución directamente transferible a entornos de producción corporativa.
+**SMS Sentinel** demuestra que un problema de ciberseguridad crítico puede resolverse de forma rigurosa combinando técnicas fundamentales de NLP con modelos lineales bien calibrados, logrando una exactitud de 98.78% en el conjunto de prueba y una latencia de inferencia inferior a 2 milisegundos en el mejor caso, con un peor caso de referencia de aproximadamente 5 milisegundos. La separación estricta de responsabilidades, la reproducibilidad total del pipeline y la gobernanza de auditoría transaccional convierten al sistema en una solución directamente transferible a entornos de producción corporativa.
 
 ---
 
 ## 9. Declaración de Honestidad Académica y Asistencia de Inteligencia Artificial
 
-Conforme a las pautas de evaluación y honestidad académica estipuladas en la Sección 10 de la consigna (*Proyecto_Integrador.md*):
+Conforme a las pautas de evaluación y honestidad académica de la consigna:
 
 * **Autoría del Proyecto:** La formulación del problema, la estrategia de partición estratificada 80/20, el diseño del pipeline único determinista, la selección empírica de modelos frente a los 8 modelos de la materia y el desarrollo e integración de los tres paquetes (`apps/api`, `packages/pipeline`, `apps/web`) fueron concebidos, implementados y defendidos por el autor humano (**Moises Cisneros**).
 * **Asistencia de Asistentes de IA:** Se utilizaron modelos de lenguaje (LLMs) como asistentes de programación por pares (*pair-programming*) y aceleración para tareas de generación de plantillas de pruebas automatizadas (`pytest`), scaffolding de esquemas Pydantic v2 y formateo de documentación técnica.
