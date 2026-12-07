@@ -108,7 +108,7 @@ El pipeline de preprocesamiento se compone de 6 etapas deterministas y reproduci
        |
        v
 (4) Normalización Morfológica Dual (Stemming vs. Lematización)
-    ├── Snowball Stemmer: Reducción algorítmica de sufijos para máxima velocidad (< 2 ms)
+    ├── Snowball Stemmer: Reducción algorítmica de sufijos para máxima velocidad (inferencia < 2 ms en el mejor caso; peor caso de referencia ~5 ms)
     └── Lematización Canónica ES: Reducción flexiva a lema de diccionario ("bloquear", "ganar", "cuenta")
        |
        v
@@ -341,10 +341,12 @@ Se definen en `.env` (plantilla: `.env.example`) y se pasan a los contenedores c
 | Variable | Uso |
 | --- | --- |
 | `DATABASE_URL`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | Conexión a PostgreSQL de la API de clasificación |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Cliente del modelo de lenguaje del agente |
-| `PREDICT_BASE_URL` | URL de `POST /predict` que consume el agente |
-| `AGENT_DATABASE_URL` | Base de datos de auditoría de ejecuciones del agente |
-| `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web (por defecto `http://localhost:8091`) |
+| `LLM_BASE_URL`, `LLM_MODEL` (obligatorias), `LLM_API_KEY` | Cliente del modelo de lenguaje del agente. Si falta alguna obligatoria, el agente no arranca (`ConfigError`) |
+| `PREDICT_BASE_URL` | URL de `POST /predict` que consume el agente. El código del agente no tiene valor por defecto (sin ella no arranca), pero `docker-compose.yml` la completa con `http://api:8000` dentro de la red de Docker. En ejecución local hay que definirla |
+| `AGENT_DATABASE_URL` | Base de datos de auditoría de ejecuciones del agente. Opcional: sin ella el agente no guarda en `agent_runs`. Debe usar el puerto `5439` y la misma contraseña que `DB_PASSWORD` |
+| `VITE_AGENT_BASE_URL` | URL del servicio del agente usada por la web. El código de la web no tiene valor por defecto: si está vacía, las llamadas al agente fallan y la consola del navegador lo indica. Solo la compilación con Docker (`docker-compose.yml` y `apps/web/Dockerfile`) la completa con `http://localhost:8091` |
+
+La contraseña de PostgreSQL se fija al inicializar el volumen: si cambias `DB_PASSWORD` después, recrea el volumen con `docker compose down -v db`.
 
 ### Ejemplo de uso del agente (`POST /agent/chat`)
 
