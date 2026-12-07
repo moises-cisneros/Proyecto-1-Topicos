@@ -15,6 +15,7 @@
     "ml:evaluate": "node scripts/run_python.cjs ml/scripts/evaluate_challenge.py",
     "api:dev": "node scripts/run_api.cjs",
     "slides:generate": "node scripts/run_python.cjs scripts/generate_presentation.py",
+    "slides:agent": "node scripts/run_python.cjs scripts/generate_agent_presentation.py",
     "test": "node scripts/run_python.cjs -m pytest -v",
     "test:coverage": "node scripts/run_python.cjs -m pytest --cov=packages/pipeline --cov=apps/api tests/",
     "lint": "node scripts/run_python.cjs -m ruff check . && pnpm --filter sms-sentinel-web lint",

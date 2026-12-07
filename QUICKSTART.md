@@ -227,5 +227,5 @@ pnpm format                                  # aplica el formato y las correccio
 
 ## 10. Otros
 
-- **Presentación:** `pnpm slides:generate` regenera la del Proyecto 1 en versión clara y oscura (`docs/presentacion_sms_sentinel_light.pptx` y `docs/presentacion_sms_sentinel_dark.pptx`).
+- **Presentaciones:** `pnpm slides:generate` regenera la del Proyecto 1 y `pnpm slides:agent` la de la defensa del agente, cada una en versión clara y oscura (`docs/*_light.pptx` y `docs/*_dark.pptx`).
 - **Reconfiguración en vivo:** cambie las stopwords (`packages/pipeline/nlp/stopwords_es.py`), los n-gramas (`packages/pipeline/nlp/pipeline_builder.py`) o los umbrales de riesgo (`apps/api/services/inference.py`), reentrene con `pnpm ml:train:fast` y compruebe con `pytest tests/test_live_reconfiguration.py -v`. El procedimiento y su motivación están en el [informe técnico](docs/informe_tecnico.md#6-protocolo-de-ensayos-y-reconfiguración-en-vivo).

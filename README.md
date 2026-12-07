@@ -83,6 +83,7 @@ La comparación con DummyClassifier y Naive Bayes, el análisis de errores y la 
 | [docs/evidence/](docs/evidence/) | Evidencias reproducibles: matriz del agente y comparación de modelos de lenguaje |
 | [docs/contracts/](docs/contracts/) | Contratos OpenAPI de la API y del agente |
 | `docs/presentacion_sms_sentinel_light.pptx`, `docs/presentacion_sms_sentinel_dark.pptx` | Presentación del Proyecto 1 (10 diapositivas con notas del orador), generada con `pnpm slides:generate` |
+| `docs/presentacion_agente_light.pptx`, `docs/presentacion_agente_dark.pptx` | Presentación de la defensa del agente (4 diapositivas con notas del orador), generada con `pnpm slides:agent` |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Guía para desarrolladores: commits, ramas, contratos, formato y verificaciones |
 | [AGENTS.md](AGENTS.md) | La misma guía para agentes de IA que trabajan en el repositorio |
 | [CONTRIBUCIONES.md](CONTRIBUCIONES.md) | Registro de commits y de las decisiones de cada contribución |
