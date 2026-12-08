@@ -42,6 +42,8 @@ export interface AgentChatResponse {
   run_id: string;
   model: string;
   latency_ms: number;
+  /** Set to 'llm_unavailable' when the LLM provider failed and the reply is a fallback. */
+  error?: string | null;
 }
 
 export type AgentRun = AgentChatResponse;

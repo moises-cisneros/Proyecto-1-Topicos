@@ -29,12 +29,19 @@ class AgentRunRecord(BaseModel):
     error: str | None = None
 
 
+class LLMUnavailableError(RuntimeError):
+    """Raised by an LLMClient when the provider cannot produce a reply (timeout, HTTP error, bad payload)."""
+
+
 @runtime_checkable
 class LLMClient(Protocol):
     """Chat completion client. Roles in messages are 'system', 'user' or 'assistant'."""
 
     def complete(self, messages: list[dict[str, str]], json_mode: bool) -> str:
-        """Return the reply text; with json_mode=True it is bare JSON, without a Markdown fence."""
+        """Return the reply text; with json_mode=True it is bare JSON, without a Markdown fence.
+
+        Raises LLMUnavailableError when the provider fails.
+        """
         ...
 
 

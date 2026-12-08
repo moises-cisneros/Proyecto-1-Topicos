@@ -70,6 +70,13 @@ class AgentChatResponse(BaseModel):
     run_id: str
     model: str
     latency_ms: int
+    error: str | None = Field(
+        default=None,
+        description=(
+            "Degradation marker; 'llm_unavailable' when the LLM provider failed and "
+            "the reply is a fixed or deterministic fallback."
+        ),
+    )
 
 
 class AgentHealthResponse(BaseModel):

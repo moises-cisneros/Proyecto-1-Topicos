@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from agent.limits import MAX_TOOL_CALLS
-from agent.ports import LLMClient, ToolRunner
+from agent.ports import LLMClient, LLMUnavailableError, ToolRunner
 from agent.prompts.analyze import build_analyze_messages
 from agent.prompts.question import build_question_messages
 from agent.router import IntentRouter
@@ -30,6 +30,14 @@ FALLBACK_REPLY = (
     "analizarlo o hacer una pregunta sobre smishing y detección de spam."
 )
 
+# The only run error exposed in the public chat response: the LLM provider failed.
+LLM_UNAVAILABLE_ERROR = "llm_unavailable"
+
+LLM_UNAVAILABLE_REPLY = (
+    "El asistente de lenguaje no está disponible temporalmente. "
+    "Inténtalo de nuevo en unos momentos."
+)
+
 
 @dataclass(frozen=True)
 class ChainResult:
@@ -42,6 +50,37 @@ class ChainResult:
     error: str | None = None
 
 
+def _llm_unavailable_fallback() -> ChainResult:
+    return ChainResult(
+        route=AgentRoute.FALLBACK,
+        reply=LLM_UNAVAILABLE_REPLY,
+        error=LLM_UNAVAILABLE_ERROR,
+    )
+
+
+def _build_deterministic_analyze_reply(verdict: Verdict) -> str:
+    """Build a Spanish summary from the classifier verdict when the LLM is unavailable."""
+    probability_pct = f"{verdict.spam_probability * 100:.1f}%"
+    tokens = (
+        ", ".join(verdict.detected_tokens) if verdict.detected_tokens else "ninguno"
+    )
+    if verdict.label.lower() == "spam":
+        recommendation = (
+            "Recomendación: no hagas clic en enlaces ni compartas códigos o "
+            "datos personales, y bloquea al remitente."
+        )
+    else:
+        recommendation = (
+            "Recomendación: aunque el mensaje parece legítimo, verifica siempre "
+            "al remitente antes de compartir información sensible."
+        )
+    return (
+        f"Resultado del clasificador: {verdict.label} (nivel de riesgo {verdict.risk_level}, "
+        f"probabilidad de spam {probability_pct}). "
+        f"Tokens detectados: {tokens}. {recommendation}"
+    )
+
+
 def execute_chain(
     llm: LLMClient,
     tool_runner: ToolRunner,
@@ -50,7 +89,10 @@ def execute_chain(
 ) -> ChainResult:
     """Run intent classification -> optional tool execution -> specialist reply."""
     router = IntentRouter(llm)
-    decision = router.route(user_message, history)
+    try:
+        decision = router.route(user_message, history)
+    except LLMUnavailableError:
+        return _llm_unavailable_fallback()
 
     if decision.route == AgentRoute.ANALYZE:
         return _run_analyze_chain(
@@ -63,7 +105,10 @@ def execute_chain(
 
     if decision.route == AgentRoute.QUESTION:
         messages = build_question_messages(user_message, history)
-        reply = llm.complete(messages, json_mode=False)
+        try:
+            reply = llm.complete(messages, json_mode=False)
+        except LLMUnavailableError:
+            return _llm_unavailable_fallback()
         return ChainResult(route=AgentRoute.QUESTION, reply=reply)
 
     if decision.route == AgentRoute.MISSING_INFO:
@@ -112,7 +157,16 @@ def _run_analyze_chain(
         verdict=verdict,
         history=history,
     )
-    reply = llm.complete(messages, json_mode=False)
+    try:
+        reply = llm.complete(messages, json_mode=False)
+    except LLMUnavailableError:
+        return ChainResult(
+            route=AgentRoute.ANALYZE,
+            reply=_build_deterministic_analyze_reply(verdict),
+            verdict=verdict,
+            tool_calls=[tool_call],
+            error=LLM_UNAVAILABLE_ERROR,
+        )
     return ChainResult(
         route=AgentRoute.ANALYZE,
         reply=reply,

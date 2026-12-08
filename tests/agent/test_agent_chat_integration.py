@@ -1,6 +1,10 @@
 """Integration tests for RouterAgentService using fake ports (no network or LLM keys)."""
 
+from fastapi.testclient import TestClient
+
+from agent.composition import build_default_app
 from agent.limits import MAX_HISTORY_TURNS
+from agent.llm_client import LLMClientError
 from agent.ports import AgentService
 from agent.schemas import AgentChatRequest, AgentRoute, HistoryTurn, Verdict
 from agent.service import RouterAgentService
@@ -74,6 +78,7 @@ def test_question_route_makes_no_tool_calls():
 
     assert response.route == AgentRoute.QUESTION
     assert response.verdict is None
+    assert response.error is None
     assert response.tool_calls == []
     assert tool_runner.calls == []
     assert len(llm.calls) == 2
@@ -283,3 +288,191 @@ def test_analyze_route_passes_message_to_analyze_argument_not_text():
     assert response.route == AgentRoute.ANALYZE
     assert response.verdict == verdict
     assert tool_runner.calls[0][1] == {"message_to_analyze": sms}
+
+
+def _make_chat_client(
+    llm: FakeLLMClient,
+    tool_runner: FakeToolRunner | None = None,
+    recorder: InMemoryRunRecorder | None = None,
+) -> tuple[TestClient, InMemoryRunRecorder]:
+    run_recorder = recorder or InMemoryRunRecorder()
+    app = build_default_app(
+        llm_client=llm,
+        tool_runner=tool_runner or FakeToolRunner(),
+        run_recorder=run_recorder,
+        predict_health_checker=lambda: True,
+        database_url="",
+    )
+    return TestClient(app), run_recorder
+
+
+def test_post_agent_chat_degrades_to_fallback_when_router_llm_fails():
+    llm = FakeLLMClient([LLMClientError("HTTP 429 Too Many Requests")])
+    tool_runner = FakeToolRunner()
+    client, recorder = _make_chat_client(llm, tool_runner=tool_runner)
+
+    res = client.post(
+        "/agent/chat",
+        json={"message": "Analiza este SMS: gana un premio", "history": []},
+    )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "fallback"
+    assert body["verdict"] is None
+    assert body["tool_calls"] == []
+    assert body["reply"]
+    assert tool_runner.calls == []
+    assert len(recorder.runs) == 1
+    assert recorder.runs[0].route == AgentRoute.FALLBACK
+    assert recorder.runs[0].error == "llm_unavailable"
+    assert body["error"] == "llm_unavailable"
+
+
+def test_post_agent_chat_degrades_to_fallback_when_question_llm_fails():
+    llm = FakeLLMClient(
+        [
+            '{"route": "question", "sms_text": null}',
+            LLMClientError("HTTP 429 Too Many Requests"),
+        ]
+    )
+    tool_runner = FakeToolRunner()
+    client, recorder = _make_chat_client(llm, tool_runner=tool_runner)
+
+    res = client.post(
+        "/agent/chat",
+        json={"message": "¿Qué es el smishing?", "history": []},
+    )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "fallback"
+    assert body["verdict"] is None
+    assert body["tool_calls"] == []
+    assert body["reply"]
+    assert tool_runner.calls == []
+    assert len(recorder.runs) == 1
+    assert recorder.runs[0].route == AgentRoute.FALLBACK
+    assert recorder.runs[0].error == "llm_unavailable"
+    assert body["error"] == "llm_unavailable"
+
+
+def test_post_agent_chat_keeps_verdict_and_deterministic_reply_when_analyze_llm_fails():
+    verdict = Verdict(
+        label="spam",
+        spam_probability=0.97,
+        ham_probability=0.03,
+        risk_level="CRÍTICO",
+        detected_tokens=["premio", "TOKEN_URL"],
+        text="Ganaste un premio! Entra ya a http://bit.ly/123",
+    )
+    llm = FakeLLMClient(
+        [
+            '{"route": "analyze", "sms_text": "Ganaste un premio! Entra ya a http://bit.ly/123"}',
+            LLMClientError("HTTP 429 Too Many Requests"),
+        ]
+    )
+    tool_runner = FakeToolRunner(verdict=verdict, status="ok")
+    client, recorder = _make_chat_client(llm, tool_runner=tool_runner)
+
+    res = client.post(
+        "/agent/chat",
+        json={
+            "message": "Analiza este SMS: Ganaste un premio! Entra ya a http://bit.ly/123",
+            "history": [],
+        },
+    )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "analyze"
+    assert body["verdict"] == verdict.model_dump()
+    assert len(body["tool_calls"]) == 1
+    assert body["tool_calls"][0]["status"] == "ok"
+    reply_lower = body["reply"].lower()
+    assert "spam" in reply_lower
+    assert "crítico" in reply_lower
+    assert "97" in body["reply"] and "%" in body["reply"]
+    assert "premio" in body["reply"] and "TOKEN_URL" in body["reply"]
+    assert "recomendación" in reply_lower
+    assert len(recorder.runs) == 1
+    assert recorder.runs[0].route == AgentRoute.ANALYZE
+    assert recorder.runs[0].error == "llm_unavailable"
+    assert body["error"] == "llm_unavailable"
+
+
+def test_post_agent_chat_invalid_router_json_still_falls_back_with_error():
+    llm = FakeLLMClient(["bad json 1", "bad json 2"])
+    client, recorder = _make_chat_client(llm)
+
+    res = client.post("/agent/chat", json={"message": "hola", "history": []})
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "fallback"
+    assert body["verdict"] is None
+    assert body["tool_calls"] == []
+    assert len(recorder.runs) == 1
+    assert recorder.runs[0].error == "invalid_router_json"
+    # Only an LLM provider outage is public; other markers stay in the run log.
+    assert body["error"] is None
+
+
+def test_post_agent_chat_tool_error_still_returns_tool_error():
+    llm = FakeLLMClient(['{"route": "analyze", "sms_text": "Confirma tu cuenta"}'])
+    tool_runner = FakeToolRunner(status="error")
+    client, recorder = _make_chat_client(llm, tool_runner=tool_runner)
+
+    res = client.post(
+        "/agent/chat",
+        json={"message": "Analiza: Confirma tu cuenta", "history": []},
+    )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "tool_error"
+    assert body["verdict"] is None
+    assert len(body["tool_calls"]) == 1
+    assert body["tool_calls"][0]["status"] == "error"
+    assert len(recorder.runs) == 1
+    assert recorder.runs[0].error == "tool_error"
+    assert body["error"] is None
+
+
+def test_analyze_llm_failure_on_ham_verdict_gives_legitimate_recommendation():
+    verdict = Verdict(
+        label="ham",
+        spam_probability=0.04,
+        ham_probability=0.96,
+        risk_level="BAJO",
+        detected_tokens=[],
+        text="Nos vemos a las TOKEN_NUM en la biblioteca",
+    )
+    llm = FakeLLMClient(
+        [
+            '{"route": "analyze", "sms_text": "Nos vemos a las 16:00 en la biblioteca"}',
+            LLMClientError("HTTP 429 Too Many Requests"),
+        ]
+    )
+    client, recorder = _make_chat_client(
+        llm, tool_runner=FakeToolRunner(verdict=verdict, status="ok")
+    )
+
+    res = client.post(
+        "/agent/chat",
+        json={
+            "message": "Revisa este SMS: Nos vemos a las 16:00 en la biblioteca",
+            "history": [],
+        },
+    )
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["route"] == "analyze"
+    assert body["error"] == "llm_unavailable"
+    assert body["verdict"]["label"] == "ham"
+    assert "ham" in body["reply"]
+    assert "Tokens detectados: ninguno." in body["reply"]
+    assert "parece legítimo" in body["reply"]
+    assert "bloquea al remitente" not in body["reply"]
+    assert recorder.runs[0].error == "llm_unavailable"

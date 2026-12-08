@@ -4,7 +4,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 
-from agent.chain import execute_chain
+from agent.chain import LLM_UNAVAILABLE_ERROR, execute_chain
 from agent.limits import MAX_HISTORY_TURNS
 from agent.ports import AgentRunRecord, LLMClient, RunRecorder, ToolRunner
 from agent.schemas import AgentChatRequest, AgentChatResponse
@@ -67,4 +67,6 @@ class RouterAgentService:
             run_id=run_id,
             model=self._model,
             latency_ms=latency_ms,
+            # Other markers (tool_error, invalid_router_json) stay in the run log only.
+            error=result.error if result.error == LLM_UNAVAILABLE_ERROR else None,
         )

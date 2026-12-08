@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 
 from agent.limits import LLM_TIMEOUT_S
+from agent.ports import LLMUnavailableError
 
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
@@ -19,7 +20,7 @@ def strip_code_fences(raw: str) -> str:
     return text
 
 
-class LLMClientError(RuntimeError):
+class LLMClientError(LLMUnavailableError):
     """Raised when the LLM provider fails, times out, or returns invalid JSON."""
 
 

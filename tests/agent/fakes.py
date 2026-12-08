@@ -1,5 +1,6 @@
 """Test doubles for the agent ports. Each one satisfies the signature of its Protocol."""
 
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,16 +15,19 @@ from agent.schemas import (
 
 
 class FakeLLMClient:
-    """Returns scripted responses in order; repeats the last one when exhausted."""
+    """Returns scripted responses (or raises scripted exceptions) in order; repeats last."""
 
-    def __init__(self, responses: list[str]):
-        self.responses = list(responses)
+    def __init__(self, responses: Sequence[str | BaseException]):
+        self.responses: list[str | BaseException] = list(responses)
         self.calls: list[dict[str, Any]] = []
 
     def complete(self, messages: list[dict[str, str]], json_mode: bool) -> str:
         self.calls.append({"messages": messages, "json_mode": json_mode})
         index = min(len(self.calls) - 1, len(self.responses) - 1)
-        return self.responses[index]
+        item = self.responses[index]
+        if isinstance(item, BaseException):
+            raise item
+        return item
 
 
 class FakeToolRunner:

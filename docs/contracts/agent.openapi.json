@@ -28,6 +28,18 @@
       "AgentChatResponse": {
         "description": "Output of POST /agent/chat.",
         "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Degradation marker; 'llm_unavailable' when the LLM provider failed and the reply is a fixed or deterministic fallback.",
+            "title": "Error"
+          },
           "latency_ms": {
             "title": "Latency Ms",
             "type": "integer"
