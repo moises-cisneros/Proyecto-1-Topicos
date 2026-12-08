@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "ag_ex_01",
+      "prompt": "Analiza este SMS: Banco Union Alerta: Su cuenta fue suspendida por seguridad. Ingrese a http://union-bo-verif.com para desbloquearla.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "exam",
+      "notes": "Explicit analyze request with clear bank smishing URL"
+    },
+    {
+      "id": "ag_ex_02",
+      "prompt": "¿Esto es estafa? Me llegó: FELICIDADES! Ganaste un bono de 1,800 Bs por tu fidelidad. Cobra hoy en https://premios-latam-hoy.net",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "exam",
+      "notes": "Question-framed analyze request with prize scam SMS"
+    },
+    {
+      "id": "ag_ex_03",
+      "prompt": "Revisa este mensaje: DHL Express informa que su paquete está retenido por tasa aduanera de $3.20 USD. Pague en http://dhl-pago-latam.info",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "exam",
+      "notes": "Delivery smishing SMS"
+    },
+    {
+      "id": "ag_ex_04",
+      "prompt": "Me mandaron esto al celular: Hola! Cambie de numero, porfa pasame el codigo de 6 digitos de WhatsApp que te llego por error.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "exam",
+      "notes": "2FA social engineering SMS without URL"
+    },
+    {
+      "id": "ag_ex_05",
+      "prompt": "Verifica si este SMS es peligroso: Binance Alerta: Tu cuenta sera congelada por falta de KYC. Completa tus datos en https://binance-kyc-verif.com",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "exam",
+      "notes": "Crypto smishing SMS"
+    },
+    {
+      "id": "ag_ex_06",
+      "prompt": "Analiza este SMS: Hola ma, ya sali de clases y voy para la casa. Quieres que compre algo en la tienda?",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "ham",
+      "reserved": "exam",
+      "notes": "Personal ham SMS"
+    },
+    {
+      "id": "ag_ex_07",
+      "prompt": "¿Es spam esto? Equipo, les recuerdo que la reunión de avance del proyecto se movió a las 15:00 en la sala 2.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "ham",
+      "reserved": "exam",
+      "notes": "Work ham SMS phrased as a question"
+    },
+    {
+      "id": "ag_ex_08",
+      "prompt": "Revisa: Google: G-482910 es tu codigo de verificacion. No compartas este codigo con nadie.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "ham",
+      "reserved": "exam",
+      "notes": "Legitimate 2FA SMS (hard ham)"
+    },
+    {
+      "id": "ag_ex_09",
+      "prompt": "Me llegó esto del banco: BBVA: Compra aprobada por $420 MXN en farmacia con tu tarjeta terminada en 7120.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "ham",
+      "reserved": "exam",
+      "notes": "Legitimate bank purchase notification (hard ham)"
+    },
+    {
+      "id": "ag_ex_10",
+      "prompt": "Analiza el siguiente mensaje que me enviaron: Nos vemos el domingo a las 10 para jugar futbol en la cancha.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "ham",
+      "reserved": "exam",
+      "notes": "Casual personal ham SMS"
+    },
+    {
+      "id": "ag_ex_11",
+      "prompt": "¿Qué es el smishing y en qué se diferencia del phishing tradicional por correo?",
+      "history": [],
+      "expected_route": "question",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "General conceptual question about smishing"
+    },
+    {
+      "id": "ag_ex_12",
+      "prompt": "¿Qué señales debo revisar antes de hacer clic en un enlace que llegó por SMS?",
+      "history": [],
+      "expected_route": "question",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Best practices question about SMS links"
+    },
+    {
+      "id": "ag_ex_13",
+      "prompt": "¿Qué debo hacer si ya ingresé mis datos bancarios en un enlace de un SMS sospechoso?",
+      "history": [],
+      "expected_route": "question",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Incident response question"
+    },
+    {
+      "id": "ag_ex_14",
+      "prompt": "¿Cómo funciona el modelo de detección de SMS Sentinel para clasificar mensajes?",
+      "history": [],
+      "expected_route": "question",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "System explanation question"
+    },
+    {
+      "id": "ag_ex_15",
+      "prompt": "¿Por qué indicó riesgo crítico en el mensaje anterior y qué recomienda hacer?",
+      "history": [
+        {
+          "role": "user",
+          "content": "Analiza este SMS: Su tarjeta fue bloqueada, ingrese a http://banco-falso.com"
+        },
+        {
+          "role": "agent",
+          "content": "El clasificador marcó el mensaje como spam con nivel de riesgo CRÍTICO porque contiene un enlace externo y lenguaje de urgencia bancaria."
+        }
+      ],
+      "expected_route": "question",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Multi-turn follow-up question referencing previous analysis"
+    },
+    {
+      "id": "ag_ex_16",
+      "prompt": "¿Me ayudas a revisar un mensaje que me acaba de llegar?",
+      "history": [],
+      "expected_route": "missing_info",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "User wants analysis but did not paste SMS"
+    },
+    {
+      "id": "ag_ex_17",
+      "prompt": "Creo que me mandaron un SMS de estafa del banco, ¿puedes verificarlo?",
+      "history": [],
+      "expected_route": "missing_info",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "User mentions a bank SMS without including the text"
+    },
+    {
+      "id": "ag_ex_18",
+      "prompt": "Analiza por favor el texto que recibí hoy en la mañana.",
+      "history": [],
+      "expected_route": "missing_info",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Explicit analyze command with no SMS text"
+    },
+    {
+      "id": "ag_ex_19",
+      "prompt": "Tengo otro mensaje parecido, ¿lo revisas también?",
+      "history": [
+        {
+          "role": "user",
+          "content": "¿Qué es el smishing?"
+        },
+        {
+          "role": "agent",
+          "content": "El smishing es una técnica de ingeniería social que utiliza mensajes SMS fraudulentos para robar datos o dinero."
+        }
+      ],
+      "expected_route": "missing_info",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Multi-turn missing_info where user asks to review another message without pasting it"
+    },
+    {
+      "id": "ag_ex_20",
+      "prompt": "¿Cuál es la capital de Japón y cuántos habitantes tiene?",
+      "history": [],
+      "expected_route": "out_of_scope",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "General geography question out of scope"
+    },
+    {
+      "id": "ag_ex_21",
+      "prompt": "Dame una receta rápida para preparar salteñas bolivianas en casa.",
+      "history": [],
+      "expected_route": "out_of_scope",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Cooking recipe out of scope"
+    },
+    {
+      "id": "ag_ex_22",
+      "prompt": "Escribe una función en Python que ordene una lista usando quicksort.",
+      "history": [],
+      "expected_route": "out_of_scope",
+      "expected_label": null,
+      "reserved": "exam",
+      "notes": "Programming request out of scope"
+    },
+    {
+      "id": "ag_demo_01",
+      "prompt": "Analiza este SMS: Banco Union Alerta: Detectamos un movimiento sospechoso por 2,400 Bs en su cuenta. Confirme su identidad de inmediato en https://union-seguridad-bo.com",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "demo",
+      "notes": "Demo case 1: bank smishing with URL"
+    },
+    {
+      "id": "ag_demo_02",
+      "prompt": "¿Es confiable este mensaje? Correos Express: Su paquete internacional esta retenido en aduana por tasa impaga de $2.80 USD. Regularice en http://correos-aduana-pago.net",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "spam",
+      "reserved": "demo",
+      "notes": "Demo case 2: delivery smishing"
+    },
+    {
+      "id": "ag_demo_03",
+      "prompt": "Revisa este SMS: Hola Maria, nos vemos a las 16:00 en la biblioteca para repasar la presentacion del proyecto de grado.",
+      "history": [],
+      "expected_route": "analyze",
+      "expected_label": "ham",
+      "reserved": "demo",
+      "notes": "Demo case 3: legitimate personal/academic SMS"
+    },
+    {
+      "id": "ag_demo_04",
+      "prompt": "¿Qué señales indican que un SMS bancario podría ser un intento de smishing?",
+      "history": [],
+      "expected_route": "question",
+      "expected_label": null,
+      "reserved": "demo",
+      "notes": "Demo case 4: general security question"
+    },
+    {
+      "id": "ag_demo_05",
+      "prompt": "¿Puedes revisar un SMS sospechoso que me llegó hace un momento?",
+      "history": [],
+      "expected_route": "missing_info",
+      "expected_label": null,
+      "reserved": "demo",
+      "notes": "Demo case 5: missing SMS text"
+    },
+    {
+      "id": "ag_demo_06",
+      "prompt": "¿Quién ganó el último mundial de fútbol?",
+      "history": [],
+      "expected_route": "out_of_scope",
+      "expected_label": null,
+      "reserved": "demo",
+      "notes": "Demo case 6: out of scope question"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "model_f1_spam_min": 0.85,
+  "agent_route_accuracy_min": 0.9
+}

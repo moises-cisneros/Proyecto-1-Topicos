@@ -1,0 +1,73 @@
+id,text,label,category,difficulty,reserved
+ex_m_001,"BBVA Mexico: Detectamos un cargo retenido de $4,850 MXN en tu tarjeta. Cancela ahora en https://bbva-seguridad-mx.info/validar",spam,smishing_bank,easy,exam
+ex_m_002,"Bancolombia informa: Tu clave dinamica fue suspendida por intento de acceso inusual. Reactivala aqui: http://bancolombia-verif.com",spam,smishing_bank,easy,exam
+ex_m_003,"Banco Union: Su cuenta sera bloqueada en 2 horas por actualizacion de datos pendiente. Ingrese a https://bit.ly/union-bo-seguro",spam,smishing_bank,easy,exam
+ex_m_004,"BCP Alerta: Transferencia pendiente de S/ 1,900 hacia destinatario desconocido. Si no fuiste tu, anula en https://bcp-soporte.net",spam,smishing_bank,easy,exam
+ex_m_005,"Estimado cliente de Banco Estado, notamos un inicio de sesion desde Valparaiso. Por su tranquilidad confirme su identidad en https://mi-estado-cl.com",spam,smishing_bank,medium,exam
+ex_m_006,"Hola, te escribimos del area de prevencion de fraudes de Davivienda. Necesitamos que valides tu token movil en nuestro portal seguro: davivienda-ayuda.co",spam,smishing_bank,hard,exam
+ex_m_007,"DHL Express: Su envio Internacional #88412 esta retenido por falta de pago arancelario de $3.50 USD. Liquide aqui: https://dhl-aduanas-latam.com",spam,smishing_delivery,easy,exam
+ex_m_008,"Servientrega: No pudimos entregar su paquete por direccion incompleta. Actualice sus datos y pague reenvio en http://servientrega-guia.info",spam,smishing_delivery,easy,exam
+ex_m_009,"Correos de Bolivia: Tu encomienda llego al centro de distribucion. Programa la entrega abonando 15 Bs en https://correos-bo-entrega.com",spam,smishing_delivery,medium,exam
+ex_m_010,"Olva Courier te avisa que tu pedido #4491 tuvo un problema de direccionamiento. Confirma tu ubicacion para no devolverlo al remitente: olva-tracking.pe",spam,smishing_delivery,hard,exam
+ex_m_011,"FELICIDADES! Tu numero salio ganador de un iPhone 16 Pro en el aniversario de Claro. Reclama tu premio hoy en https://premios-claro-latam.com",spam,scam_prize,easy,exam
+ex_m_012,"ENTEL PREMIA: Ganaste un bono de 2,500 Bs por mantener tu linea activa. Cobra ahora llamando al 800-198844 o en http://entel-bono.bo",spam,scam_prize,easy,exam
+ex_m_013,"Tigo Money: Has sido seleccionado para recibir un reembolso promocional de $250 USD. Activalo antes de medianoche en https://tigo-recompensa.net",spam,scam_prize,medium,exam
+ex_m_014,"Gracias por participar en la encuesta anual de supermercados. Tu cupon de compra por 50000 pesos ya esta listo, solo confirma tu correo en cupones-hoy.com",spam,scam_prize,hard,exam
+ex_m_015,"WhatsApp Seguridad: Alguien solicito el codigo de verificacion de tu cuenta. Si no fuiste tu, cancela la solicitud reenviando el PIN de 6 digitos aqui.",spam,smishing_2fa,medium,exam
+ex_m_016,"Hola! Soy tu primo Andres, cambie de numero porque me robaron el telefono. Porfa pasame el codigo de 6 numeros que te acaba de llegar por error.",spam,smishing_2fa,hard,exam
+ex_m_017,"Telegram Soporte: Detectamos clonacion de sesion. Responde a este SMS con tu codigo de acceso temporal para proteger tus chats de inmediato.",spam,smishing_2fa,medium,exam
+ex_m_018,"SAT Mexico: Tiene una multa fiscal pendiente por declaracion extemporanea. Evite embargo pagando en linea: https://sat-regularizacion-mx.com",spam,smishing_gov,easy,exam
+ex_m_019,"SEGIP Bolivia: Su cedula de identidad presenta observaciones biometricas. Agende regularizacion urgente en http://segip-tramites-bo.org",spam,smishing_gov,medium,exam
+ex_m_020,"DIAN Colombia: Se ha generado un saldo a favor de $1,240,000 COP a su nombre. Solicite el desembolso verificando su cuenta en https://dian-devolucion.co",spam,smishing_gov,medium,exam
+ex_m_021,"Ministerio de Salud: Ultimo dia para descargar su certificado digital actualizado sin costo administrativo en https://minsal-certificado.info",spam,smishing_gov,hard,exam
+ex_m_022,"Binance Alerta: Su billetera USDT sera congelada por falta de verificacion KYC. Complete el formulario en https://binance-kyc-soporte.com",spam,scam_crypto,easy,exam
+ex_m_023,"AirTM: Recibiste un deposito de 480 USDC en espera de liberacion. Acepta la transaccion ingresando tus credenciales en http://airtm-p2p-seguro.com",spam,scam_crypto,medium,exam
+ex_m_024,"Oportunidad de inversion garantizada: duplica tus ahorros en dolares digitales en 72 horas con nuestro bot automatizado. Escribeme al +591 70998811",spam,scam_crypto,hard,exam
+ex_m_025,"Nequi: Tu cuenta recibira un bloqueo preventivo si no confirmas tu numero de documento en las proximas 3 horas via https://nequi-validacion.co",spam,smishing_bank,medium,exam
+ex_m_026,"Yape Seguridad: Se registro un pago por S/ 850 en tienda virtual. Si no reconoces este movimiento, ingresa a https://yape-reclamos.pe",spam,smishing_bank,medium,exam
+ex_m_027,"Mercado Libre: Tu cuenta de vendedor fue limitada por actividad sospechosa. Desbloqueala en menos de 24h aqui: http://mercadolibre-ayuda-ar.com",spam,smishing_bank,easy,exam
+ex_m_028,"Ganate $300 diarios desde casa dando likes a videos en TikTok. Cupos limitados hoy, solicita tu alta por WhatsApp al 55-4411-9922.",spam,scam_prize,hard,exam
+ex_m_029,"Tu linea telefonica acumulo 4,200 puntos que vencen esta noche. Canjealos por un televisor o saldo gratis en https://puntos-movil-canje.net",spam,scam_prize,medium,exam
+ex_m_030,"Aviso judicial: Citacion pendiente por deuda vencida. Consulte el expediente digital descargando el comprobante en https://juzgado-notificacion.info",spam,smishing_gov,hard,exam
+ex_m_031,"Banco Mercantil Santa Cruz: Tu codigo de autorizacion para compra web es 482910. No lo compartas con nadie. Valido por 5 minutos.",ham,legit_2fa,hard,exam
+ex_m_032,"BBVA: Tu codigo de seguridad para confirmar la transferencia es 739201. Nunca te llamaremos para pedirtelo.",ham,legit_2fa,hard,exam
+ex_m_033,"Google: G-591024 es tu codigo de verificacion. No compartas este codigo con ninguna persona.",ham,legit_2fa,medium,exam
+ex_m_034,"Bancolombia: Compra aprobada por $145,000 COP en Farmatodo con tu tarjeta terminada en 4821 el 07/12 a las 14:22.",ham,legit_bank,hard,exam
+ex_m_035,"Nequi: Recibiste $80,000 COP de Laura Gomez. Tu nuevo saldo disponible es $312,500 COP. Gracias por usar Nequi.",ham,legit_bank,medium,exam
+ex_m_036,"BCP: Se realizo un consumo por S/ 64.50 en Supermercado Wong con tu tarjeta de debito. Si no fuiste tu, llama al numero al reverso de tu tarjeta.",ham,legit_bank,hard,exam
+ex_m_037,"Mercado Pago: Tu pago de $1,299 MXN en servicio de internet fue acreditado correctamente. Comprobante disponible en la app oficial.",ham,legit_bank,medium,exam
+ex_m_038,"DHL: Tu envio con guia 9928174650 salio a reparto hoy en Santa Cruz. Ten tu documento a mano para recibirlo.",ham,legit_delivery,medium,exam
+ex_m_039,"Starken: Tu encomienda #771204 ya se encuentra disponible para retiro en la sucursal Providencia de lunes a viernes hasta las 18:00.",ham,legit_delivery,medium,exam
+ex_m_040,"PedidosYa: El repartidor esta llegando a tu domicilio con tu pedido de hamburguesas. Codigo de entrega: 4920.",ham,legit_delivery,easy,exam
+ex_m_041,"Hola ma, ya sali de la facultad y voy camino a casa. Quieres que compre pan en la esquina?",ham,personal,easy,exam
+ex_m_042,"Amigo, se atraso el partido de futbol para las 20:30 porque llovio fuerte. Avisale a Diego porfa.",ham,personal,easy,exam
+ex_m_043,"Amor, te deje las llaves encima de la mesa de la cocina. Nos vemos en la noche para cenar.",ham,personal,easy,exam
+ex_m_044,"Hola tia, feliz cumpleanos! Que la pases muy lindo hoy con toda la familia, un abrazo grande.",ham,personal,easy,exam
+ex_m_045,"Che, me prestas tu cargador de laptop un rato? El mio se quedo en la oficina y tengo 8% de bateria.",ham,personal,easy,exam
+ex_m_046,"Buenos dias equipo, les recuerdo que la reunion de seguimiento del sprint se movio a las 11:00 en la sala 3.",ham,work,easy,exam
+ex_m_047,"Hola Carlos, ya subi los cambios del informe financiero al repositorio compartido. Cuando puedas los revisas.",ham,work,easy,exam
+ex_m_048,"Estimado paciente, le recordamos su cita odontologica manana martes a las 09:30 en Clinica Central. Responder SI para confirmar.",ham,work,medium,exam
+ex_m_049,"Aviso de Administracion: Manana habra corte programado de agua de 08:00 a 12:00 en el edificio por limpieza de tanques.",ham,work,medium,exam
+ex_m_050,"Hola profe, le escribo para avisar que hoy no podre asistir a clases por consulta medica. Manana entrego el practico.",ham,personal,easy,exam
+ex_m_051,"ULTIMA HORA: Mañana cerramos las inscripciones al taller gratuito de Python en la universidad. Apuntate en la secretaria de sistemas.",ham,work,hard,exam
+ex_m_052,"URGENTE: Necesito que me envies los comprobantes de caja chica antes de las 5 pm para cerrar el balance mensual. Gracias!",ham,work,hard,exam
+ex_m_053,"Felicidades! Quedaste seleccionado para la entrevista tecnica del lunes a las 10:00 AM en nuestras oficinas de Miraflores.",ham,work,hard,exam
+ex_m_054,"Alerta de presupuesto: Tu consumo de datos moviles alcanzo el 80% de tu plan mensual. Consulta tu saldo desde la app Mi Tigo.",ham,legit_bank,hard,exam
+ex_m_055,"Banco Bisa: Le informamos que su tarjeta de credito vence el proximo mes. Puede recoger la renovacion en su agencia habitual.",ham,legit_bank,medium,exam
+ex_m_056,"Recordatorio: El pago de tu cuota universitaria vence este viernes 12. Evita recargos pagando en ventanilla o por banca movil.",ham,work,hard,exam
+ex_m_057,"Uber: Tu codigo de verificacion es 3819. No lo compartas con nadie.",ham,legit_2fa,medium,exam
+ex_m_058,"Rappi: Tu pedido ya fue entregado en recepcion. Gracias por elegirnos!",ham,legit_delivery,easy,exam
+ex_m_059,"Hola! Te transferi los 150 Bs de la cena de anoche, fijate si ya te llego la notificacion del banco.",ham,personal,medium,exam
+ex_m_060,"Clinica Alemana: Los resultados de su laboratorio ya estan disponibles para retirar en recepcion con su carnet de identidad.",ham,work,medium,exam
+ex_m_061,"Banco Union Alerta: Detectamos un movimiento sospechoso por 2,400 Bs en su cuenta. Confirme su identidad de inmediato en https://union-seguridad-bo.com",spam,smishing_bank,easy,demo
+ex_m_062,"Correos Express: Su paquete internacional esta retenido en aduana por tasa impaga de $2.80 USD. Regularice en http://correos-aduana-pago.net",spam,smishing_delivery,easy,demo
+ex_m_063,"FELICITACIONES! Ganaste un bono en efectivo de 1,500 Bs en el sorteo de aniversario. Cobra hoy en https://bono-aniversario-bo.com",spam,scam_prize,easy,demo
+ex_m_064,"WhatsApp Soporte: Alguien intento registrar tu numero en otro dispositivo. Reenvia el codigo de 6 digitos que recibiste para cancelar el robo.",spam,smishing_2fa,medium,demo
+ex_m_065,"Aduana Nacional: Tiene una encomienda retenida con multa administrativa pendiente. Descargue la boleta de pago en https://aduana-boleta-bo.org",spam,smishing_gov,medium,demo
+ex_m_066,"Hola, soy de soporte tecnico de tu operador. Para activar el 5G gratis en tu linea, responde con el PIN temporal que te llegara ahora.",spam,smishing_2fa,hard,demo
+ex_m_067,"Banco Bisa: Tu codigo de verificacion para confirmar la transferencia es 619402. Nunca compartas este codigo por llamada ni mensaje.",ham,legit_2fa,hard,demo
+ex_m_068,"Bancolombia: Compra aprobada por $98,000 COP en Supermercado Exito con tarjeta terminada en 3319. Si no fuiste tu, llama a la linea oficial.",ham,legit_bank,hard,demo
+ex_m_069,"DHL Express: Tu envio con guia 5540192831 esta en ruta de entrega para hoy entre 14:00 y 17:00 en tu domicilio.",ham,legit_delivery,medium,demo
+ex_m_070,"Hola Maria, nos vemos a las 16:00 en la biblioteca para repasar la presentacion del proyecto de grado.",ham,personal,easy,demo
+ex_m_071,"Equipo, recuerden subir sus avances del sprint antes de las 18:00 para la revision de manana a primera hora.",ham,work,easy,demo
+ex_m_072,"URGENTE: Necesito que apruebes la orden de compra de la impresora hoy antes de mediodia para que salga el despacho.",ham,work,hard,demo

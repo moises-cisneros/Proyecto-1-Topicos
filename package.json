@@ -18,6 +18,8 @@
     "slides:agent": "node scripts/run_python.cjs scripts/generate_agent_presentation.py",
     "test": "node scripts/run_python.cjs -m pytest -v",
     "test:coverage": "node scripts/run_python.cjs -m pytest --cov=packages/pipeline --cov=apps/api tests/",
+    "exam": "node scripts/run_python.cjs scripts/run_exam.py",
+    "exam:demo": "node scripts/run_python.cjs scripts/run_exam.py --subset demo",
     "lint": "node scripts/run_python.cjs -m ruff check . && pnpm --filter sms-sentinel-web lint",
     "format": "node scripts/run_python.cjs -m ruff format . && node scripts/run_python.cjs -m ruff check . --fix && pnpm --filter sms-sentinel-web format",
     "format:check": "node scripts/run_python.cjs -m ruff format --check . && pnpm --filter sms-sentinel-web format:check",
