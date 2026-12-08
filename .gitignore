@@ -38,6 +38,8 @@ yarn-debug.log*
 yarn-error.log*
 web/dist/
 web/build/
+playwright-report/
+test-results/
 
 # Environments & Secrets
 .env

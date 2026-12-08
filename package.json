@@ -17,6 +17,7 @@
     "slides:generate": "node scripts/run_python.cjs scripts/generate_presentation.py",
     "slides:agent": "node scripts/run_python.cjs scripts/generate_agent_presentation.py",
     "test": "node scripts/run_python.cjs -m pytest -v",
+    "test:e2e": "playwright test",
     "test:coverage": "node scripts/run_python.cjs -m pytest --cov=packages/pipeline --cov=apps/api tests/",
     "exam": "node scripts/run_python.cjs scripts/run_exam.py",
     "exam:demo": "node scripts/run_python.cjs scripts/run_exam.py --subset demo",
@@ -38,5 +39,8 @@
     "docker"
   ],
   "author": "Moises Cisneros <moisescisnerosdl@gmail.com>",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
 }
