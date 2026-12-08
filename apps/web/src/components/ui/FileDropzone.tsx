@@ -9,6 +9,7 @@ export interface FileDropzoneProps {
   onFileSelect: (file: File) => void;
   file?: File | null;
   error?: string | null;
+  showErrorMessage?: boolean;
   accept?: string;
   label?: string;
 }
@@ -18,6 +19,7 @@ export function FileDropzone({
   onFileSelect,
   file,
   error,
+  showErrorMessage = true,
   accept = '.csv',
   label = 'Archivo CSV',
 }: FileDropzoneProps) {
@@ -60,7 +62,7 @@ export function FileDropzone({
       <p className="text-sm text-muted-foreground">
         {state === 'selected' && file ? file.name : 'Arrastra un archivo o selecciónalo'}
       </p>
-      {error && (
+      {error && showErrorMessage && (
         <p role="alert" className="text-sm">
           {error}
         </p>

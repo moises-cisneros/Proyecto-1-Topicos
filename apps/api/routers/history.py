@@ -29,7 +29,7 @@ async def get_history(
     ),
     db: Session | None = Depends(get_db),
 ):
-    """Retorna el historial paginado de mensajes evaluados ordenados por fecha descendente."""
+    """Retorna el historial paginado de mensajes evaluados en orden de inserción descendente."""
     if db is None:
         return HistoryResponse(total=0, limit=limit, offset=offset, records=[])
 
@@ -37,7 +37,7 @@ async def get_history(
         total = db.query(func.count(MessageAudit.id)).scalar() or 0
         records = (
             db.query(MessageAudit)
-            .order_by(MessageAudit.created_at.desc(), MessageAudit.id.desc())
+            .order_by(MessageAudit.id.desc())
             .offset(offset)
             .limit(limit)
             .all()

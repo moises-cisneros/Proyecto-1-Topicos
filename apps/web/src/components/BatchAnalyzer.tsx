@@ -265,6 +265,7 @@ export const BatchAnalyzer: React.FC<BatchAnalyzerProps> = ({ onInspectMessage }
           onFileSelect={handleFileSelect}
           file={file}
           error={error}
+          showErrorMessage={false}
           accept=".csv"
           label="Archivo CSV"
         />

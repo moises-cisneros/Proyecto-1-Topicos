@@ -16,19 +16,30 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
+const MODEL_IDX_KEY = 'sms_sentinel_metrics_model_idx';
+
+/** Returns the saved model index when it is a non-negative integer below `count`, else null. */
+const readSavedModelIdx = (count?: number): number | null => {
+  const saved = localStorage.getItem(MODEL_IDX_KEY);
+  if (saved === null || !/^\d+$/.test(saved)) return null;
+  const parsed = Number(saved);
+  return count !== undefined && parsed >= count ? null : parsed;
+};
+
 export const MetricsDashboard: React.FC = () => {
   const [metrics, setMetrics] = useState<MetricsResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedModelIdx, setSelectedModelIdx] = useState<number>(() => {
-    const saved = localStorage.getItem('sms_sentinel_metrics_model_idx');
-    const parsed = saved ? parseInt(saved, 10) : 1;
-    return isNaN(parsed) || parsed < 0 ? 1 : parsed;
-  });
+  const [selectedModelIdx, setSelectedModelIdx] = useState<number | null>(() =>
+    readSavedModelIdx(),
+  );
 
-  useEffect(() => {
-    localStorage.setItem('sms_sentinel_metrics_model_idx', selectedModelIdx.toString());
-  }, [selectedModelIdx]);
+  // Only an explicit user choice is persisted. The auto-selected winner is not saved, so the
+  // dashboard picks the winner again after a retrain changes it.
+  const selectModel = (idx: number) => {
+    setSelectedModelIdx(idx);
+    localStorage.setItem(MODEL_IDX_KEY, idx.toString());
+  };
 
   const loadMetricsData = async () => {
     setLoading(true);
@@ -36,15 +47,18 @@ export const MetricsDashboard: React.FC = () => {
     try {
       const data = await getMetrics();
       setMetrics(data);
-      // Auto select the winner model if user has not picked a specific one
-      const savedIdx = localStorage.getItem('sms_sentinel_metrics_model_idx');
-      if (savedIdx === null) {
-        const winnerIdx = data.benchmark_summary.findIndex((m) =>
-          m.model_name.toLowerCase().includes('logistic'),
-        );
-        if (winnerIdx !== -1) {
-          setSelectedModelIdx(winnerIdx);
+      // Auto select the winner model unless the user saved a valid choice; an invalid or
+      // out-of-range saved value is discarded.
+      if (readSavedModelIdx(data.benchmark_summary.length) === null) {
+        localStorage.removeItem(MODEL_IDX_KEY);
+        const winnerName = data.winner_model?.toLowerCase();
+        const names = data.benchmark_summary.map((m) => m.model_name.toLowerCase());
+        // Exact match first; a name that only contains the winner is the fallback.
+        let winnerIdx = winnerName ? names.indexOf(winnerName) : -1;
+        if (winnerName && winnerIdx === -1) {
+          winnerIdx = names.findIndex((name) => name.includes(winnerName));
         }
+        setSelectedModelIdx(winnerIdx !== -1 ? winnerIdx : 0);
       }
     } catch {
       setError('No se pudieron recuperar las métricas desde /metrics.');
@@ -92,8 +106,9 @@ export const MetricsDashboard: React.FC = () => {
     );
   }
 
+  const effectiveIdx = selectedModelIdx ?? 0;
   const selectedModel: ModelBenchmarkItem =
-    metrics.benchmark_summary[selectedModelIdx] || metrics.benchmark_summary[0];
+    metrics.benchmark_summary[effectiveIdx] || metrics.benchmark_summary[0];
   const { confusion_matrix } = selectedModel;
 
   return (
@@ -117,9 +132,9 @@ export const MetricsDashboard: React.FC = () => {
             <Button
               key={idx}
               type="button"
-              variant={selectedModelIdx === idx ? 'primary' : 'secondary'}
+              variant={effectiveIdx === idx ? 'primary' : 'secondary'}
               size="sm"
-              onClick={() => setSelectedModelIdx(idx)}
+              onClick={() => selectModel(idx)}
               className="font-mono text-xs"
             >
               {m.model_name.replace(' (Challenger)', '').replace(' (Baseline)', '')}
@@ -256,7 +271,7 @@ export const MetricsDashboard: React.FC = () => {
               return (
                 <TableRow
                   key={idx}
-                  onClick={() => setSelectedModelIdx(idx)}
+                  onClick={() => selectModel(idx)}
                   className={`cursor-pointer ${
                     isSelected ? 'bg-accent font-bold text-foreground' : 'text-text-secondary'
                   }`}

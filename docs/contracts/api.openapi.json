@@ -575,7 +575,7 @@
     },
     "/history": {
       "get": {
-        "description": "Retorna el historial paginado de mensajes evaluados ordenados por fecha descendente.",
+        "description": "Retorna el historial paginado de mensajes evaluados en orden de inserción descendente.",
         "operationId": "get_history_history_get",
         "parameters": [
           {

@@ -8,7 +8,7 @@ Valida:
 5. Reporte de conectividad de base de datos en GET /health.
 """
 
-from datetime import datetime
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -169,6 +169,46 @@ def test_get_history_pagination_and_sorting(client_with_db: TestClient, db_sessi
     data_p3 = res_p3.json()
     assert len(data_p3["records"]) == 1
     assert data_p3["records"][0]["id"] == 1
+
+
+def test_get_history_orders_by_id_desc_even_with_out_of_order_created_at(
+    client_with_db: TestClient, db_session
+):
+    """Verifica que /history ordene por id descendente aunque created_at esté desordenado."""
+    from datetime import datetime, timedelta
+
+    now = datetime.now(UTC)
+    older_insert_newer_ts = MessageAudit(
+        message_text="Primer insertado con timestamp posterior",
+        prediction="ham",
+        probability_spam=0.1,
+        probability_ham=0.9,
+        risk_level="BAJO",
+        detected_tokens=[],
+        latency_ms=1.0,
+        created_at=now + timedelta(seconds=5),
+    )
+    newer_insert_older_ts = MessageAudit(
+        message_text="Segundo insertado con timestamp anterior",
+        prediction="spam",
+        probability_spam=0.9,
+        probability_ham=0.1,
+        risk_level="CRÍTICO",
+        detected_tokens=[],
+        latency_ms=1.0,
+        created_at=now,
+    )
+    db_session.add(older_insert_newer_ts)
+    db_session.commit()
+    db_session.add(newer_insert_older_ts)
+    db_session.commit()
+
+    res = client_with_db.get("/history?limit=10&offset=0")
+    assert res.status_code == 200
+    records = res.json()["records"]
+    assert len(records) == 2
+    assert records[0]["id"] > records[1]["id"]
+    assert records[0]["message_text"] == "Segundo insertado con timestamp anterior"
 
 
 def test_graceful_degradation_when_db_is_down(client_without_db: TestClient):

@@ -96,8 +96,21 @@ describe('BatchAnalyzer', () => {
 
     await waitFor(() => {
       const alerts = screen.getAllByRole('alert');
-      expect(alerts.length).toBeGreaterThan(0);
+      expect(alerts).toHaveLength(1);
       expect(alerts[0]).toHaveTextContent('Fallo de red en lote');
     });
+  });
+
+  it('anuncia exactamente una alerta al seleccionar un archivo que no es CSV', () => {
+    render(<BatchAnalyzer />);
+
+    const invalidFile = new File(['contenido'], 'payload.txt', { type: 'text/plain' });
+    fireEvent.change(screen.getByLabelText('Archivo CSV'), {
+      target: { files: [invalidFile] },
+    });
+
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent('El archivo seleccionado debe tener extensión .csv');
   });
 });

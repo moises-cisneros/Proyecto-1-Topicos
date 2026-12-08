@@ -110,4 +110,155 @@ describe('MetricsDashboard', () => {
       expect(screen.getByText('Panel de Evaluación y Rendimiento ML')).toBeInTheDocument();
     });
   });
+
+  it('selecciona automáticamente winner_model cuando localStorage está vacío aunque no esté en índice 1', async () => {
+    const metricsWithWinnerAtIndex2: api.MetricsResponse = {
+      ...MOCK_METRICS,
+      winner_model: 'MultinomialNB',
+      benchmark_summary: [
+        MOCK_METRICS.benchmark_summary[0],
+        {
+          ...MOCK_METRICS.benchmark_summary[1],
+          model_name: 'LogisticRegression',
+          confusion_matrix: {
+            tn: 100,
+            fp: 1,
+            fn: 2,
+            tp: 10,
+            matrix: [
+              [100, 1],
+              [2, 10],
+            ],
+          },
+        },
+        {
+          ...MOCK_METRICS.benchmark_summary[1],
+          model_name: 'MultinomialNB (Challenger)',
+          confusion_matrix: {
+            tn: 777,
+            fp: 3,
+            fn: 4,
+            tp: 88,
+            matrix: [
+              [777, 3],
+              [4, 88],
+            ],
+          },
+        },
+      ],
+    };
+    vi.mocked(api.getMetrics).mockResolvedValueOnce(metricsWithWinnerAtIndex2);
+
+    render(<MetricsDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('777');
+    });
+    expect(screen.getByTestId('cell-tp')).toHaveTextContent('88');
+  });
+
+  it('prefiere la coincidencia exacta de winner_model sobre una que solo lo contiene', async () => {
+    const metricsWithContainingEntryFirst: api.MetricsResponse = {
+      ...MOCK_METRICS,
+      winner_model: 'LogisticRegression',
+      benchmark_summary: [
+        {
+          ...MOCK_METRICS.benchmark_summary[1],
+          model_name: 'LogisticRegression (baseline variant)',
+          confusion_matrix: {
+            tn: 111,
+            fp: 1,
+            fn: 1,
+            tp: 11,
+            matrix: [
+              [111, 1],
+              [1, 11],
+            ],
+          },
+        },
+        {
+          ...MOCK_METRICS.benchmark_summary[1],
+          model_name: 'LogisticRegression',
+          confusion_matrix: {
+            tn: 555,
+            fp: 5,
+            fn: 6,
+            tp: 66,
+            matrix: [
+              [555, 5],
+              [6, 66],
+            ],
+          },
+        },
+      ],
+    };
+    vi.mocked(api.getMetrics).mockResolvedValueOnce(metricsWithContainingEntryFirst);
+
+    render(<MetricsDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('555');
+    });
+    expect(screen.getByTestId('cell-tp')).toHaveTextContent('66');
+  });
+
+  it('respeta la selección guardada en localStorage cuando existe', async () => {
+    localStorage.setItem('sms_sentinel_metrics_model_idx', '0');
+    vi.mocked(api.getMetrics).mockResolvedValueOnce(MOCK_METRICS);
+
+    render(<MetricsDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('965');
+    });
+  });
+
+  it.each(['abc', '-1', '99'])(
+    'descarta una selección guardada inválida (%s) y selecciona winner_model',
+    async (saved) => {
+      localStorage.setItem('sms_sentinel_metrics_model_idx', saved);
+      vi.mocked(api.getMetrics).mockResolvedValueOnce(MOCK_METRICS);
+
+      render(<MetricsDashboard />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('cell-tn')).toHaveTextContent('958');
+      });
+      expect(localStorage.getItem('sms_sentinel_metrics_model_idx')).toBeNull();
+    },
+  );
+
+  it('no guarda la selección automática, así un reentrenamiento vuelve a elegir al ganador', async () => {
+    vi.mocked(api.getMetrics).mockResolvedValueOnce(MOCK_METRICS);
+    const { unmount } = render(<MetricsDashboard />);
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('958');
+    });
+    expect(localStorage.getItem('sms_sentinel_metrics_model_idx')).toBeNull();
+    unmount();
+
+    vi.mocked(api.getMetrics).mockResolvedValueOnce({
+      ...MOCK_METRICS,
+      winner_model: MOCK_METRICS.benchmark_summary[0].model_name,
+    });
+    render(<MetricsDashboard />);
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('965');
+    });
+  });
+
+  it('guarda la selección cuando el usuario elige un modelo', async () => {
+    vi.mocked(api.getMetrics).mockResolvedValueOnce(MOCK_METRICS);
+    render(<MetricsDashboard />);
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('958');
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'DummyClassifier' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cell-tn')).toHaveTextContent('965');
+    });
+    expect(localStorage.getItem('sms_sentinel_metrics_model_idx')).toBe('0');
+  });
 });
