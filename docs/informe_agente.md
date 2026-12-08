@@ -29,9 +29,11 @@ flowchart TD
     V -->|Válido| R["IntentRouter (LLMClient json_mode=True, T=0)"]
     R -->|JSON inválido 1er intento| R2["Reintento único de Router"]
     R2 -->|JSON inválido persistente| FB["Ruta: fallback\n(respuesta fija sin tool)"]
+    R -->|Fallo proveedor LLM| FB
     R -->|OK| D{"Despacho por ruta"}
 
     D -->|question| Q["Especialista de preguntas\n(LLM sin herramientas)"]
+    Q -->|Fallo proveedor LLM| FB
     D -->|missing_info| MI["Respuesta acotada: solicitar SMS"]
     D -->|out_of_scope| OOS["Respuesta acotada: fuera de alcance"]
     D -->|analyze| EX{"¿Texto SMS extraído\nno vacío?"}
@@ -42,6 +44,7 @@ flowchart TD
 
     API -->|Timeout / Error HTTP| TE["Ruta: tool_error\n(respuesta fija, verdict=null, sin 2ª llamada LLM)"]
     API -->|Verdict inmutable| SP["Especialista de análisis (Prompt Chaining)\nSMS delimitado en <sms_data>...</sms_data>"]
+    SP -->|Fallo proveedor LLM| SPD["Respuesta determinista desde Verdict\n(ruta analyze, error llm_unavailable)"]
 
     FB --> REC["DbRunRecorder (agent_runs) + Log JSON (run_id)"]
     Q --> REC
@@ -49,6 +52,7 @@ flowchart TD
     OOS --> REC
     TE --> REC
     SP --> REC
+    SPD --> REC
     REC --> RES["AgentChatResponse (reply, route, tool_calls, verdict, run_id)"]
 ```
 
@@ -64,7 +68,7 @@ flowchart TD
 
 **Por qué estos tres:** el clasificador del primer parcial es determinista y ya existe, por lo que el modelo de lenguaje no debe inventar veredictos (tool use). Separar la intención de la redacción evita un único prompt con instrucciones contradictorias y permite resolver sin herramienta las solicitudes incompletas o ajenas (router). Encadenar el resultado verificable con la redacción mantiene el veredicto fuera del control del modelo (chaining). Human in the loop queda como mejora opcional.
 
-**Límites** (`apps/agent/limits.py`): entrada de 1 a 1.000 caracteres, 6 turnos de historial, 2 llamadas a herramientas, 5 s por herramienta y 20 s por llamada al modelo, temperatura 0. Si el JSON del router es inválido tras un reintento, la ruta es `fallback` con respuesta fija.
+**Límites** (`apps/agent/limits.py`): entrada de 1 a 1.000 caracteres, 6 turnos de historial, 2 llamadas a herramientas, 5 s por herramienta y 20 s por llamada al modelo, temperatura 0. Si el JSON del router es inválido tras un reintento, la ruta es `fallback` con respuesta fija (`error="invalid_router_json"`). Ante fallos del proveedor LLM (`LLMClientError` por timeouts o errores HTTP como `429`), el router y el especialista `question` degradan a `fallback` con respuesta fija (`error="llm_unavailable"`), mientras que `analyze` conserva el `verdict` y `tool_calls` de `classify_message` y construye una respuesta determinista en español (`error="llm_unavailable"`).
 
 **Registro:** cada ejecución se guarda en la tabla `agent_runs` (opcional, con `AGENT_DATABASE_URL`; sin ella el agente responde y solo emite el log) y en una línea JSON por ejecución (`sms_sentinel.agent`), correlacionadas por `run_id`.
 
@@ -122,7 +126,31 @@ Cinco casos generados con `python scripts/run_agent_matrix.py --mode live` y gua
 
 En el caso 5 el script detiene el contenedor `api`, el agente responde `tool_error` sin una segunda llamada al modelo de lenguaje y luego el script vuelve a levantar `api`. Los comandos para reproducir la matriz están en [QUICKSTART.md, sección 8](../QUICKSTART.md#8-agente-benchmark-y-matriz). Dentro de Docker, `docker-compose.yml` fija `PREDICT_BASE_URL` y `AGENT_DATABASE_URL` con las direcciones de la red de Compose, así que los valores locales de `.env` no lo afectan.
 
-**Suite automatizada:** en la corrida completa del 2026-12-07 (`pytest -m "not real_llm"`) pasaron 387 pruebas y ninguna falló (incluidas las de `LLM_REASONING_EFFORT`, del cliente y de las credenciales de la base de datos). Una corrida anterior del mismo día tuvo 2 fallos en `tests/test_contracts.py` por un salto de línea final en los JSON de `docs/contracts/`, ya corregido.
+**Suite automatizada:** en la corrida completa (`pytest -m "not real_llm"`) se validaron las pruebas unitarias, de integración y de contratos del agente y del pipeline (incluidas `LLM_REASONING_EFFORT`, cliente HTTP, credenciales de base de datos y esquema del conjunto de examen).
+
+---
+
+## 5.1 Pruebas E2E (Playwright)
+
+La suite en `e2e/` (`playwright.config.ts`) verifica de extremo a extremo la integración del agente en la web real (`web :3090`, `api :8090`, `agent :8091`, `postgres :5439`) con **22/22 pruebas en verde**:
+
+- `e2e/06-agent.spec.ts`: comprueba los 4 chips de ejemplo, el enrutamiento real de `analyze`, `question`, `missing_info` y `out_of_scope`, la tarjeta de veredicto con la traza de `classify_message` y el seguimiento multi-turno.
+- `e2e/07-contracts.spec.ts`: verifica `GET /health` de API y agente y los rechazos HTTP 422 en `POST /agent/chat` (mensaje vacío o superior al límite).
+- `e2e/08-exam-demo.spec.ts`: envía a través del chat web los 6 casos `demo` de `ml/data/exam/exam_agent.json` y valida ruta y etiqueta frente al LLM real.
+- **Defectos de UI/API corregidos durante la verificación E2E:** auto-selección del modelo ganador en `MetricsDashboard` (carrera con `localStorage`), duplicación de `role="alert"` al subir CSV inválido y ordenación de `/history` por `id` descendente.
+
+---
+
+## 5.2 Examen del agente
+
+El conjunto independiente `ml/data/exam/exam_agent.json` reúne **28 casos** (22 `exam` y 6 `demo`) que cubren `analyze` (13), `question` (6), `missing_info` (5), `out_of_scope` (4) y conversaciones multi-turno. Los resultados de la corrida completa (`--subset all`) son:
+
+- **Exactitud de ruta (`route_accuracy`):** `100.00%` (`1.0`, 28/28; umbral mínimo `0.90` en `ml/data/exam/thresholds.json`).
+- **Exactitud de etiqueta en `analyze` (`label_accuracy`):** `92.31%` (`0.9231`, 12/13).
+- **Desglose por ruta:** `analyze` 12/13 (`0.9231`), `question` 6/6 (`1.0`), `missing_info` 5/5 (`1.0`), `out_of_scope` 4/4 (`1.0`).
+- **Latencia del agente:** `p50 = 3.52 s` (`3523.70 ms`), `p95 = 9.83 s` (`9833.57 ms`).
+- **Modelo de lenguaje de la corrida oficial:** `google/gemma-4-e2b` en LM Studio (local, sin razonamiento), registrado en `agent_model` del reporte. La corrida se hizo con la alternativa local porque la cuota diaria gratuita de Workers AI (10.000 *neurons*, compartida por todos sus modelos) se agotó con las pruebas E2E; la corrida previa con `@cf/mistralai/mistral-small-3.1-24b-instruct` obtuvo la misma exactitud de ruta (28/28) y de etiqueta (12/13), con el mismo único fallo. Ante un fallo del proveedor (por ejemplo HTTP 429) el agente no devuelve un error HTTP: si ya tenía el veredicto de `classify_message`, `analyze` lo conserva con una respuesta determinista; en el router y en `question` responde por la ruta `fallback`. En ambos casos marca `error="llm_unavailable"`.
+- **Fallo observado (1):** el caso `ag_ex_04` (*"Hola! Cambie de numero, porfa pasame el codigo de 6 digitos de WhatsApp que te llego por error"*) fue enrutado correctamente a `analyze` y delegó en `classify_message`, pero el clasificador devolvió `ham` en lugar de `spam`. Este resultado refleja el límite conocido del modelo frente a ingeniería social de robo de códigos 2FA sin URL ni léxico bancario explícito.
 
 ---
 
@@ -143,3 +171,4 @@ En el caso 5 el script detiene el contenedor `api`, el agente responde `tool_err
 3. **Dependencia del servicio de predicción:** si `POST /predict` no responde en 5 s, la ruta `analyze` devuelve `tool_error` sin veredicto, para no inventar clasificaciones.
 4. **Entrada acotada:** 1.000 caracteres y 6 turnos; adecuado para SMS, no para documentos extensos.
 5. **Idioma:** el clasificador y los prompts están pensados para SMS en español.
+6. **Disponibilidad del proveedor LLM:** si el proveedor externo devuelve errores HTTP (como `429` por cuota) o agota el timeout, el agente no devuelve HTTP 500: degrada a `fallback` en enrutamiento/`question`, o entrega el veredicto del clasificador con una recomendación determinista en `analyze` (`error="llm_unavailable"`).

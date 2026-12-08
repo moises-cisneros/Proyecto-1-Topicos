@@ -57,4 +57,11 @@ El formato no se discute en las revisiones: lo deciden las herramientas.
 
 ## 6. Verificaciones Antes de un Pull Request
 
-Antes de abrir un Pull Request, ejecuta las mismas verificaciones que corre el CI (no requieren claves de LLM). La lista de comandos está en [QUICKSTART.md, sección 9](QUICKSTART.md#9-pruebas-y-verificaciones). El registro de commits y decisiones se lleva en [CONTRIBUCIONES.md](CONTRIBUCIONES.md), no en esta guía.
+Antes de abrir un Pull Request, ejecuta las mismas verificaciones que corre el CI (no requieren claves de LLM). La lista de comandos está en [QUICKSTART.md, sección 9](QUICKSTART.md#9-pruebas-y-verificaciones).
+
+Para validar el sistema completo con el stack de Docker levantado (`pnpm docker:up`):
+
+* **Pruebas E2E (Playwright):** instala Chromium una vez con `pnpm exec playwright install chromium` y ejecuta `pnpm test:e2e` (configurable mediante `E2E_BASE_URL`, `E2E_API_URL` y `E2E_AGENT_URL`).
+* **Examen del modelo y del agente:** ejecuta `pnpm exam` (subconjunto `exam`) y `pnpm exam:demo` (casos reservados para presentación).
+
+El registro de commits y decisiones se lleva en [CONTRIBUCIONES.md](CONTRIBUCIONES.md), no en esta guía.

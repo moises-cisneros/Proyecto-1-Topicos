@@ -221,9 +221,25 @@ docker compose config -q                     # sintaxis de Docker Compose
 pnpm lint                                    # Ruff (Python) y ESLint (web)
 pnpm format:check                            # Ruff format (Python) y Prettier (web), sin modificar
 pnpm format                                  # aplica el formato y las correcciones automáticas
+pnpm exec playwright install chromium        # instala Chromium para Playwright (una sola vez)
+pnpm test:e2e                                # suite E2E (requiere Docker levantado; usa E2E_BASE_URL, E2E_API_URL, E2E_AGENT_URL)
+pnpm exam                                    # examen del modelo y del agente (subconjunto exam)
+pnpm exam:demo                               # examen sobre los casos reservados para demo
 ```
 
 `tests/test_inference_latency.py` mide tiempo real; en equipos lentos use `LATENCY_SLACK=2`.
+
+Las specs E2E del agente (`e2e/06-agent.spec.ts` y `e2e/08-exam-demo.spec.ts`) verifican rutas elegidas por un LLM real, que no es determinista: tienen 2 reintentos y Playwright marca como `flaky` la prueba que solo pasa al reintentar. El resto de la suite no reintenta.
+
+El examen imprime un resumen en consola y no escribe archivos. Para guardar el reporte en JSON y Markdown agregue `--output-dir <carpeta>` (por ejemplo `pnpm exam --output-dir <carpeta>`).
+
+Códigos de salida de `pnpm exam` y `pnpm exam:demo`:
+
+| Código | Significado |
+|---|---|
+| `0` | Corrida completa y umbrales de `ml/data/exam/thresholds.json` cumplidos (`exam:demo` no aplica umbrales). |
+| `1` | Corrida completa, pero alguna métrica queda bajo su umbral. |
+| `2` | Corrida incompleta: alguna solicitud falló (API o agente caídos, HTTP distinto de 200, o el agente devolvió `error: "llm_unavailable"`). Aplica también a `exam:demo`. |
 
 ## 10. Otros
 

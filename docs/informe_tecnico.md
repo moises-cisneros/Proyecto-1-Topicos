@@ -75,7 +75,7 @@ Texto Crudo (SMS)
 1. **Normalización y Enmascaramiento Regex:**
    * Sustitución de hipervínculos `http[s]?://...`, prefijo `www.`, acortadores conocidos (p. ej., `bit.ly`) y dominios con TLD válido por `TOKEN_URL`, evitando falsos positivos en palabras unidas por punto (como `hoy.mañana`).
    * Sustitución de números telefónicos de 7 o más dígitos por `TOKEN_TEL`.
-   * Colapso de montos monetarios y secuencias numéricas (incluyendo separadores múltiples como `1.000.000` o `$1,500.00`) en un único `TOKEN_NUM` para evitar que cifras arbitrarias sobrepesen el vocabulario.
+   * Colapso de montos monetarios, horarios (`H:MM`/`HH:MM`, p. ej. `16:00`) y secuencias numéricas (incluyendo separadores múltiples como `1.000.000` o `$1,500.00`) en un único `TOKEN_NUM` para evitar que cifras arbitrarias sobrepesen el vocabulario o que una hora genere el bigrama espurio `TOKEN_NUM TOKEN_NUM`.
    * **Política de emojis:** Los emojis y símbolos Unicode no alfanuméricos se eliminan durante la limpieza léxica (`normalize_text`), evitando ruido fuera de distribución (OOV) respecto al corpus base y previniendo evasión por inserción de símbolos entre palabras.
    * Preservación de acentos gráficos en español (`keep_accents=True` por defecto, con opción de remoción de diacríticos) y conversión a minúsculas para unificar variantes léxicas.
 2. **Tokenización Boundary-Safe:**
@@ -87,7 +87,7 @@ Texto Crudo (SMS)
    * El pipeline implementa soporte modular nativo para ambas técnicas (`morphology="stemming" | "lemmatization"`):
      * **Snowball Stemming:** Reducción algorítmica de sufijos para español. Extremadamente veloz (< 0.1 ms/mensaje) y base del pipeline en producción.
      * **Lematización Canónica en Español:** Reducción flexiva de formas verbales y plurales al lema léxico de diccionario (`bloqueada` -> `bloquear`, `cuentas` -> `cuenta`), preservando intactos los tokens sintéticos.
-   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas (Stemming vs. Lematización), alcanzando puntuaciones prácticamente idénticas; en el artefacto serializado actual (`ml/models/metrics.json`), Snowball Stemming obtiene `F1-Macro: 0.9747` y `F1-Spam: 0.9565`. Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
+   * **Benchmarking comparativo:** En `ml/notebooks/02_nlp_experiments.ipynb` se evaluó el desempeño entre ambas técnicas (Stemming vs. Lematización), alcanzando puntuaciones prácticamente idénticas; en el artefacto serializado actual (`ml/models/metrics.json`), Snowball Stemming obtiene `F1-Macro: 0.9668` y `F1-Spam: 0.9428`. Frente a librerías externas pesadas (como spaCy `es_core_news_sm` que añade una latencia de 48.7 ms por mensaje violando el SLA), la solución implementada opera en memoria en tiempo real, permitiendo alternar entre ambas con el flag `--morphology` de forma inmediata.
 5. **Vectorización TF-IDF Sublineal:**
    * `sublinear_tf=True`: Escala la frecuencia de términos mediante $1 + \log(\text{tf})$, evitando que la repetición artificial de una palabra distorsione el vector.
    * `ngram_range=(1, 2)`: Captura combinaciones bi-gramáticas críticas como *"cuenta bloqueada"*, *"premio exclusivo"* o *"transferencia autorizada"*.
@@ -104,21 +104,22 @@ Se evaluaron tres modelos bajo condiciones idénticas sobre el conjunto holdout 
 | Modelo | Hiperparámetros Óptimos | Accuracy | F1-Macro | Precision (Spam) | Recall (Spam) | F1-Score (Spam) | Latencia Media |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Baseline (Dummy Most Frequent)** | Estrategia fija `most_frequent` | 85.94% | 0.4622 | 0.00% | 0.00% | 0.0000 | 0.8 ms |
-| **Multinomial Naive Bayes** | Suavizado Laplace $\alpha = 0.1$ | 98.03% | 0.9589 | 93.88% | 92.00% | 0.9293 | 1.2 ms |
-| **Logistic Regression (Ganador)** | Regularización $C = 50.0$, Solver `lbfgs` | **98.78%** | **0.9747** | **95.97%** | **95.33%** | **0.9565** | 1.9 ms |
+| **Multinomial Naive Bayes** | Suavizado Laplace $\alpha = 0.1$ | 98.22% | 0.9626 | 95.17% | 92.00% | 0.9356 | 1.2 ms |
+| **Logistic Regression (Ganador)** | Regularización $C = 50.0$, Solver `lbfgs` | **98.41%** | **0.9668** | **95.24%** | **93.33%** | **0.9428** | 1.9 ms |
 
 ### 4.2 Matriz de Confusión del Modelo en Producción (Logistic Regression)
 
-* **Verdaderos Negativos (TN):** 911 (mensajes benignos correctamente entregados; 99.35% de recall en `ham`).
-* **Falsos Positivos (FP):** 6 (tasa de falso positivo `FPR = 0.65%`, `0.00654` en `ml/models/metrics.json`).
-* **Falsos Negativos (FN):** 7 (amenazas no detectadas, `FNR = 4.67%`, `0.04667` en `ml/models/metrics.json`).
-* **Verdaderos Positivos (TP):** 143 (ataques de smishing neutralizados).
+* **Verdaderos Negativos (TN):** 910 (mensajes benignos correctamente entregados; 99.24% de recall en `ham`).
+* **Falsos Positivos (FP):** 7 (tasa de falso positivo `FPR = 0.76%`, `0.00763` en `ml/models/metrics.json`).
+* **Falsos Negativos (FN):** 10 (amenazas no detectadas, `FNR = 6.67%`, `0.06667` en `ml/models/metrics.json`).
+* **Verdaderos Positivos (TP):** 140 (ataques de smishing neutralizados).
 
-### 4.3 Análisis Cualitativo de Errores y Limitaciones
+### 4.3 Análisis Cualitativo de Errores, Corrección de Horarios y Limitaciones
 
-1. **Falsos Positivos (6 FP):** Comunicaciones legítimas con léxico atípico, uso intensivo de mayúsculas o URLs/números aislados sin suficiente contexto que colisionan con la distribución frecuencial de términos de `spam` (ej. mensajes informales con números telefónicos o rutas cortas).
-2. **Falsos Negativos (7 FN):** Mensajes de `spam` excesivamente concisos o con baja densidad léxica, cargas útiles numéricas/códigos cortos sin vocabulario explícito de urgencia, o modismos/ofuscaciones no capturados en el vocabulario TF-IDF entrenado.
-3. **Limitaciones del Corpus y Preprocesamiento:** El corpus base traducido conserva ruido residual en inglés o *spanglish*, presenta desbalance natural de clases (86.63% `ham` frente a 13.37% `spam` en el corpus base crudo) y descarta emojis durante `normalize_text` para evitar dispersión OOV, lo que limita la detección basada únicamente en iconografía.
+1. **Falsos Positivos (7 FP):** Comunicaciones legítimas con léxico atípico, uso intensivo de mayúsculas o URLs/números aislados sin suficiente contexto que colisionan con la distribución frecuencial de términos de `spam` (ej. mensajes informales con números telefónicos o rutas cortas).
+2. **Falsos Negativos (10 FN):** Mensajes de `spam` excesivamente concisos o con baja densidad léxica, cargas útiles numéricas/códigos cortos sin vocabulario explícito de urgencia, o modismos/ofuscaciones no capturados en el vocabulario TF-IDF entrenado.
+3. **Corrección del normalizador de horarios y compromiso observado:** Durante el examen del modelo se detectó que `_NUM_REGEX` en `packages/pipeline/nlp/normalizer.py` no trataba `:` como separador numérico, dividiendo horarios como `16:00` o `9:30` en el bigrama `TOKEN_NUM TOKEN_NUM`. Dado que ese bigrama tiene un peso elevado hacia `spam`, mensajes legítimos con hora y vocabulario fuera de distribución recibían clasificación errónea de `spam` CRÍTICO (`0.8807`). Al incorporar `:` al patrón numérico genérico para colapsar `H:MM`/`HH:MM` en un único `TOKEN_NUM` y reentrenar con `--threshold 0.4`, el holdout registró un intercambio honesto (`FN: 7 -> 10`, `FP: 6 -> 7`), mientras que el F1 de `spam` en el examen independiente subió de `0.8267` a `0.8955` (exactitud `0.8194 -> 0.9028`).
+4. **Limitaciones del Corpus y Preprocesamiento:** El corpus base traducido conserva ruido residual en inglés o *spanglish*, presenta desbalance natural de clases (86.63% `ham` frente a 13.37% `spam` en el corpus base crudo) y descarta emojis durante `normalize_text` para evitar dispersión OOV, lo que limita la detección basada únicamente en iconografía.
 
 ---
 
@@ -202,9 +203,29 @@ El peor caso es una cota de referencia: la mayoría de las peticiones queda muy 
 
 Los valores dependen del hardware y de la carga del equipo; las pruebas automáticas usan los umbrales del rango, no estas cifras exactas. La latencia de punta a punta incluye además red, base de datos y, en el agente, la llamada al LLM, que no está acotada por este rango.
 
+## 7.2 Pruebas E2E (Playwright)
+
+Se incorporó una suite de extremo a extremo en `e2e/` (`playwright.config.ts`, Chromium) ejecutada contra el stack real en Docker (`web :3090`, `api :8090`, `agent :8091`, `postgres :5439`) sin mocks en las rutas principales, logrando **22/22 pruebas en verde**. Las suites que dependen del LLM en vivo (`06-agent` y `08-exam-demo`) admiten hasta 2 reintentos por la variabilidad del modelo, y Playwright marca como *flaky* a la prueba que solo pasa al reintentar; el resto corre sin reintentos:
+
+* **Cobertura (`e2e/01-shell.spec.ts` a `e2e/08-exam-demo.spec.ts`):** navegación por pestañas y persistencia en `localStorage`, cambio de tema, analizador individual y visor de pasos NLP, carga por lotes CSV, panel de métricas consistente con `GET /metrics`, auditoría en historial, chat del agente en sus cuatro rutas, contratos `GET /health` y HTTP 422, y ejecución en UI de los casos `demo` de `ml/data/exam/exam_agent.json`.
+* **Defectos de UI/API detectados y corregidos:**
+  1. Auto-selección del modelo ganador en `apps/web/src/components/MetricsDashboard.tsx`: la escritura inicial en `localStorage` ocurría antes de resolver `GET /metrics`, impidiendo seleccionar automáticamente Regresión Logística en la primera carga.
+  2. Alerta `role="alert"` duplicada al subir un CSV inválido (`apps/web/src/components/ui/FileDropzone.tsx` y `apps/web/src/components/BatchAnalyzer.tsx`).
+  3. Ordenación de `GET /history` (`apps/api/routers/history.py`): ordenada por `created_at`, lo que desordenaba filas insertadas en el mismo instante; se corrigió ordenando por `id` descendente.
+
+## 7.3 Examen del modelo y del agente
+
+Para medir la capacidad de generalización fuera de `train`/`test`/`challenge`, se construyó un examen independiente en español LATAM (`ml/data/exam/exam_model.csv` con 72 SMS: 60 `exam` y 12 `demo`; `ml/data/exam/exam_agent.json` con 28 casos). Los resultados de la corrida completa (`--subset all`) son:
+
+* **Resultados del modelo (72 SMS):** Exactitud `90.28%` (`0.9028`), Precisión spam `96.77%` (`0.9677`), Recall spam `83.33%` (`0.8333`), **F1 spam `0.8955`** (umbral mínimo `0.85` en `ml/data/exam/thresholds.json`), matriz `TP=30`, `FP=1`, `TN=35`, `FN=6`, latencia en `/predict` `p50=7.59 ms` y `p95=29.64 ms`.
+* **Fallos observados y límites conocidos (7 en total, sin ajuste artificial al examen):**
+  1. **Robo de códigos 2FA sin URL (`smishing_2fa`):** 4 falsos negativos (`ex_m_015`, `ex_m_016`, `ex_m_064`, `ex_m_066`), además de 2 falsos negativos de `smishing_bank` con dominios no vistos (`ex_m_005`, `ex_m_025`). Sin enlace ni vocabulario clásico de premio/urgencia bancaria, la señal TF-IDF resulta insuficiente.
+  2. **Números de guía de 10 dígitos enmascarados como `TOKEN_TEL`:** 1 falso positivo (`ex_m_069`, `legit_delivery`, probabilidad `0.8793`, riesgo `CRÍTICO`) debido a que una guía logística de 10 dígitos coincide con el patrón de teléfono.
+* **Agente:** En los 28 casos de `exam_agent.json`, el agente alcanzó `100.00%` de exactitud de ruta y `92.31%` de exactitud de etiqueta (detalle completo en `docs/informe_agente.md`).
+
 ## 8. Conclusiones
 
-**SMS Sentinel** demuestra que un problema de ciberseguridad crítico puede resolverse de forma rigurosa combinando técnicas fundamentales de NLP con modelos lineales bien calibrados, logrando una exactitud de 98.78% en el conjunto de prueba y una latencia de inferencia inferior a 2 milisegundos en el mejor caso, con un peor caso de referencia de aproximadamente 5 milisegundos. La separación estricta de responsabilidades, la reproducibilidad total del pipeline y la gobernanza de auditoría transaccional convierten al sistema en una solución directamente transferible a entornos de producción corporativa.
+**SMS Sentinel** demuestra que un problema de ciberseguridad crítico puede resolverse de forma rigurosa combinando técnicas fundamentales de NLP con modelos lineales bien calibrados, logrando una exactitud de 98.41% en el conjunto de prueba y una latencia de inferencia inferior a 2 milisegundos en el mejor caso, con un peor caso de referencia de aproximadamente 5 milisegundos. La separación estricta de responsabilidades, la reproducibilidad total del pipeline y la gobernanza de auditoría transaccional convierten al sistema en una solución directamente transferible a entornos de producción corporativa.
 
 ---
 

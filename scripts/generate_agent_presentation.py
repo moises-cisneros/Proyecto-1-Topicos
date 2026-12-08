@@ -498,11 +498,12 @@ def build_evidence(prs, t):
             anchor=MSO_ANCHOR.MIDDLE,
         )
 
-    # What the five runs show about the agent (docs/evidence/agent_matrix.json).
+    # Independent exam (scripts/run_exam.py --subset all) and the down-service case
+    # (docs/evidence/agent_matrix.json).
     figures = [
         (
-            "3 de 5",
-            "casos resueltos por el router sin usar la herramienta",
+            "28 de 28",
+            "rutas correctas en el examen independiente del agente",
             t.accent_blue,
         ),
         ("0", "veredictos inventados con el servicio caído", t.accent_red),
@@ -527,9 +528,14 @@ def build_evidence(prs, t):
         "[Unos 20 segundos]\n\n"
         "Para probarlo, ejecuté cinco casos, uno por cada escenario que pide el "
         "enunciado. Los cinco dieron el resultado esperado.\n\n"
-        "Tres de ellos se resolvieron sin llamar al clasificador.\n\n"
+        "Además, en un examen independiente de 28 casos, el router eligió la "
+        "ruta correcta en todos, y una suite E2E con Playwright los recorre en "
+        "la interfaz real.\n\n"
         "Y cuando apagué el servicio de predicción, el agente avisó del "
-        "problema con un mensaje claro, sin inventar un veredicto.",
+        "problema con un mensaje claro, sin inventar un veredicto. Si el que "
+        "falla es el LLM, tampoco se cae: si ya tenía el veredicto del "
+        "clasificador lo entrega con un resumen fijo, y si no, responde por la "
+        "ruta de respaldo.",
     )
 
 

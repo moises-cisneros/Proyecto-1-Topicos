@@ -107,6 +107,11 @@ La fuente única es `scripts/contract_map.py`; `tests/test_contracts.py` la veri
    * **`pipeline.models`**: Entrenamiento determinista, optimización con 5-Fold Stratified Cross-Validation, evaluación con métricas por clase y exportación atómica a `.joblib` y `metrics.json`.
    * Principio de Pipeline Único: el preprocesamiento está encapsulado en `sklearn.pipeline.Pipeline`; el backend nunca reimplementa transformaciones manuales.
 
+### Validación E2E (`e2e/`) y Examen de Desempeño (`ml/data/exam/`)
+
+* **`e2e/` (Suite Playwright):** Pruebas de extremo a extremo sobre la aplicación real levantada en Docker (`web :3090`, `api :8090`, `agent :8091`, `postgres :5439`), configuradas en `playwright.config.ts` (`E2E_BASE_URL`, `E2E_API_URL`, `E2E_AGENT_URL`). Cubre navegación, analizador individual y NLP, carga por lotes CSV, métricas, historial, chat del agente, contratos HTTP y los casos `demo` del examen en la interfaz.
+* **`ml/data/exam/` (Conjunto de Examen):** Dataset independiente en español LATAM (`exam_model.csv`, `exam_agent.json` y `thresholds.json`), sin solapamiento con `train`/`test`/`challenge` y dividido en subconjuntos `exam` y `demo`. Se ejecuta con `scripts/run_exam.py` (`pnpm exam` / `pnpm exam:demo`) e imprime un resumen; con `--output-dir` escribe además el reporte en JSON y Markdown.
+
 ## 2. Aislamiento de Red y Puertos de Docker Compose
 
 | Servicio | Contenedor | Host (Local) | Variable de Entorno | Descripción |

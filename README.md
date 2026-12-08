@@ -57,7 +57,7 @@ Detalle de capas, contratos entre servicios, esquema de base de datos y puertos:
 
 | Modelo | Exactitud | F1 macro | Precisión spam | Recall spam | Falsos positivos |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| Regresión Logística (en producción) | 98,78 % | 0,9747 | 95,97 % | 95,33 % | 0,65 % |
+| Regresión Logística (en producción) | 98,41 % | 0,9668 | 95,24 % | 93,33 % | 0,76 % |
 
 **Agente** (enrutamiento correcto en 20 solicitudes fijas; `docs/evidence/llm_comparison.md`):
 
@@ -80,7 +80,7 @@ La comparación con DummyClassifier y Naive Bayes, el análisis de errores y la 
 | [docs/informe_tecnico.md](docs/informe_tecnico.md) | Problema, dataset y EDA, pipeline NLP, modelos, métricas, errores y reconfiguración en vivo |
 | [docs/informe_agente.md](docs/informe_agente.md) | Caso de uso del agente, diagrama, patrones, modelos de lenguaje, matriz de pruebas y limitaciones |
 | [ml/data/MANIFEST.md](ml/data/MANIFEST.md) | Inventario de datos, fuentes, licencias y reglas contra fugas |
-| [docs/evidence/](docs/evidence/) | Evidencias reproducibles: matriz del agente y comparación de modelos de lenguaje |
+| [docs/evidence/](docs/evidence/) | Evidencias reproducibles: matriz del agente y comparación de LLMs |
 | [docs/contracts/](docs/contracts/) | Contratos OpenAPI de la API y del agente |
 | `docs/presentacion_sms_sentinel_light.pptx`, `docs/presentacion_sms_sentinel_dark.pptx` | Presentación del Proyecto 1 (10 diapositivas con notas del orador), generada con `pnpm slides:generate` |
 | `docs/presentacion_agente_light.pptx`, `docs/presentacion_agente_dark.pptx` | Presentación de la defensa del agente (4 diapositivas con notas del orador), generada con `pnpm slides:agent` |
@@ -113,13 +113,14 @@ apps/
 packages/
   pipeline/   Paquete NLP y ML: nlp/ (normalización, stopwords, tokenización, pipeline) y models/ (train, evaluate)
 ml/
-  data/       raw/, processed/, challenge/, sources.json y MANIFEST.md
+  data/       raw/, processed/, challenge/, exam/, sources.json y MANIFEST.md
   models/     spam_detector_pipeline.joblib y metrics.json
   notebooks/  01_eda.ipynb y 02_nlp_experiments.ipynb
   scripts/    descarga de fuentes, limpieza, deduplicación, sintéticos, partición y evaluación de desafío
 resources/    ejemplos (samples.json, batch_samples.csv) y mockups
 scripts/      ejecución de Python y API, verificaciones de docs y contribuciones, contratos y presentación
 tests/        suite pytest (incluye tests/agent/)
+e2e/          suite E2E con Playwright sobre el stack desplegado
 docs/         informes, evidencias, contratos y presentación
 ```
 
@@ -130,7 +131,7 @@ docs/         informes, evidencias, contratos y presentación
 - Commits con [Conventional Commits](https://www.conventionalcommits.org/), firmados por el autor (`moises-cisneros`). Reglas en [CONTRIBUTING.md](CONTRIBUTING.md) y trazabilidad en [CONTRIBUCIONES.md](CONTRIBUCIONES.md).
 - Reproducibilidad: `random_state=42` y partición estratificada 80/20 fija.
 - Formato y lint: Ruff para Python; Prettier y ESLint para la web (`pnpm format`, `pnpm lint`).
-- Verificaciones automáticas: suite pytest, pruebas de la web, compilación y consistencia de documentación ([QUICKSTART.md, sección 9](QUICKSTART.md#9-pruebas-y-verificaciones)).
+- Verificaciones automáticas: suite pytest, pruebas de la web, compilación, consistencia de documentación, pruebas E2E (`pnpm exec playwright install chromium` + `pnpm test:e2e` con Docker levantado, configurables con `E2E_BASE_URL`, `E2E_API_URL` y `E2E_AGENT_URL`) y examen del modelo/agente (`pnpm exam`, `pnpm exam:demo`). Detalle completo en [QUICKSTART.md, sección 9](QUICKSTART.md#9-pruebas-y-verificaciones).
 - **Uso de asistentes de IA:** se usaron modelos de lenguaje como apoyo para generar esqueletos de código, pruebas y redacción. El autor dirigió la arquitectura y validó todo el resultado. La declaración detallada está en cada informe.
 
 ## Licencia
