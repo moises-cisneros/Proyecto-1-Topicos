@@ -42,11 +42,11 @@ _PHONE_REGEX = re.compile(
     re.IGNORECASE,
 )
 
-# Regex para montos monetarios y expresiones numéricas/cantidades (colapsa múltiples separadores en un único TOKEN_NUM)
+# Regex para montos monetarios, expresiones numéricas y horarios (colapsa separadores '.', ',', ':' en un único TOKEN_NUM)
 _NUM_REGEX = re.compile(
     r"[$€£¥]\s*\d+(?:[.,]\d+)*(?:\s*(?:usd|eur|bs\.?|pesos))?"
     r"|\b\d+(?:[.,]\d+)*\s*(?:[$€£¥]|usd|eur|bs\.?|pesos)\b"
-    r"|\b\d+(?:[.,]\d+)*\b",
+    r"|\b\d+(?:[.,:]\d+)*\b",
     re.IGNORECASE,
 )
 

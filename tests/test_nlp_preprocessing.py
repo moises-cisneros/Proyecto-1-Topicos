@@ -128,6 +128,40 @@ def test_number_masking_and_currency() -> None:
         assert expected_tok in masked
 
 
+def test_number_masking_collapses_time_expressions() -> None:
+    """Verifica que expresiones horarias (HH:MM / H:MM) colapsen en un único TOKEN_NUM por hora."""
+    cases = [
+        ("Nos vemos a las 16:00 en la biblioteca", 1),
+        ("Tu cita es mañana a las 9:30", 1),
+        ("Entrega programada entre 14:00 y 17:00 horas", 2),
+    ]
+    for text, expected_count in cases:
+        masked = mask_numbers(text)
+        normalized = normalize_text(text)
+        assert masked.count(TOKEN_NUM) == expected_count
+        assert normalized.count(TOKEN_NUM) == expected_count
+        assert ":" not in normalized
+
+
+def test_number_masking_preserves_amounts_phones_and_urls() -> None:
+    """Verifica que montos, teléfonos y URLs mantengan su enmascaramiento tras soportar ':'."""
+    amount_dot = normalize_text("Cobro por $1.500,00 confirmado")
+    assert amount_dot.count(TOKEN_NUM) == 1
+    assert "500" not in amount_dot
+
+    amount_bs = normalize_text("Saldo pendiente de 2,400 Bs en cuenta")
+    assert amount_bs.count(TOKEN_NUM) == 1
+    assert "400" not in amount_bs
+    assert "bs" not in amount_bs
+
+    phone_and_url = normalize_text(
+        "Llame al +34 600 123 456 o ingrese a https://banco.com/auth?id=99 a las 9:30"
+    )
+    assert phone_and_url.count(TOKEN_TEL) == 1
+    assert phone_and_url.count(TOKEN_URL) == 1
+    assert phone_and_url.count(TOKEN_NUM) == 1
+
+
 def test_mask_entities_order_preservation() -> None:
     """Verifica que números dentro de URLs o teléfonos no se fragmenten erróneamente."""
     text = (
